@@ -32,7 +32,7 @@ const slugify = (s: string) =>
 
 /** Adds listings that aren't in the database yet. Never overwrites a row (a claimed masjid owns its details). */
 export function importDirectory(d: Database.Database = db(), rows: OsmListing[] = loadListings()): number {
-  const exists = d.prepare('SELECT 1 FROM masjids WHERE source_ref = ?')
+  const exists = d.prepare("SELECT 1 FROM masjids WHERE source = 'osm' AND source_ref = ?")
   const slugTaken = d.prepare('SELECT 1 FROM masjids WHERE slug = ?')
   const ins = d.prepare(
     `INSERT INTO masjids (slug, name, city, address, timezone, taraweeh_time, rakaat, witr, ramadan_year, first_night_date, preset, snap,

@@ -178,9 +178,9 @@ describe('real London listings', () => {
       { osm: 'node/478688703', name: "King's Cross Mosque and Islamic Centre", address: 'Cromer Street, London', postcode: 'WC1H 8DU', lat: 51.528205, lng: -0.121217, website: 'https://www.kingscrossmosque.org/' },
       { osm: 'way/1', name: 'Other Masjid', address: '', postcode: '', lat: 51.52, lng: -0.13, website: 'javascript:alert(1)' },
     ]
+    seedDemo(d) // the demo may exist first: its rows must not stop the real listings being imported
     expect(importDirectory(d, rows)).toBe(2)
     expect(importDirectory(d, rows)).toBe(0) // idempotent, never overwrites
-    seedDemo(d)
     const pub = visibleMasjidRows(undefined)
     expect(pub.map((r) => r.slug).sort()).toEqual(['kings-cross-mosque-and-islamic-centre', 'other-masjid'])
     const other = pub.find((r) => r.slug === 'other-masjid')!
