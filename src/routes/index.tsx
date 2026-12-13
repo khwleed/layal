@@ -1,5 +1,6 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
+import { useState, type ReactNode } from 'react'
+import { startDemo } from '../fns/auth.functions'
 import { BrandMark } from '../components/Onboarding'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { ArrowRightIcon, BookIcon, CalendarIcon, CheckCircleIcon, FlameIcon, MasjidIcon, SearchIcon } from '../components/icons'
@@ -17,12 +18,8 @@ function Landing() {
         <BrandMark />
         <div className="flex items-center gap-1">
           <ThemeToggle />
-          {viewer ? (
-            <Link to="/me" className="ml-1 inline-flex h-10 items-center rounded-xl bg-stone-100 px-4 text-sm font-semibold text-stone-800 hover:bg-stone-200">
-              Open app
-            </Link>
-          ) : follows[0] ? (
-            <Link to="/m/$slug" params={{ slug: follows[0] }} className="ml-1 inline-flex h-10 items-center rounded-xl bg-stone-100 px-4 text-sm font-semibold text-stone-800 hover:bg-stone-200">
+          {viewer || follows.length ? (
+            <Link to="/my-masjid" className="ml-1 inline-flex h-10 items-center rounded-xl bg-stone-100 px-4 text-sm font-semibold text-stone-800 hover:bg-stone-200">
               Open app
             </Link>
           ) : (
@@ -51,6 +48,7 @@ function Landing() {
                 Register your masjid
               </CtaLink>
             </div>
+            {!viewer && <DemoLink />}
           </div>
           <TonightPreview />
         </section>
@@ -86,6 +84,37 @@ function Landing() {
         <a className="underline" href="https://quranenc.com" target="_blank" rel="noreferrer">Noble Qur’an Encyclopedia</a> via{' '}
         <a className="underline" href="https://github.com/risan/quran-json" target="_blank" rel="noreferrer">quran-json</a> (CC BY-SA 4.0).
       </footer>
+    </div>
+  )
+}
+
+/** A throwaway demo account with a private copy of a simulated masjid, so visitors can try everything first. */
+function DemoLink() {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  return (
+    <div className="mt-4 text-sm text-stone-500">
+      Just looking?{' '}
+      <button
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true)
+          setErr(null)
+          try {
+            await startDemo()
+            await router.invalidate()
+            await router.navigate({ to: '/me' })
+          } catch (e) {
+            setErr((e as Error).message)
+            setBusy(false)
+          }
+        }}
+        className="font-semibold text-brand underline-offset-4 hover:underline disabled:opacity-60"
+      >
+        {busy ? 'Setting up your demo…' : 'Explore the demo'}
+      </button>
+      {err && <p className="mt-1 text-amber-700">{err}</p>}
     </div>
   )
 }

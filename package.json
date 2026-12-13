@@ -9,12 +9,16 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "gen:quran-meta": "node scripts/gen-quran-meta.mjs",
-    "seed:demo": "tsx scripts/seed-demo.ts"
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "grant:reviewer": "tsx scripts/grant-reviewer.ts",
+    "fetch:london": "node scripts/fetch-london.mjs"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "^1.170.1",
+    "@types/leaflet": "^1.9.23",
     "better-sqlite3": "^13.2.0",
+    "leaflet": "^1.9.4",
     "qrcode": "^1.5.4",
     "quran-json": "^3.1.2",
     "react": "^19.3.1",

@@ -81,15 +81,127 @@ CREATE TABLE IF NOT EXISTS attendance (
 );
 `
 
+// ---------------------------------------------------------------------------------------------
+// Additive migrations. Each step only adds tables or nullable/defaulted columns, so it is safe to run
+// against an existing database and idempotent (columns are added only when missing).
+// ---------------------------------------------------------------------------------------------
+
+const NEW_TABLES = `
+CREATE TABLE IF NOT EXISTS reading_log (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  start_ayah INTEGER NOT NULL,
+  end_ayah INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS saved_portions (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  start_ayah INTEGER NOT NULL,
+  end_ayah INTEGER NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS info_requests (
+  id INTEGER PRIMARY KEY,
+  masjid_id INTEGER REFERENCES masjids(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('correction', 'claim', 'listing')),
+  name TEXT NOT NULL,
+  contact TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved', 'rejected')),
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS qf_cache (
+  key TEXT PRIMARY KEY,
+  body TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL
+);
+`
+
+/** Columns added to existing tables, as [table, column, definition]. */
+const NEW_COLUMNS: [string, string, string][] = [
+  ['masjids', 'lat', 'REAL'],
+  ['masjids', 'lng', 'REAL'],
+  ['masjids', 'postcode', "TEXT NOT NULL DEFAULT ''"],
+  ['masjids', 'start_time', "TEXT NOT NULL DEFAULT ''"], // HH:MM, 24h, for sorting and filtering
+  ['masjids', 'duration_min', 'INTEGER'], // typical length of Taraweeh + witr, from the masjid
+  ['masjids', 'sisters', "TEXT NOT NULL DEFAULT 'unknown'"], // yes | no | unknown
+  ['masjids', 'sisters_note', "TEXT NOT NULL DEFAULT ''"],
+  ['masjids', 'wheelchair', "TEXT NOT NULL DEFAULT 'unknown'"],
+  ['masjids', 'parking', "TEXT NOT NULL DEFAULT 'unknown'"],
+  ['masjids', 'capacity', 'INTEGER'],
+  ['masjids', 'typical_attendance', 'INTEGER'],
+  ['masjids', 'attendance_basis', "TEXT NOT NULL DEFAULT ''"], // masjid-estimate | headcount | historical
+  ['masjids', 'attendance_note', "TEXT NOT NULL DEFAULT ''"],
+  ['masjids', 'attendance_updated_at', 'TEXT'],
+  ['masjids', 'website', "TEXT NOT NULL DEFAULT ''"],
+  ['masjids', 'affiliation', "TEXT NOT NULL DEFAULT ''"], // only as provided by the institution
+  ['masjids', 'listing', "TEXT NOT NULL DEFAULT 'participating'"], // participating | directory
+  ['masjids', 'verification', "TEXT NOT NULL DEFAULT 'unverified'"], // unverified | pending | verified
+  ['masjids', 'verified_at', 'TEXT'],
+  ['masjids', 'info_updated_at', 'TEXT'],
+  ['masjids', 'schedule_updated_at', 'TEXT'],
+  ['masjids', 'is_demo', 'INTEGER NOT NULL DEFAULT 0'],
+  ['masjids', 'sandbox_user', 'INTEGER'], // set for a private demo copy owned by one guest
+  ['masjids', 'sandbox_of', 'INTEGER'], // the shared demo masjid this private copy replaces
+  ['users', 'is_demo', 'INTEGER NOT NULL DEFAULT 0'],
+  ['attendance', 'heard_end', 'INTEGER'], // partial attendance: last ayah heard (null = whole night)
+  ['attendance', 'heard_rakaat', 'INTEGER'],
+  ['attendance', 'created_at', 'TEXT'],
+  // Reviewer privileges are granted only from the server console (scripts/grant-reviewer.ts), never by email allowlist.
+  ['users', 'site_role', "TEXT NOT NULL DEFAULT ''"], // '' | reviewer
+  // The range a night was expected to cover when someone recorded attending it before the masjid confirmed it.
+  // Later re-plans then cannot silently rewrite that person's history; a masjid confirmation still takes precedence.
+  ['attendance', 'snap_start', 'INTEGER'],
+  ['attendance', 'snap_end', 'INTEGER'],
+  ['attendance', 'heard_exact', 'INTEGER NOT NULL DEFAULT 0'], // 1 when the person chose their exact last verse
+  // Personal area and practical preferences (private; location rounded to ~1 km).
+  ['users', 'pref_area', "TEXT NOT NULL DEFAULT ''"],
+  ['users', 'pref_lat', 'REAL'],
+  ['users', 'pref_lng', 'REAL'],
+  ['users', 'pref_radius_km', 'REAL'],
+  ['users', 'pref_rakaat', "TEXT NOT NULL DEFAULT 'any'"], // any | 8 | 20
+  ['users', 'pref_sisters', 'INTEGER NOT NULL DEFAULT 0'],
+  ['users', 'pref_wheelchair', 'INTEGER NOT NULL DEFAULT 0'],
+  ['users', 'pref_max_minutes', 'INTEGER'],
+  // Where a listing came from: 'osm' rows are real masajid imported from OpenStreetMap as unclaimed listings.
+  ['masjids', 'source', "TEXT NOT NULL DEFAULT ''"],
+  ['masjids', 'source_ref', 'TEXT'],
+]
+
+export function migrate(d: Database.Database) {
+  d.exec(SCHEMA)
+  d.exec(NEW_TABLES)
+  for (const [table, column, def] of NEW_COLUMNS) {
+    const cols = d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+    if (!cols.some((c) => c.name === column)) d.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${def}`)
+  }
+  d.exec(`CREATE INDEX IF NOT EXISTS masjids_geo ON masjids (lat, lng)`)
+  d.pragma('user_version = 3')
+}
+
+export function openDb(path: string): Database.Database {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
+  const d = new Database(path)
+  if (path !== ':memory:') d.pragma('journal_mode = WAL')
+  d.pragma('foreign_keys = ON')
+  migrate(d)
+  return d
+}
+
 let instance: Database.Database | undefined
 
 export function db(): Database.Database {
-  if (!instance) {
-    mkdirSync(dirname(DB_PATH), { recursive: true })
-    instance = new Database(DB_PATH)
-    instance.pragma('journal_mode = WAL')
-    instance.pragma('foreign_keys = ON')
-    instance.exec(SCHEMA)
-  }
+  if (!instance) instance = openDb(DB_PATH)
   return instance
 }
+
+/** For tests: swap in another database (e.g. in-memory). */
+export function setDbForTesting(d: Database.Database | undefined) {
+  instance = d
+}
+
+export const DB_FILE = DB_PATH

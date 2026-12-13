@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
 
 /* Dark mode is the default: <html class="dark">. Light mode removes the class. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -12,7 +13,11 @@
  */
 @theme inline {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
   --font-arabic: 'Amiri Quran', 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+  --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Noto Naskh Arabic', serif;
+  --color-ivory: var(--t-ivory);
+  --color-map-ok: var(--t-map-ok);
 
   --color-page: var(--t-page);
   --color-surface: var(--t-surface);
@@ -71,38 +76,40 @@
 
 :root {
   color-scheme: light;
-  --t-page: #f7f6fa;
-  --t-surface: #ffffff;
+  --t-page: #f8f5ee;
+  --t-surface: #fffdf9;
   --t-surface-raised: #ffffff;
-  --t-brand-text: #6d28d9;
-  --t-brand-text-strong: #5b21b6;
-  --t-brand-text-deep: #4c1d95;
-  --t-hero: #5b21b6;
-  --t-hero-ink: #ffffff;
-  --t-hero-soft: #ddd6fe;
-  --t-gold: #f59e0b;
-  --t-gold-soft: #fef3c7;
-  --t-gold-ink: #78350f;
+  --t-ivory: #fbf7ee;
+  --t-map-ok: #6d4bb8;
+  --t-brand-text: #5b3aa6;
+  --t-brand-text-strong: #4a2d8c;
+  --t-brand-text-deep: #3a2270;
+  --t-hero: #241536;
+  --t-hero-ink: #fbf7ee;
+  --t-hero-soft: #cfc3e4;
+  --t-gold: #c9a04c;
+  --t-gold-soft: #f6ecd4;
+  --t-gold-ink: #6b4b12;
 
-  --t-stone-50: #f7f6fa;
-  --t-stone-100: #efedf4;
-  --t-stone-200: #e3e0ea;
-  --t-stone-300: #cfcad9;
-  --t-stone-400: #8e87a0;
-  --t-stone-500: #6b6480;
-  --t-stone-600: #565068;
-  --t-stone-700: #433d52;
-  --t-stone-800: #2d2838;
-  --t-stone-900: #1c1826;
+  --t-stone-50: #f4f0e8;
+  --t-stone-100: #ece7de;
+  --t-stone-200: #e0d9cd;
+  --t-stone-300: #cbc2b4;
+  --t-stone-400: #918799;
+  --t-stone-500: #6b6274;
+  --t-stone-600: #554d5e;
+  --t-stone-700: #3f3848;
+  --t-stone-800: #2a2433;
+  --t-stone-900: #1a1522;
 
-  --t-brand-50: #f5f3ff;
-  --t-brand-100: #ede9fe;
-  --t-brand-200: #ddd6fe;
-  --t-brand-300: #c4b5fd;
-  --t-brand-500: #8b5cf6;
-  --t-brand-600: #7c3aed;
-  --t-brand-700: #6d28d9;
-  --t-brand-800: #5b21b6;
+  --t-brand-50: #f3eff9;
+  --t-brand-100: #e8e0f4;
+  --t-brand-200: #d4c6eb;
+  --t-brand-300: #b39ddb;
+  --t-brand-500: #7f5fc4;
+  --t-brand-600: #6d4bb8;
+  --t-brand-700: #5b3aa6;
+  --t-brand-800: #4a2d8c;
 
   --t-amber-50: #fffbeb;
   --t-amber-100: #fef3c7;
@@ -127,38 +134,40 @@
 
 .dark {
   color-scheme: dark;
-  --t-page: #0e0a17;
-  --t-surface: #19132a;
-  --t-surface-raised: #221a37;
-  --t-brand-text: #c4b5fd;
-  --t-brand-text-strong: #ddd6fe;
-  --t-brand-text-deep: #ede9fe;
-  --t-hero: #4c1d95;
-  --t-hero-ink: #ffffff;
-  --t-hero-soft: #d8ccff;
-  --t-gold: #fbbf24;
-  --t-gold-soft: #3a2a0e;
-  --t-gold-ink: #fde68a;
+  --t-page: #0c0912;
+  --t-surface: #15101e;
+  --t-surface-raised: #1d1629;
+  --t-ivory: #f3ecdc;
+  --t-map-ok: #b8a2f0;
+  --t-brand-text: #c3b2f0;
+  --t-brand-text-strong: #ddd2fa;
+  --t-brand-text-deep: #eee8fd;
+  --t-hero: #1c1130;
+  --t-hero-ink: #f6f0e2;
+  --t-hero-soft: #c8bbe0;
+  --t-gold: #d8b25e;
+  --t-gold-soft: #2e2414;
+  --t-gold-ink: #f0d79c;
 
-  --t-stone-50: #130e20;
-  --t-stone-100: #241c38;
-  --t-stone-200: #2f2745;
-  --t-stone-300: #42385d;
-  --t-stone-400: #8a81a2;
-  --t-stone-500: #a39bb8;
-  --t-stone-600: #b9b2cb;
-  --t-stone-700: #cec8dc;
-  --t-stone-800: #e2deea;
-  --t-stone-900: #f3f1f8;
+  --t-stone-50: #110d19;
+  --t-stone-100: #1f1829;
+  --t-stone-200: #2a2236;
+  --t-stone-300: #3c324b;
+  --t-stone-400: #857b93;
+  --t-stone-500: #a097ad;
+  --t-stone-600: #b8b0c3;
+  --t-stone-700: #cdc6d6;
+  --t-stone-800: #e3deea;
+  --t-stone-900: #f4f1f7;
 
-  --t-brand-50: #1f1638;
-  --t-brand-100: #2b1e4d;
-  --t-brand-200: #3d2b6b;
-  --t-brand-300: #5b3fa0;
-  --t-brand-500: #9a7cf5;
-  --t-brand-600: #8b5cf6;
-  --t-brand-700: #7c3aed;
-  --t-brand-800: #6d28d9;
+  --t-brand-50: #1b1429;
+  --t-brand-100: #261c3b;
+  --t-brand-200: #382a57;
+  --t-brand-300: #54408a;
+  --t-brand-500: #9a82e0;
+  --t-brand-600: #8468d4;
+  --t-brand-700: #6f52c2;
+  --t-brand-800: #5e43ac;
 
   --t-amber-50: #2a1e0b;
   --t-amber-100: #3a2a0e;
@@ -210,3 +219,122 @@ aside.group svg,
 aside.group a > span:first-child {
   flex-shrink: 0;
 }
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.urdu {
+  font-family: var(--font-urdu);
+  line-height: 2.2;
+}
+
+.quran-text {
+  line-height: 2.25;
+  text-align: right;
+  word-spacing: 0.08em;
+}
+
+/* An ayah-end ornament: the number inside a small gilded rosette. */
+.ayah-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  margin-inline: 0.3em;
+  padding-inline: 0.2em;
+  font-size: 0.55em;
+  line-height: 1;
+  color: var(--t-gold-ink);
+  border: 1.5px solid var(--t-gold);
+  border-radius: 999px;
+  vertical-align: middle;
+  font-family: var(--font-sans);
+}
+
+/* A faint eight-point star lattice drawn from the khatam motif. */
+.hero-pattern {
+  position: relative;
+  isolation: isolate;
+}
+.hero-pattern::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23f3ecdc' stroke-width='1'%3E%3Cpath d='M28 6l6.4 15.6L50 28l-15.6 6.4L28 50l-6.4-15.6L6 28l15.6-6.4z'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 56px;
+  mask-image: linear-gradient(115deg, transparent 20%, black 85%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Leaflet sits under our overlays; keep its controls on-theme. */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--t-stone-100);
+}
+.leaflet-control-attribution {
+  font-size: 10px;
+}
+.tt-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px 999px 999px 0;
+  transform: rotate(-45deg);
+  border: 2px solid #fffdf9;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+  transition: transform 0.15s ease;
+}
+.tt-marker > span {
+  transform: rotate(45deg);
+  font: 700 11px/1 var(--font-sans);
+  color: #fffdf9;
+}
+.tt-marker.active {
+  transform: rotate(-45deg) scale(1.25);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
+
+/* Estimated portions: the confirmed colour, softened with diagonal hatching. */
+.bg-stripes {
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.35) 0 3px, transparent 3px 7px);
+}
+
+/* Radial Quran atlas */
+@keyframes atlas-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+.atlas-wedge { animation: atlas-in 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: 0 0; }
+.atlas-wedge:focus-visible path:last-of-type { stroke: var(--color-gold); }
+@keyframes atlas-fresh {
+  0%, 100% { stroke-opacity: 0; }
+  40% { stroke-opacity: 1; }
+}
+.atlas-fresh { animation: atlas-fresh 1.6s ease-in-out 0.6s 3 both; }
+@media (prefers-reduced-motion: reduce) {
+  .atlas-wedge, .atlas-fresh { animation: none; }
+}
+
+/* OpenStreetMap tiles recoloured for the night theme, and softened in the day theme */
+.tiles-dark { filter: invert(1) hue-rotate(200deg) brightness(0.78) contrast(0.92) saturate(0.45); }
+.tiles-light { filter: saturate(0.55) sepia(0.12) brightness(1.02); }

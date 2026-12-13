@@ -15,10 +15,10 @@ export async function submitAccount(a: AccountForm) {
 export function BrandMark({ to = '/' }: { to?: '/' | '/me' }) {
   return (
     <Link to={to} className="flex items-center gap-2.5 font-bold text-stone-900">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
-        <LogoMark size={24} />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-hero text-gold ring-1 ring-gold/30">
+        <LogoMark size={22} />
       </span>
-      <span className="text-[15px] tracking-tight">Taraweeh Tracker</span>
+      <span className="font-display text-[17px] tracking-tight">Taraweeh Tracker</span>
     </Link>
   )
 }

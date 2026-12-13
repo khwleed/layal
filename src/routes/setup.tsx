@@ -46,7 +46,7 @@ function Setup() {
         data: { ...details, preset: pace.preset, snap: pace.snap, plan: plan.map((x) => ({ n: x.n, plannedEnd: x.plannedEnd })) },
       })
       await router.invalidate()
-      await router.navigate({ to: '/admin/$slug', params: { slug } })
+      await router.navigate({ to: '/admin/$slug', params: { slug }, search: { tab: 'info' } })
     })
 
   const onSubmit = (e: FormEvent) => {

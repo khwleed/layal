@@ -1,0 +1,560 @@
+[
+ {
+  "osm": "way/967919167",
+  "name": "Al Huda - Cultural Centre and Mosque",
+  "address": "91 Mile End Road, London",
+  "postcode": "E1 4UJ",
+  "lat": 51.521115,
+  "lng": -0.051261,
+  "website": ""
+ },
+ {
+  "osm": "node/3247084973",
+  "name": "Al-Nehar Mosque & Education Centre",
+  "address": "70 Caledonian Road, London",
+  "postcode": "N1 9DN",
+  "lat": 51.532653,
+  "lng": -0.119568,
+  "website": "https://alneharmosque.com"
+ },
+ {
+  "osm": "way/231275929",
+  "name": "Al-Risaalah Mosque & Islington Islamic Centre",
+  "address": "91-93 Parkhurst Road, London",
+  "postcode": "N7 0LP",
+  "lat": 51.557549,
+  "lng": -0.12025,
+  "website": "http://al-risaalah.org"
+ },
+ {
+  "osm": "way/469563756",
+  "name": "Aziziye Mosque and Community Centre",
+  "address": "",
+  "postcode": "",
+  "lat": 51.555366,
+  "lng": -0.075078,
+  "website": ""
+ },
+ {
+  "osm": "relation/20782298",
+  "name": "Bait-ul-Aziz Islamic Cultural Centre",
+  "address": "1 Dickens Square, London",
+  "postcode": "SE1 4JL",
+  "lat": 51.497593,
+  "lng": -0.094249,
+  "website": "https://baitulazizmosque.org.uk"
+ },
+ {
+  "osm": "way/503076180",
+  "name": "Baitul Aman Mosque & Cultural Centre",
+  "address": "101 Braintree Street, London",
+  "postcode": "E2 0FT",
+  "lat": 51.525048,
+  "lng": -0.052588,
+  "website": ""
+ },
+ {
+  "osm": "node/13387122101",
+  "name": "Baitul Mamur Masjid",
+  "address": "191 Roman Road, London",
+  "postcode": "E2 0QY",
+  "lat": 51.529361,
+  "lng": -0.046619,
+  "website": ""
+ },
+ {
+  "osm": "node/1118458780",
+  "name": "Battersea Mosque",
+  "address": "75 Falcon Road, London",
+  "postcode": "SW11 2NY",
+  "lat": 51.467625,
+  "lng": -0.170322,
+  "website": "http://www.batterseamosque.org.uk/"
+ },
+ {
+  "osm": "node/13859056964",
+  "name": "BECA East Street Islamic Centre",
+  "address": "168-170 Old Kent Road, London",
+  "postcode": "",
+  "lat": 51.490791,
+  "lng": -0.081488,
+  "website": "https://becamasjid.org/"
+ },
+ {
+  "osm": "way/126483845",
+  "name": "Brick Lane Jamme Masjid",
+  "address": "59 Brick Lane, London",
+  "postcode": "E1 6QL",
+  "lat": 51.519453,
+  "lng": -0.072052,
+  "website": ""
+ },
+ {
+  "osm": "way/1056407139",
+  "name": "Brixton Mosque",
+  "address": "",
+  "postcode": "",
+  "lat": 51.465326,
+  "lng": -0.112743,
+  "website": ""
+ },
+ {
+  "osm": "way/513368881",
+  "name": "Burdett Estate Mosque",
+  "address": "6 Masjid Lane, London",
+  "postcode": "E14 7UD",
+  "lat": 51.517086,
+  "lng": -0.026532,
+  "website": ""
+ },
+ {
+  "osm": "way/75897116",
+  "name": "Central Mosque of Brent",
+  "address": "41 Station Parade, London",
+  "postcode": "NW2 4PU",
+  "lat": 51.549881,
+  "lng": -0.223831,
+  "website": ""
+ },
+ {
+  "osm": "way/472381416",
+  "name": "Darul Ummah Mosque",
+  "address": "56 Bigland Street, London",
+  "postcode": "E1 2ND",
+  "lat": 51.512413,
+  "lng": -0.058191,
+  "website": "http://www.darulummah.org.uk/mosque/"
+ },
+ {
+  "osm": "way/241107520",
+  "name": "East London Mosque",
+  "address": "82-92 Whitechapel Road, London",
+  "postcode": "E1 1JQ",
+  "lat": 51.517377,
+  "lng": -0.065376,
+  "website": ""
+ },
+ {
+  "osm": "node/13803264702",
+  "name": "Edgware Road Mosque",
+  "address": "245 Old Marylebone Road, London",
+  "postcode": "NW1 5QT",
+  "lat": 51.518442,
+  "lng": -0.166453,
+  "website": "http://edgwareroadmosque.org"
+ },
+ {
+  "osm": "way/55856263",
+  "name": "Finsbury Park Mosque",
+  "address": "7-11 Saint Thomas's Road, London",
+  "postcode": "N4 2QH",
+  "lat": 51.563577,
+  "lng": -0.105681,
+  "website": "https://finsburyparkmosque.org"
+ },
+ {
+  "osm": "node/5897451270",
+  "name": "Hackney Central Masjid",
+  "address": "237 Well Street, London",
+  "postcode": "E9 6RG",
+  "lat": 51.544315,
+  "lng": -0.046923,
+  "website": ""
+ },
+ {
+  "osm": "way/77267497",
+  "name": "Harrow Road Jamme Mosque",
+  "address": "10-12 Lancefield Street, London",
+  "postcode": "W10 4NZ",
+  "lat": 51.528504,
+  "lng": -0.205308,
+  "website": ""
+ },
+ {
+  "osm": "way/54510419",
+  "name": "Holborn Muslim Community & Welfare Association",
+  "address": "33 Brookes Court, London",
+  "postcode": "EC1N 7RR",
+  "lat": 51.519317,
+  "lng": -0.111434,
+  "website": "https://holbornmosque.org/"
+ },
+ {
+  "osm": "way/270765051",
+  "name": "Holloway Mosque",
+  "address": "152 Holloway Road, London",
+  "postcode": "N7 8DD",
+  "lat": 51.550974,
+  "lng": -0.10984,
+  "website": ""
+ },
+ {
+  "osm": "node/5931064082",
+  "name": "Hoxton Islah",
+  "address": "71 Pitfield Street, London",
+  "postcode": "N1 6BT",
+  "lat": 51.529497,
+  "lng": -0.083677,
+  "website": ""
+ },
+ {
+  "osm": "node/14178877175",
+  "name": "Islamic Centre",
+  "address": "10 Berwick Street, London",
+  "postcode": "W1F 0PX",
+  "lat": 51.51329,
+  "lng": -0.134533,
+  "website": "https://www.iccl.org.uk"
+ },
+ {
+  "osm": "way/99509751",
+  "name": "Kentish Town Baitul Aman Masjid",
+  "address": "156-158 Weedington Road, London",
+  "postcode": "NW5 4NU",
+  "lat": 51.550078,
+  "lng": -0.150512,
+  "website": "https://ktbam.co.uk/"
+ },
+ {
+  "osm": "node/478688703",
+  "name": "King's Cross Mosque and Islamic Centre",
+  "address": "Cromer Street, London",
+  "postcode": "WC1H 8DU",
+  "lat": 51.528205,
+  "lng": -0.121217,
+  "website": "https://www.kingscrossmosque.org/"
+ },
+ {
+  "osm": "node/11223080879",
+  "name": "Lambeth Masjid Progressive Community Centre",
+  "address": "194 Coldharbour Lane, London",
+  "postcode": "",
+  "lat": 51.466511,
+  "lng": -0.101125,
+  "website": ""
+ },
+ {
+  "osm": "node/2049050391",
+  "name": "Limehouse Mosque",
+  "address": "304-306 Stocks Place, London",
+  "postcode": "E14 8AE",
+  "lat": 51.510146,
+  "lng": -0.028275,
+  "website": ""
+ },
+ {
+  "osm": "way/1053325936",
+  "name": "Locksley Estate Mosque",
+  "address": "Lydbrook Place, London",
+  "postcode": "E14 7TU",
+  "lat": 51.51393,
+  "lng": -0.033038,
+  "website": "https://www.towerhamletsmosques.co.uk/locksleymasjid/"
+ },
+ {
+  "osm": "way/5983916",
+  "name": "London Central Mosque",
+  "address": "London",
+  "postcode": "NW8 7RG",
+  "lat": 51.528985,
+  "lng": -0.165074,
+  "website": ""
+ },
+ {
+  "osm": "way/81349520",
+  "name": "London Islamic Cultural Society",
+  "address": "389 Wightman Road, London",
+  "postcode": "N8 0NA",
+  "lat": 51.587303,
+  "lng": -0.10925,
+  "website": ""
+ },
+ {
+  "osm": "way/270770714",
+  "name": "London Islamic Turkish Association",
+  "address": "16 Green Lanes, London",
+  "postcode": "N16 9ND",
+  "lat": 51.552721,
+  "lng": -0.086606,
+  "website": ""
+ },
+ {
+  "osm": "way/338351270",
+  "name": "Londra Diyanet Camii",
+  "address": "31 High Street, London",
+  "postcode": "N8 7FB",
+  "lat": 51.588008,
+  "lng": -0.117514,
+  "website": ""
+ },
+ {
+  "osm": "way/58702154",
+  "name": "Madina Masjid",
+  "address": "2a Lea Bridge Road, London",
+  "postcode": "E5 9QD",
+  "lat": 51.558223,
+  "lng": -0.054702,
+  "website": "https://madina-masjid.org.uk/"
+ },
+ {
+  "osm": "way/299990066",
+  "name": "Markazul Uloom",
+  "address": "1 Sandringham Road, London",
+  "postcode": "",
+  "lat": 51.549915,
+  "lng": -0.074042,
+  "website": ""
+ },
+ {
+  "osm": "way/152936747",
+  "name": "Masjid Al-Fath",
+  "address": "304 Burdett Road, London",
+  "postcode": "E14 7DQ",
+  "lat": 51.514957,
+  "lng": -0.029089,
+  "website": ""
+ },
+ {
+  "osm": "node/8634306003",
+  "name": "Masjid Almukhbiteen",
+  "address": "356-358 Uxbridge Road",
+  "postcode": "",
+  "lat": 51.506599,
+  "lng": -0.233904,
+  "website": "http://almukhbateenmasjid.org.uk/"
+ },
+ {
+  "osm": "way/81148529",
+  "name": "Masjid Ayesha",
+  "address": "London",
+  "postcode": "N15 4JZ",
+  "lat": 51.587759,
+  "lng": -0.078481,
+  "website": ""
+ },
+ {
+  "osm": "node/13383471802",
+  "name": "Masjid Daar Al-Hadeeth",
+  "address": "96B Lower Clapton Road, London",
+  "postcode": "E5 0QR",
+  "lat": 51.553373,
+  "lng": -0.052897,
+  "website": "https://daarhadeeth.com/"
+ },
+ {
+  "osm": "way/319706071",
+  "name": "Masjid e Yusuf",
+  "address": "440 Hornsey Road, London",
+  "postcode": "",
+  "lat": 51.565906,
+  "lng": -0.120722,
+  "website": ""
+ },
+ {
+  "osm": "way/716750292",
+  "name": "Masjid Khalil",
+  "address": "7 Sutherland Avenue, London",
+  "postcode": "",
+  "lat": 51.522965,
+  "lng": -0.19403,
+  "website": ""
+ },
+ {
+  "osm": "way/242168914",
+  "name": "Masjid Salahuddin",
+  "address": "1 Norfolk Place, London",
+  "postcode": "W2 1QN",
+  "lat": 51.516306,
+  "lng": -0.171529,
+  "website": "http://salahuddintrust.co.uk/"
+ },
+ {
+  "osm": "way/631733297",
+  "name": "Mayfair Islamic Centre",
+  "address": "19 Hertford Street, London",
+  "postcode": "W1J 7RU",
+  "lat": 51.505376,
+  "lng": -0.148987,
+  "website": "http://mayfairislamiccentre.org.uk/"
+ },
+ {
+  "osm": "way/60454535",
+  "name": "Mosque and Islamic Centre of Brent",
+  "address": "33A Howard Road, London",
+  "postcode": "NW2 6DS",
+  "lat": 51.555671,
+  "lng": -0.21648,
+  "website": ""
+ },
+ {
+  "osm": "way/1429408349",
+  "name": "Muslim Welfare House",
+  "address": "233 Seven Sisters Road, London",
+  "postcode": "N4 2DA",
+  "lat": 51.563745,
+  "lng": -0.107286,
+  "website": "https://mwht.org.uk"
+ },
+ {
+  "osm": "node/5712073478",
+  "name": "Muslim World League - London Office",
+  "address": "46 Goodge Street, London",
+  "postcode": "W1T 4LU",
+  "lat": 51.519462,
+  "lng": -0.135911,
+  "website": "https://www.mwllo.org.uk/"
+ },
+ {
+  "osm": "way/73496699",
+  "name": "New Peckham Mosque",
+  "address": "London",
+  "postcode": "SE5 0HU",
+  "lat": 51.484457,
+  "lng": -0.076153,
+  "website": ""
+ },
+ {
+  "osm": "way/39977857",
+  "name": "Peckham Islamic Centre",
+  "address": "12 Choumert Grove, London",
+  "postcode": "SE15 4PD",
+  "lat": 51.467416,
+  "lng": -0.069608,
+  "website": "https://www.peckhamislamiccentre.co.uk/"
+ },
+ {
+  "osm": "way/192337758",
+  "name": "Redcoat Community Centre and Mosque",
+  "address": "256 Stepney Way, London",
+  "postcode": "E1 3DW",
+  "lat": 51.516591,
+  "lng": -0.048456,
+  "website": ""
+ },
+ {
+  "osm": "node/13859056955",
+  "name": "S.R.I.C.C Baitul Rahman Masjid",
+  "address": "82-96 Old Kent Road, London",
+  "postcode": "SE1 4NX",
+  "lat": 51.492362,
+  "lng": -0.083599,
+  "website": "https://somalirelief.org.uk/"
+ },
+ {
+  "osm": "way/84820247",
+  "name": "Shacklewell Lane Mosque",
+  "address": "Shacklewell Lane, London",
+  "postcode": "",
+  "lat": 51.551002,
+  "lng": -0.07403,
+  "website": ""
+ },
+ {
+  "osm": "node/294745606",
+  "name": "Shahjalal Jame Masjid Euston Mosque",
+  "address": "",
+  "postcode": "",
+  "lat": 51.527302,
+  "lng": -0.137452,
+  "website": ""
+ },
+ {
+  "osm": "way/931657731",
+  "name": "Shepherds Bush Mosque and Muslim Cultural Centre",
+  "address": "302 Uxbridge Road, London",
+  "postcode": "W12 7LJ",
+  "lat": 51.506595,
+  "lng": -0.231359,
+  "website": "https://www.shepherdsbushmosque.org/"
+ },
+ {
+  "osm": "way/224884567",
+  "name": "Shoreditch Masjid Trust",
+  "address": "53-55 Redchurch Street, London",
+  "postcode": "E2 7DJ",
+  "lat": 51.524558,
+  "lng": -0.074787,
+  "website": ""
+ },
+ {
+  "osm": "node/974064426",
+  "name": "Somers Town Islamic Cultural and Education Centre",
+  "address": "68 Churchway, London",
+  "postcode": "NW1 1LT",
+  "lat": 51.529602,
+  "lng": -0.130691,
+  "website": ""
+ },
+ {
+  "osm": "way/1337477990",
+  "name": "Stepney Shahjalal Mosque & Cultural Centre",
+  "address": "81-83 Duckett Street, London",
+  "postcode": "E1 4TD",
+  "lat": 51.519965,
+  "lng": -0.040785,
+  "website": "https://stepneyshahjalalmosque.org.uk/"
+ },
+ {
+  "osm": "way/305035308",
+  "name": "Suleymaniye Mosque",
+  "address": "",
+  "postcode": "",
+  "lat": 51.535302,
+  "lng": -0.076444,
+  "website": ""
+ },
+ {
+  "osm": "way/796499429",
+  "name": "Turners Road Masjid",
+  "address": "11 Bangla Close, London",
+  "postcode": "E3 4YD",
+  "lat": 51.516642,
+  "lng": -0.03156,
+  "website": ""
+ },
+ {
+  "osm": "way/62226618",
+  "name": "UK Albanian Muslim Community & Cultural Centre",
+  "address": "88-90 Carlton Vale, London",
+  "postcode": "NW6 5DA",
+  "lat": 51.532794,
+  "lng": -0.201225,
+  "website": ""
+ },
+ {
+  "osm": "way/845013501",
+  "name": "Valide Sultan Mosque",
+  "address": "1a Clissold Road, London",
+  "postcode": "",
+  "lat": 51.557307,
+  "lng": -0.083841,
+  "website": "https://www.londonvalidesultan.org/"
+ },
+ {
+  "osm": "node/13437720452",
+  "name": "Walworth Road Mosque",
+  "address": "175A Walworth Road",
+  "postcode": "",
+  "lat": 51.490156,
+  "lng": -0.096655,
+  "website": ""
+ },
+ {
+  "osm": "way/1411039789",
+  "name": "Wapping Noorani Masjid & Cultural Centre",
+  "address": "19 Prusom Street, London",
+  "postcode": "E1W 3NW",
+  "lat": 51.506185,
+  "lng": -0.056547,
+  "website": "https://linktr.ee/wnmcc"
+ },
+ {
+  "osm": "way/394429179",
+  "name": "West London Islamic Cultural Centre",
+  "address": "7 Bridges Place, London",
+  "postcode": "SW6 4HW",
+  "lat": 51.476609,
+  "lng": -0.201843,
+  "website": "https://www.wlicc.org/"
+ }
+]

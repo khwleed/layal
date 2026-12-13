@@ -2,7 +2,7 @@
 import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouter, useRouterState } from '@tanstack/react-router'
 import type { ComponentType, ReactNode } from 'react'
 import { getNavInfo, getViewer, logout } from '../fns/auth.functions'
-import { HomeIcon, LogInIcon, LogOutIcon, LogoMark, MasjidIcon, SearchIcon, UserIcon } from '../components/icons'
+import { BookIcon, LogInIcon, LogOutIcon, LogoMark, MapPinIcon, MasjidIcon, SlidersIcon } from '../components/icons'
 import { THEME_SCRIPT, ThemeToggle } from '../components/ThemeToggle'
 import appCss from '../styles.css?url'
 
@@ -18,7 +18,7 @@ export const Route = createRootRoute({
     links: [
       { rel: 'stylesheet', href: appCss },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-      { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Inter:wght@400;500;600;700;800&display=swap' },
+      { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap' },
     ],
   }),
   beforeLoad: async () => {
@@ -38,8 +38,7 @@ export const Route = createRootRoute({
 })
 
 type NavItem = {
-  to: '/me' | '/masajid' | '/admin' | '/login' | '/m/$slug'
-  params?: { slug: string }
+  to: '/discover' | '/my-masjid' | '/me' | '/admin' | '/setup' | '/login'
   label: string
   short: string
   icon: ComponentType<{ size?: number }>
@@ -47,20 +46,19 @@ type NavItem = {
 }
 
 function useNavItems(): NavItem[] {
-  const { viewer, follows, manages } = Route.useRouteContext()
-  // Guests have no "My Ramadan" page, so their first tab is the masjid they follow.
-  const mine: NavItem[] = !viewer && follows[0]
-    ? [{ to: '/m/$slug', params: { slug: follows[0] }, label: 'My masjid', short: 'My masjid', icon: HomeIcon }]
-    : []
+  const { viewer, follows } = Route.useRouteContext()
   return viewer
     ? [
-        { to: '/me', label: 'My Ramadan', short: 'Me', icon: UserIcon },
-        { to: '/masajid', label: 'Masajid', short: 'Masajid', icon: SearchIcon },
-        ...(manages ? [{ to: '/admin', label: 'Masjid admin', short: 'Admin', icon: MasjidIcon } as const] : []),
+        { to: '/discover', label: 'Discover', short: 'Discover', icon: MapPinIcon },
+        { to: '/my-masjid', label: 'My Masjid', short: 'Masjid', icon: MasjidIcon },
+        { to: '/me', label: 'My Quran', short: 'Quran', icon: BookIcon },
+        ...(viewer.manages ? [{ to: '/admin' as const, label: 'Masjid management', short: 'Manage', icon: SlidersIcon }] : []),
       ]
     : [
-        ...mine,
-        { to: '/masajid', label: 'Masajid', short: 'Masajid', icon: SearchIcon },
+        // Guests can follow masajid without an account (a cookie), so they get My Masjid once they follow one.
+        { to: '/discover', label: 'Discover', short: 'Discover', icon: MapPinIcon },
+        ...(follows.length ? [{ to: '/my-masjid' as const, label: 'My Masjid', short: 'Masjid', icon: MasjidIcon }] : []),
+        { to: '/setup', label: 'Register a masjid', short: 'Register', icon: SlidersIcon },
         { to: '/login', label: 'Sign in', short: 'Sign in', icon: LogInIcon },
       ]
 }
@@ -85,11 +83,11 @@ function RootComponent() {
           <main className="pb-28 md:pb-0">
             <Outlet />
           </main>
-          <footer className="mx-auto max-w-6xl px-4 pb-32 pt-6 text-xs text-stone-500 md:px-8 md:pb-10">
-            Quran text and translations from the{' '}
-            <a className="underline" href="https://quranenc.com" target="_blank" rel="noreferrer">Noble Qur’an Encyclopedia</a> via{' '}
-            <a className="underline" href="https://github.com/risan/quran-json" target="_blank" rel="noreferrer">quran-json</a>{' '}
-            (CC BY-SA 4.0). Page, juz and ruku divisions follow the Madani mushaf.
+          <footer className="no-print mx-auto max-w-6xl px-4 pb-32 pt-6 text-xs text-stone-500 md:px-8 md:pb-10">
+            Quran text, translations, tafsir and recitation from the{' '}
+            <a className="underline" href="https://api-docs.quran.foundation/" target="_blank" rel="noreferrer">Quran Foundation Content API</a>. Page, juz and
+            ruku divisions follow the Madani mushaf (quran-meta, MIT). Map data and masjid listings © OpenStreetMap contributors (ODbL).{' '}
+            <Link to="/about" className="underline">About the data and privacy</Link>
           </footer>
         </div>
       </div>
@@ -102,10 +100,10 @@ function Logo() {
   const { viewer } = Route.useRouteContext()
   return (
     <Link to={viewer ? '/me' : '/'} className="flex items-center gap-2.5 font-bold text-stone-900">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
-        <LogoMark size={24} />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-hero text-gold ring-1 ring-gold/30">
+        <LogoMark size={22} />
       </span>
-      <span className="rail-label text-[15px] tracking-tight">Taraweeh Tracker</span>
+      <span className="rail-label font-display text-[17px] tracking-tight">Taraweeh Tracker</span>
     </Link>
   )
 }
@@ -129,7 +127,7 @@ function Sidebar() {
   const items = useNavItems()
   const signOut = useSignOut()
   return (
-    <div className="sticky top-0 z-40 hidden h-screen w-16 shrink-0 md:block">
+    <div className="no-print sticky top-0 z-40 hidden h-screen w-16 shrink-0 md:block">
     <aside className="group absolute inset-y-0 left-0 flex w-16 flex-col overflow-hidden whitespace-nowrap border-r border-stone-200 bg-surface px-2 py-5 transition-[width,box-shadow] duration-200 ease-out hover:w-64 hover:shadow-2xl has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-2xl">
       <div className="px-1.5">
         <Logo />
@@ -139,7 +137,6 @@ function Sidebar() {
           <Link
             key={it.to}
             to={it.to}
-            params={it.params as never}
             activeOptions={{ exact: it.exact }}
             className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
             activeProps={{ className: '!bg-emerald-100 !text-brand-strong' }}
@@ -160,7 +157,7 @@ function Sidebar() {
             <span className="rail-label">Sign out</span>
           </button>
         )}
-        {viewer && <div className="rail-label truncate px-3 pt-2 text-xs text-stone-500">Signed in as {viewer.name}</div>}
+        {viewer && <div className="rail-label truncate px-3 pt-2 text-xs text-stone-500">Signed in as {viewer.name}{viewer.isDemo ? ' · demo' : ''}</div>}
       </div>
     </aside>
     </div>
@@ -172,7 +169,7 @@ function MobileTopBar() {
   const { viewer } = Route.useRouteContext()
   const signOut = useSignOut()
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-page/90 px-4 py-2 backdrop-blur md:hidden">
+    <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-page/90 px-4 py-2 backdrop-blur md:hidden">
       <Logo />
       <div className="flex items-center gap-1">
         <ThemeToggle />
@@ -192,14 +189,13 @@ function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-stone-200 bg-surface/95 px-2 pt-1.5 backdrop-blur md:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-30 grid border-t border-stone-200 bg-surface/95 px-2 pt-1.5 backdrop-blur md:hidden"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
       {items.map((it) => (
         <Link
           key={it.to}
           to={it.to}
-          params={it.params as never}
           activeOptions={{ exact: it.exact }}
           className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium text-stone-500"
           activeProps={{ className: '!text-brand font-semibold' }}

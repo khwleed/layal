@@ -1,12 +1,16 @@
 import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
-import { getAyahs, getMasjidView, setAttendance } from '../fns/masjid.functions'
+import { useState } from 'react'
+import { getMasjidView, setAttendance } from '../fns/masjid.functions'
+import { savePortion } from '../fns/me.functions'
 import { formatDate } from '../lib/dates'
-import { formatRef, fromAyahId, surahs } from '../lib/quran'
+import { estimates, formatMinutes, quranComUrl } from '../lib/durations'
+import { formatRange, formatRef, fromAyahId, surahs } from '../lib/quran'
 import { buildNights } from '../lib/view'
 import { NightSummary, juzLabel, pageLabel } from '../components/NightBits'
-import { ArrowRightIcon, CheckCircleIcon, ChevronRightIcon } from '../components/icons'
-import { Card, cx, useAction } from '../components/ui'
+import { Reader } from '../components/quran/Reader'
+import { ArrowRightIcon, BookIcon, BookmarkIcon, ShareIcon, CheckCircleIcon, ChevronRightIcon, ClockIcon, ExternalIcon, HeadphonesIcon } from '../components/icons'
+import { Card, ErrorText, cx, useAction } from '../components/ui'
+import { RecitationStatus } from '../components/RecitationStatus'
 
 export const Route = createFileRoute('/m/$slug/night/$n')({
   loader: async ({ params }) => {
@@ -23,19 +27,20 @@ export const Route = createFileRoute('/m/$slug/night/$n')({
 function NightPage() {
   const { view, n } = Route.useLoaderData()
   const { masjid, viewer } = view
-  const router = useRouter()
   const nights = buildNights(masjid, view.nights, view.todayNight)
   const night = nights[n - 1]
-  const attended = viewer.attended.includes(n)
-  const { pending, run } = useAction()
-  const diff = night.actualEnd !== null && night.plannedPages > 0 ? night.pages - night.plannedPages : 0
-  const [tab, setTab] = useState<'read' | 'summary'>('read')
+  const next = nights.slice(n).find((x) => x.end !== null)
+  const [tab, setTab] = useState<'prepare' | 'read'>('prepare')
+  const has = night.end !== null && !night.cancelled
+  const est = has ? estimates(night.start, night.end!) : null
+  const plannedDiffers = night.actualEnd !== null && night.plannedEnd !== null && night.plannedEnd >= night.start && night.plannedEnd !== night.actualEnd
+  const past = n < view.todayNight || (n === view.todayNight && night.actualEnd !== null)
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 md:px-8 md:py-8">
       <nav className="flex items-center justify-between gap-2">
-        <Link to="/m/$slug" params={{ slug: masjid.slug }} className="flex h-11 items-center gap-1 rounded-xl pr-3 text-sm font-medium text-brand">
-          <ChevronRightIcon size={18} className="rotate-180" /> {masjid.name}
+        <Link to="/m/$slug" params={{ slug: masjid.slug }} className="flex h-11 min-w-0 items-center gap-1 rounded-xl pr-3 text-sm font-medium text-brand">
+          <ChevronRightIcon size={18} className="shrink-0 rotate-180" /> <span className="truncate">{masjid.name}</span>
         </Link>
         <div className="flex gap-2">
           <NightNav slug={masjid.slug} n={n - 1} disabled={n <= 1} label="Previous night" flip />
@@ -43,58 +48,40 @@ function NightPage() {
         </div>
       </nav>
 
-      <header className="mt-3 rounded-3xl bg-hero p-5 text-hero-ink md:p-7">
+      <header className="hero-pattern mt-3 overflow-hidden rounded-3xl bg-hero p-5 text-hero-ink md:p-8">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-widest text-hero-soft uppercase">
-          Night {n} · {formatDate(night.date, { weekday: 'short', day: 'numeric', month: 'short' })}
+          Night {n} · {formatDate(night.date, { weekday: 'long', day: 'numeric', month: 'long' })}
           {night.state === 'tonight' && <span className="rounded-full bg-gold px-2 py-0.5 text-on-gold">Tonight</span>}
         </div>
-        {night.cancelled || night.end === null ? (
-          <h1 className="mt-2 text-3xl font-bold">{night.cancelled ? 'Cancelled' : 'No recitation'}</h1>
+        {!has ? (
+          <h1 className="mt-2 text-3xl font-bold">{night.cancelled ? 'No Taraweeh recitation this night' : 'Nothing is recited this night'}</h1>
         ) : (
           <>
-            <h1 className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-bold leading-tight md:text-4xl">
+            <h1 className="font-display mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl leading-tight md:text-5xl">
               <span>{formatRef(night.start)}</span>
-              <ArrowRightIcon size={24} className="text-hero-soft" />
-              <span>{formatRef(night.end)}</span>
+              <ArrowRightIcon size={26} className="text-hero-soft" />
+              <span>{formatRef(night.end!)}</span>
             </h1>
-            <div className="mt-4 flex flex-wrap gap-2 text-sm font-medium">
-              <span className="rounded-full bg-white/15 px-3 py-1">{juzLabel(night.start, night.end)}</span>
-              <span className="rounded-full bg-white/15 px-3 py-1">{pageLabel(night.start, night.end)}</span>
-              <span className="rounded-full bg-white/15 px-3 py-1">{night.rakaat} rakaat</span>
-              {night.imamName && <span className="rounded-full bg-white/15 px-3 py-1">{night.imamName}</span>}
-              {Math.abs(diff) >= 0.5 && (
-                <span className={cx('rounded-full px-3 py-1 font-bold text-on-gold', diff > 0 ? 'bg-gold' : 'bg-sky-400')}>
-                  {diff > 0 ? '+' : '−'}
-                  {Math.abs(diff).toFixed(1)} pages vs plan
-                </span>
-              )}
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+              <RecitationStatus night={night} onHero />
+              <span className="text-hero-soft">
+                {juzLabel(night.start, night.end!)} · {pageLabel(night.start, night.end!)} · {night.rakaat} rakaat{night.imamName ? ` · ${night.imamName}` : ''}
+              </span>
             </div>
-          </>
-        )}
-        {viewer.signedIn && n <= view.todayNight && night.end !== null && (
-          <button
-            className={cx(
-              'mt-5 inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition disabled:opacity-60',
-              attended ? 'bg-white/15 text-white' : 'bg-gold text-on-gold hover:brightness-105',
+            {plannedDiffers && (
+              <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-sm text-hero-soft">
+                Planned to end at {formatRef(night.plannedEnd!)}; the masjid recorded that it actually stopped at{' '}
+                <strong className="text-hero-ink">{formatRef(night.actualEnd!)}</strong> ({night.pages > night.plannedPages ? '+' : '−'}
+                {Math.abs(night.pages - night.plannedPages).toFixed(1)} pages).
+              </p>
             )}
-            disabled={pending}
-            aria-pressed={attended}
-            onClick={() =>
-              run(async () => {
-                await setAttendance({ data: { slug: masjid.slug, n, attended: !attended } })
-                await router.invalidate()
-              })
-            }
-          >
-            <CheckCircleIcon size={20} />
-            {attended ? 'Attended' : 'I was there'}
-          </button>
+          </>
         )}
       </header>
 
-      {night.end !== null && (
+      {has && (
         <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl bg-stone-100 p-1 lg:hidden" role="tablist" aria-label="View">
-          {(['read', 'summary'] as const).map((t) => (
+          {(['prepare', 'read'] as const).map((t) => (
             <button
               key={t}
               role="tab"
@@ -102,24 +89,212 @@ function NightPage() {
               onClick={() => setTab(t)}
               className={cx('h-11 rounded-xl text-sm font-semibold', tab === t ? 'bg-surface text-stone-900 shadow-sm' : 'text-stone-500')}
             >
-              {t === 'read' ? 'Read along' : 'Summary'}
+              {t === 'prepare' ? (past ? 'Overview' : 'Prepare') : 'Read & listen'}
             </button>
           ))}
         </div>
       )}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start">
-        <Card className={cx('lg:sticky lg:top-6', night.end !== null && tab !== 'summary' && 'hidden lg:block')}>
-          <h2 className="mb-4 text-lg font-bold">Summary</h2>
-          <NightSummary night={night} />
-        </Card>
-        {night.end !== null && (
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.5fr)] lg:items-start">
+        <div className={cx('min-w-0 space-y-4 lg:sticky lg:top-6', has && tab !== 'prepare' && 'hidden lg:block')}>
+          {has && est && (
+            <Card>
+              <h2 className="text-xs font-semibold tracking-widest text-stone-500 uppercase">{past ? 'This night' : 'Before Taraweeh'}</h2>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <Stat icon={<BookIcon size={18} />} value={formatMinutes(est.readMin)} label="to read it yourself" />
+                <Stat icon={<HeadphonesIcon size={18} />} value={formatMinutes(est.listenMin)} label="to listen to it" />
+              </div>
+              <p className="mt-2 text-xs text-stone-500">
+                Estimates from the length ({est.pages.toFixed(1)} mushaf pages). <ClockIcon size={12} className="inline" /> Taraweeh here
+                {masjid.taraweehTime ? ` starts ${masjid.taraweehTime}` : ' start time not provided'}
+                {masjid.durationMin ? `, usually about ${formatMinutes(masjid.durationMin)}` : ''}.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  onClick={() => setTab('read')}
+                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 lg:hidden"
+                >
+                  <BookIcon size={18} /> Read & listen
+                </button>
+                <a
+                  href={quranComUrl(fromAyahId(night.start).surah, fromAyahId(night.start).ayah, fromAyahId(night.start).surah === fromAyahId(night.end!).surah ? fromAyahId(night.end!).ayah : undefined)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 px-4 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+                >
+                  Open on Quran.com <ExternalIcon size={14} />
+                </a>
+              </div>
+            </Card>
+          )}
+
+          {has && <AfterTaraweeh view={view} n={n} night={night} nextLabel={next ? `Night ${next.n}: ${formatRange(next.start, next.end!)}` : null} nextN={next?.n ?? null} />}
+
+          <Card>
+            <h2 className="mb-4 text-lg font-bold">What’s in this portion</h2>
+            <NightSummary night={night} />
+          </Card>
+        </div>
+
+        {has && (
           <div className={cx(tab !== 'read' && 'hidden lg:block')}>
-            <ReadAlong start={night.start} end={night.end} />
+            <Reader start={night.start} end={night.end!} signedIn={viewer.signedIn} label={`night ${n}`} />
           </div>
         )}
       </div>
     </div>
+  )
+}
+
+function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
+  return (
+    <div className="rounded-2xl bg-stone-50 p-3">
+      <div className="flex items-center gap-2 text-brand">{icon}</div>
+      <div className="mt-1 text-xl font-bold">{value}</div>
+      <div className="text-xs text-stone-500">{label}</div>
+    </div>
+  )
+}
+
+/** Private attendance (whole night or part of it), saving for later, and what comes next. */
+function AfterTaraweeh({ view, n, night, nextLabel, nextN }: { view: ReturnType<typeof Route.useLoaderData>['view']; n: number; night: ReturnType<typeof buildNights>[number]; nextLabel: string | null; nextN: number | null }) {
+  const { masjid, viewer } = view
+  const router = useRouter()
+  const { pending, error, run } = useAction()
+  const attended = viewer.attended.includes(n)
+  const partialEnd = viewer.partial[n]
+  const [partialOpen, setPartialOpen] = useState(false)
+  const [rakaat, setRakaat] = useState(Math.max(2, Math.floor(night.rakaat / 2)))
+  const [mode, setMode] = useState<'rakaat' | 'verse'>('rakaat')
+  const [lastVerse, setLastVerse] = useState<number>(night.end ? Math.floor((night.start + night.end) / 2) : night.start)
+  const verseOptions = night.end ? Array.from({ length: night.end - night.start }, (_, i) => night.start + i) : []
+  const exact = viewer.partialExact?.[n] ?? false
+  const [saved, setSaved] = useState(false)
+  const started = n <= view.todayNight
+
+  const record = (attend: boolean, heardRakaat?: number, heardEndAyah?: number) =>
+    run(async () => {
+      await setAttendance({ data: { slug: masjid.slug, n, attended: attend, heardRakaat: heardRakaat ?? null, heardEndAyah: heardEndAyah ?? null } })
+      setPartialOpen(false)
+      await router.invalidate()
+    })
+
+  return (
+    <Card>
+      <h2 className="text-xs font-semibold tracking-widest text-stone-500 uppercase">After Taraweeh</h2>
+      {!viewer.signedIn ? (
+        <p className="mt-2 text-sm text-stone-600">
+          <Link to="/signup" search={{ redirect: `/m/${masjid.slug}/night/${n}` }} className="font-semibold text-brand underline">
+            Create a free account
+          </Link>{' '}
+          or explore the demo to record the nights you pray. Your attendance is private and is never shown to the masjid or anyone else.
+        </p>
+      ) : !started ? (
+        <p className="mt-2 text-sm text-stone-600">You can record this night once it begins.</p>
+      ) : (
+        <>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              disabled={pending}
+              aria-pressed={attended && !partialEnd}
+              onClick={() => record(!(attended && !partialEnd))}
+              className={cx(
+                'inline-flex h-12 items-center gap-2 rounded-xl px-4 text-sm font-bold transition disabled:opacity-60',
+                attended && !partialEnd ? 'bg-emerald-700 text-white' : 'bg-gold text-on-gold hover:brightness-105',
+              )}
+            >
+              <CheckCircleIcon size={20} />
+              {attended && !partialEnd ? 'I prayed the whole night ✓' : 'I prayed here'}
+            </button>
+            <button
+              onClick={() => setPartialOpen(!partialOpen)}
+              aria-expanded={partialOpen}
+              className={cx('h-12 rounded-xl border px-4 text-sm font-semibold', partialEnd ? 'border-emerald-500 bg-emerald-50 text-brand-strong' : 'border-stone-200 text-stone-700 hover:bg-stone-50')}
+            >
+              {partialEnd ? `Part of it (to ${formatRef(partialEnd)}${exact ? '' : ', estimated'})` : 'Only part of it'}
+            </button>
+          </div>
+          {partialOpen && (
+            <div className="mt-3 rounded-xl bg-stone-50 p-3">
+              <div role="radiogroup" aria-label="How do you know where you stopped?" className="mb-3 inline-flex rounded-lg border border-stone-200 p-0.5 text-sm">
+                {(['rakaat', 'verse'] as const).map((k) => (
+                  <button
+                    key={k}
+                    role="radio"
+                    aria-checked={mode === k}
+                    onClick={() => setMode(k)}
+                    className={cx('h-9 rounded-md px-3 font-medium', mode === k ? 'bg-surface text-stone-900 shadow-sm' : 'text-stone-600')}
+                  >
+                    {k === 'rakaat' ? 'By rakaat' : 'Exact verse'}
+                  </button>
+                ))}
+              </div>
+              {mode === 'rakaat' ? (
+                <>
+                  <label className="text-sm font-medium" htmlFor="rk">
+                    Rakaat I prayed: <strong>{rakaat}</strong> of {night.rakaat}
+                  </label>
+                  <input id="rk" type="range" min={2} max={Math.max(2, night.rakaat - 2)} step={2} value={rakaat} onChange={(e) => setRakaat(Number(e.target.value))} className="mt-2 w-full accent-emerald-600" />
+                  <p className="mt-1 text-xs text-stone-500">We estimate where you left by dividing the night evenly across rakaat. It stays marked as estimated in your journey.</p>
+                  <button disabled={pending} onClick={() => record(true, rakaat)} className="mt-2 h-10 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">
+                    Save estimate
+                  </button>
+                </>
+              ) : (
+                <>
+                  <label className="text-sm font-medium" htmlFor="lv">
+                    The last verse I heard
+                  </label>
+                  <select id="lv" value={lastVerse} onChange={(e) => setLastVerse(Number(e.target.value))} className="mt-2 h-11 w-full rounded-xl border border-stone-200 bg-surface px-3 text-sm">
+                    {verseOptions.map((id) => {
+                      const { surah, ayah } = fromAyahId(id)
+                      return (
+                        <option key={id} value={id}>
+                          {surahs[surah - 1].translit} {surah}:{ayah}
+                        </option>
+                      )
+                    })}
+                  </select>
+                  <p className="mt-1 text-xs text-stone-500">If the masjid confirms tonight’s recitation, this counts as confirmed coverage up to your verse.</p>
+                  <button disabled={pending} onClick={() => record(true, undefined, lastVerse)} className="mt-2 h-10 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">
+                    Save
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {attended && (
+            <p className="mt-3 text-sm text-stone-600">
+              Added to{' '}
+              <Link to="/me" className="font-semibold text-brand underline">
+                your Quran journey
+              </Link>
+              . Hearing it doesn’t mark it as personally read.
+            </p>
+          )}
+          <ErrorText error={error} />
+        </>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-stone-200 pt-4">
+        {viewer.signedIn && (
+          <button
+            onClick={async () => {
+              await savePortion({ data: { start: night.start, end: night.end!, label: `Night ${n} at ${masjid.name}` } })
+              setSaved(true)
+            }}
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+          >
+            <BookmarkIcon size={16} fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved' : 'Save for later'}
+          </button>
+        )}
+        <ShareNight text={`Night ${n} at ${masjid.name}: ${formatRange(night.start, night.end!)}`} />
+        {nextN && (
+          <Link to="/m/$slug/night/$n" params={{ slug: masjid.slug, n: String(nextN) }} className="inline-flex h-10 min-w-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand hover:bg-stone-50">
+            <span className="truncate">Next: {nextLabel}</span> <ArrowRightIcon size={16} />
+          </Link>
+        )}
+      </div>
+    </Card>
   )
 }
 
@@ -138,75 +313,25 @@ function NightNav({ slug, n, disabled, label, flip }: { slug: string; n: number;
   )
 }
 
-type Lang = 'en' | 'ur' | 'none'
-
-function ReadAlong({ start, end }: { start: number; end: number }) {
-  const [lang, setLang] = useState<Lang>('en')
-  const open = true
-  const [verses, setVerses] = useState<{ id: number; text: string; translation: string }[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    let live = true
-    setVerses(null)
-    getAyahs({ data: { start, end, lang: lang === 'ur' ? 'ur' : 'en' } })
-      .then((v) => live && setVerses(v))
-      .catch((e) => live && setError(String(e.message ?? e)))
-    return () => {
-      live = false
-    }
-  }, [open, start, end, lang])
-
+/** Share tonight's portion as a short message (WhatsApp, Messages…) with a link to read along. */
+function ShareNight({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
   return (
-    <Card>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">Read along</h2>
-        {open && (
-          <div className="flex gap-1 rounded-xl bg-stone-100 p-1 text-sm" role="group" aria-label="Translation">
-            {(['en', 'ur', 'none'] as const).map((l) => (
-              <button
-                key={l}
-                onClick={() => setLang(l)}
-                aria-pressed={lang === l}
-                className={cx('h-9 rounded-lg px-3 font-medium', lang === l ? 'bg-emerald-700 text-white' : 'text-stone-600 hover:text-stone-900')}
-              >
-                {l === 'en' ? 'EN' : l === 'ur' ? 'اردو' : 'Arabic'}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      {error ? (
-        <p className="mt-3 text-red-700">{error}</p>
-      ) : !verses ? (
-        <p className="mt-3 text-stone-500">Loading…</p>
-      ) : (
-        <div className="mt-4 space-y-5">
-          {verses.map((v) => {
-            const ref = fromAyahId(v.id)
-            const s = surahs[ref.surah - 1]
-            return (
-              <div key={v.id}>
-                {ref.ayah === 1 && (
-                  <div className="mb-4 mt-6 rounded-lg bg-emerald-50 py-3 text-center">
-                    <div className="arabic text-2xl text-brand-deep">{s.name}</div>
-                    <div className="text-sm text-brand-strong">{s.n}. {s.translit} — {s.meaning}</div>
-                  </div>
-                )}
-                <p className="arabic text-right text-2xl text-stone-900">
-                  {v.text} <span className="mx-1 text-base text-brand">﴿{ref.ayah.toLocaleString('ar-EG')}﴾</span>
-                </p>
-                {lang !== 'none' && (
-                  <p className={cx('mt-1 text-stone-700', lang === 'ur' && 'text-right')} dir={lang === 'ur' ? 'rtl' : 'ltr'}>
-                    <span className="mr-1 text-xs text-stone-400">{ref.surah}:{ref.ayah}</span> {v.translation}
-                  </p>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </Card>
+    <button
+      onClick={async () => {
+        const url = window.location.href
+        try {
+          if (navigator.share) await navigator.share({ title: 'Taraweeh tonight', text, url })
+          else {
+            await navigator.clipboard.writeText(`${text}\nRead along: ${url}`)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+          }
+        } catch {}
+      }}
+      className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+    >
+      <ShareIcon size={16} /> {copied ? 'Copied' : 'Share'}
+    </button>
   )
 }

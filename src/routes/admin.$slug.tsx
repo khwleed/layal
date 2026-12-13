@@ -5,6 +5,7 @@ import { RecordNight } from '../components/admin/RecordNight'
 import { ScheduleEditor } from '../components/admin/ScheduleEditor'
 import { AnnouncementsPanel, HistoryPanel, NotesPanel, SettingsPanel, TeamPanel } from '../components/admin/Panels'
 import { EyeIcon } from '../components/icons'
+import { FacilitiesPanel } from '../components/admin/FacilitiesPanel'
 import { Badge, cx } from '../components/ui'
 
 const TABS = [
@@ -12,6 +13,7 @@ const TABS = [
   ['schedule', 'Schedule'],
   ['notes', 'Imam notes'],
   ['announcements', 'Announcements'],
+  ['info', 'Practical info'],
   ['team', 'Team'],
   ['settings', 'Settings & sharing'],
   ['history', 'History'],
@@ -40,7 +42,8 @@ function AdminMasjid() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-xs font-semibold tracking-widest text-stone-500 uppercase">Admin</div>
-          <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{view.masjid.name}</h1>
+          <h1 className="font-display text-2xl md:text-3xl">{view.masjid.name}</h1>
+          {view.masjid.sandbox && <p className="mt-1 text-xs font-semibold text-gold-ink">Your private demo copy: changes here are visible only to you.</p>}
           <p className="text-sm text-stone-600">
             Ramadan {view.masjid.ramadanYear} · {view.masjid.rakaat} rakaat · <Badge tone={isAdmin ? 'emerald' : 'sky'}>{admin.role}</Badge>
           </p>
@@ -76,6 +79,7 @@ function AdminMasjid() {
         {tab === 'schedule' && <ScheduleEditor view={view} />}
         {tab === 'notes' && <NotesPanel view={view} />}
         {tab === 'announcements' && <AnnouncementsPanel view={view} />}
+        {tab === 'info' && <FacilitiesPanel view={view} canManage={isAdmin} />}
         {tab === 'team' && <TeamPanel slug={view.masjid.slug} members={admin.members} canManage={isAdmin} />}
         {tab === 'settings' && <SettingsPanel view={view} canManage={isAdmin} />}
         {tab === 'history' && <HistoryPanel history={admin.history} />}
