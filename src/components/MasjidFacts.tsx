@@ -47,11 +47,11 @@ export function MasjidFacts({ masjid }: { masjid: MasjidInfo }) {
       </dl>
       {!!masjid.lastYear?.length && (
         <div className="mt-4 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm">
-          <div className="text-xs font-semibold tracking-wider text-stone-500 uppercase">Last Ramadan (2026), as the masjid published it</div>
+          <div className="text-xs font-semibold tracking-wider text-stone-500 uppercase">Last Ramadan (2026)</div>
           <ul className="mt-1.5 space-y-1.5">
             {masjid.lastYear.map((f) => (
               <li key={f.text}>
-                {f.text}{' '}
+                {f.text}{' '}{!f.source && <span className="text-xs text-stone-500">(not published by the masjid) </span>}
                 {f.source && <a href={f.source} target="_blank" rel="noopener noreferrer" className="text-xs font-medium break-all text-brand underline">
                   Source
                 </a>}
