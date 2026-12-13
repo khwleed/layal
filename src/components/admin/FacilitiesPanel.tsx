@@ -41,6 +41,20 @@ export function FacilitiesPanel({ view, canManage }: { view: MasjidView; canMana
     </Select>
   )
   const locate = () => navigator.geolocation?.getCurrentPosition((p) => setF({ ...f, lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5) }))
+  const [pcNote, setPcNote] = useState<string | null>(null)
+  /** Place the masjid from its full postcode (postcodes.io), so admins never need to type coordinates. */
+  const fromPostcode = async () => {
+    setPcNote(null)
+    try {
+      const res = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(f.postcode.trim())}`)
+      if (!res.ok) throw new Error()
+      const j = (await res.json()) as { result: { latitude: number; longitude: number } }
+      setF({ ...f, lat: j.result.latitude.toFixed(5), lng: j.result.longitude.toFixed(5) })
+      setPcNote('Placed from the postcode. Check the pin on your public page after saving.')
+    } catch {
+      setPcNote('We couldn’t find that postcode. Check it, or use “Use where I am now” at the masjid.')
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -50,7 +64,9 @@ export function FacilitiesPanel({ view, canManage }: { view: MasjidView; canMana
           <p className="text-sm text-stone-500">Used to place the masjid on the map and show when Taraweeh starts and roughly ends.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Postcode"><Input value={f.postcode} onChange={set('postcode')} disabled={!canManage} /></Field>
+          <Field label="Postcode" hint={canManage ? <><button type="button" className="text-brand underline" onClick={fromPostcode}>Place on the map from postcode</button>{pcNote && <span className="block">{pcNote}</span>}</> : undefined}>
+            <Input value={f.postcode} onChange={set('postcode')} disabled={!canManage} />
+          </Field>
           <Field label="Latitude"><Input inputMode="decimal" value={f.lat} onChange={set('lat')} disabled={!canManage} /></Field>
           <Field label="Longitude" hint={canManage ? <button type="button" className="text-brand underline" onClick={locate}>Use where I am now</button> : undefined}>
             <Input inputMode="decimal" value={f.lng} onChange={set('lng')} disabled={!canManage} />
