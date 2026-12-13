@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react'
+import { useId, type SVGProps } from 'react'
 
 type P = SVGProps<SVGSVGElement> & { size?: number }
 
@@ -51,4 +51,27 @@ export const FlameIcon = (p: P) => <Svg {...p}><path d="M12 3c1 4 5 6 5 11a5 5 0
 export const LogInIcon = (p: P) => <Svg {...p}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></Svg>
 export const LogOutIcon = (p: P) => <Svg {...p}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></Svg>
 export const EyeIcon = (p: P) => <Svg {...p}><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></Svg>
-export const BellIcon = (p: P) => <Svg {...p}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></Svg>
+/** Brand mark: a four-pointed star over a crescent opening to the left. */
+const STAR = 'M12 .5 13.27 10.73 23.5 12 13.27 13.27 12 23.5 10.73 13.27 .5 12 10.73 10.73Z'
+
+export const LogoMark = ({ size = 22, ...props }: P) => {
+  const id = `logo-gap-${useId().replace(/:/g, '')}`
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
+      {/* A thin gap is cut around the star so it stays separate from the crescent behind it. */}
+      <mask id={id}>
+        <rect width="24" height="24" fill="white" />
+        <path d={STAR} fill="black" stroke="black" strokeWidth="1.6" strokeLinejoin="round" />
+      </mask>
+      {/* Crescent: a circle (12,12 r9) minus a circle shifted left (9.8,12 r7.8); the horns are where they meet. */}
+      <path d="M6.32 5.02A9 9 0 1 1 6.32 18.98A7.8 7.8 0 1 0 6.32 5.02Z" mask={`url(#${id})`} />
+      <path d={STAR} />
+    </svg>
+  )
+}
+export const SearchIcon =(p: P) => <Svg {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></Svg>
+export const MapPinIcon = (p: P) => <Svg {...p}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></Svg>
+export const CheckIcon = (p: P) => <Svg {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Svg>
+export const ArrowLeftIcon = (p: P) => <Svg {...p}><path d="M19 12H5M11 6l-6 6 6 6" /></Svg>
+export const XIcon = (p: P) => <Svg {...p}><path d="M6 6l12 12M18 6L6 18" /></Svg>
+export const BellIcon =(p: P) => <Svg {...p}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></Svg>

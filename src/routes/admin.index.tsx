@@ -22,7 +22,7 @@ function AdminHome() {
             <li>Share one link or QR code with your community — they don’t need an account to follow along.</li>
           </ul>
           <div className="mt-5 flex gap-2">
-            <Link to="/signup" search={{ redirect: '/admin/new' }}><Button>Create an account</Button></Link>
+            <Link to="/setup"><Button>Register your masjid</Button></Link>
             <Link to="/login" search={{ redirect: '/admin' }}><Button variant="secondary">Sign in</Button></Link>
           </div>
         </Card>
@@ -32,7 +32,7 @@ function AdminHome() {
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Your masajid</h1>
-        <Link to="/admin/new"><Button>+ Set up a masjid</Button></Link>
+        <Link to="/setup"><Button>+ Register a masjid</Button></Link>
       </div>
       {masjids.length === 0 && <Card><p className="text-stone-600">You don’t manage any masajid yet. Set one up to get started.</p></Card>}
       {masjids.map((m) => (

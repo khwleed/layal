@@ -33,7 +33,7 @@ export const defaultDetails = (): Details => ({
   firstNightDate: '2027-02-07',
 })
 
-const timezones = (): string[] => {
+export const timezones = (): string[] => {
   try {
     return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf('timeZone')
   } catch {

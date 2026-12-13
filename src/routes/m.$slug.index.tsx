@@ -125,8 +125,8 @@ function MasjidPage() {
                   </button>
                 ) : (
                   <Link
-                    to="/signup"
-                    search={{ redirect: `/m/${masjid.slug}` }}
+                    to="/join"
+                    search={{ masjid: masjid.slug }}
                     className="flex h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-gold bg-gold-soft text-sm font-bold text-gold-ink"
                   >
                     <CheckCircleIcon size={24} />
@@ -166,8 +166,8 @@ function MasjidPage() {
               </Link>
             ) : (
               <Link
-                to="/signup"
-                search={{ redirect: `/m/${masjid.slug}` }}
+                to="/join"
+                search={{ masjid: masjid.slug }}
                 className="flex items-center justify-between rounded-xl bg-stone-100 px-4 py-3 text-sm font-medium text-stone-700 hover:bg-stone-200"
               >
                 Track your nights and streak

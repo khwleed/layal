@@ -2,7 +2,8 @@ import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { z } from 'zod'
 import { login } from '../fns/auth.functions'
-import { Button, Card, ErrorText, Field, Input, useAction } from '../components/ui'
+import { Button, ErrorText, Field, Input, useAction } from '../components/ui'
+import { OnboardingLayout } from '../components/Onboarding'
 
 export const Route = createFileRoute('/login')({
   validateSearch: z.object({ redirect: z.string().optional() }),
@@ -20,9 +21,7 @@ function Login() {
   const [password, setPassword] = useState('')
   const { pending, error, run } = useAction()
   return (
-    <div className="mx-auto max-w-sm px-4 py-12">
-      <Card>
-        <h1 className="mb-4 text-xl font-semibold">Sign in</h1>
+    <OnboardingLayout title="Welcome back" subtitle="Sign in to see your Ramadan or manage your masjid.">
         <form
           className="space-y-4"
           onSubmit={async (e) => {
@@ -40,12 +39,12 @@ function Login() {
             <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <ErrorText error={error} />
-          <Button type="submit" disabled={pending} className="w-full">{pending ? 'Signing in…' : 'Sign in'}</Button>
+          <Button type="submit" disabled={pending} className="h-12 w-full text-base">{pending ? 'Signing in…' : 'Sign in'}</Button>
         </form>
-        <p className="mt-4 text-center text-sm text-stone-600">
-          New here? <Link to="/signup" search={{ redirect }} className="text-brand underline">Create an account</Link>
+        <p className="mt-6 text-center text-sm text-stone-600">
+          New here? <Link to="/join" className="text-brand underline">Follow your masjid</Link> or{' '}
+          <Link to="/setup" className="text-brand underline">register your masjid</Link>.
         </p>
-      </Card>
-    </div>
+    </OnboardingLayout>
   )
 }

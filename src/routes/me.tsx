@@ -25,7 +25,7 @@ function Me() {
       {masjids.length === 0 && (
         <Card className="flex flex-col items-start gap-3">
           <p className="text-stone-600">You aren’t following a masjid yet.</p>
-          <Link to="/" className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">
+          <Link to="/masajid" className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">
             Find your masjid <ArrowRightIcon size={18} />
           </Link>
         </Card>

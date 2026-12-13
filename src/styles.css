@@ -198,3 +198,15 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Sidebar rail: labels fade in only while the rail is expanded (hover or keyboard focus). */
+aside.group:not(:hover):not(:focus-within) .rail-label {
+  opacity: 0;
+}
+.rail-label {
+  transition: opacity 150ms ease-out;
+}
+aside.group svg,
+aside.group a > span:first-child {
+  flex-shrink: 0;
+}

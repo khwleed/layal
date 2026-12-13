@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
-import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouter } from '@tanstack/react-router'
+import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouter, useRouterState } from '@tanstack/react-router'
 import type { ComponentType, ReactNode } from 'react'
 import { getViewer, logout } from '../fns/auth.functions'
-import { HomeIcon, LogInIcon, LogOutIcon, MasjidIcon, MoonIcon, UserIcon } from '../components/icons'
+import { LogInIcon, LogOutIcon, LogoMark, MasjidIcon, SearchIcon, UserIcon } from '../components/icons'
 import { THEME_SCRIPT, ThemeToggle } from '../components/ThemeToggle'
 import appCss from '../styles.css?url'
 
@@ -34,24 +34,33 @@ export const Route = createRootRoute({
   ),
 })
 
-type NavItem = { to: '/' | '/me' | '/admin' | '/login'; label: string; short: string; icon: ComponentType<{ size?: number }>; exact?: boolean }
+type NavItem = { to: '/me' | '/masajid' | '/admin' | '/login'; label: string; short: string; icon: ComponentType<{ size?: number }>; exact?: boolean }
 
 function useNavItems(): NavItem[] {
   const { viewer } = Route.useRouteContext()
   return viewer
     ? [
-        { to: '/', label: 'Masajid', short: 'Masajid', icon: HomeIcon, exact: true },
         { to: '/me', label: 'My Ramadan', short: 'Me', icon: UserIcon },
+        { to: '/masajid', label: 'Masajid', short: 'Masajid', icon: SearchIcon },
         { to: '/admin', label: 'Masjid admin', short: 'Admin', icon: MasjidIcon },
       ]
     : [
-        { to: '/', label: 'Masajid', short: 'Masajid', icon: HomeIcon, exact: true },
-        { to: '/admin', label: 'For masajid', short: 'For masajid', icon: MasjidIcon },
+        { to: '/masajid', label: 'Masajid', short: 'Masajid', icon: SearchIcon },
         { to: '/login', label: 'Sign in', short: 'Sign in', icon: LogInIcon },
       ]
 }
 
+/** Pages that bring their own full-screen layout instead of the app's sidebar and tab bar. */
+const STANDALONE = new Set(['/', '/setup', '/join', '/login', '/signup'])
+
 function RootComponent() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  if (STANDALONE.has(pathname.replace(/\/+$/, '') || '/'))
+    return (
+      <RootDocument>
+        <Outlet />
+      </RootDocument>
+    )
   return (
     <RootDocument>
       <div className="md:flex">
@@ -75,12 +84,13 @@ function RootComponent() {
 }
 
 function Logo() {
+  const { viewer } = Route.useRouteContext()
   return (
-    <Link to="/" className="flex items-center gap-2.5 font-bold text-stone-900">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white">
-        <MoonIcon size={18} />
+    <Link to={viewer ? '/me' : '/'} className="flex items-center gap-2.5 font-bold text-stone-900">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
+        <LogoMark size={24} />
       </span>
-      <span className="text-[15px] tracking-tight">Taraweeh Tracker</span>
+      <span className="rail-label text-[15px] tracking-tight">Taraweeh Tracker</span>
     </Link>
   )
 }
@@ -94,14 +104,15 @@ function useSignOut() {
   }
 }
 
-/** Laptop and tablet: a fixed sidebar. */
+/** Laptop and tablet: a slim icon rail that expands over the page on hover or keyboard focus. */
 function Sidebar() {
   const { viewer } = Route.useRouteContext()
   const items = useNavItems()
   const signOut = useSignOut()
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-stone-200 bg-surface px-4 py-5 md:flex">
-      <div className="px-2">
+    <div className="sticky top-0 z-40 hidden h-screen w-16 shrink-0 md:block">
+    <aside className="group absolute inset-y-0 left-0 flex w-16 flex-col overflow-hidden whitespace-nowrap border-r border-stone-200 bg-surface px-2 py-5 transition-[width,box-shadow] duration-200 ease-out hover:w-64 hover:shadow-2xl focus-within:w-64 focus-within:shadow-2xl">
+      <div className="px-1.5">
         <Logo />
       </div>
       <nav className="mt-8 flex flex-col gap-1" aria-label="Main">
@@ -114,7 +125,7 @@ function Sidebar() {
             activeProps={{ className: '!bg-emerald-100 !text-brand-strong' }}
           >
             <it.icon size={20} />
-            {it.label}
+            <span className="rail-label">{it.label}</span>
           </Link>
         ))}
       </nav>
@@ -126,12 +137,13 @@ function Sidebar() {
             className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
           >
             <LogOutIcon size={20} />
-            Sign out
+            <span className="rail-label">Sign out</span>
           </button>
         )}
-        {viewer && <div className="truncate px-3 pt-2 text-xs text-stone-500">Signed in as {viewer.name}</div>}
+        {viewer && <div className="rail-label truncate px-3 pt-2 text-xs text-stone-500">Signed in as {viewer.name}</div>}
       </div>
     </aside>
+    </div>
   )
 }
 

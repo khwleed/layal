@@ -1,78 +1,154 @@
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
-import { z } from 'zod'
-import { searchMasjids } from '../fns/masjid.functions'
-import { Button, Card, Input } from '../components/ui'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { BrandMark } from '../components/Onboarding'
+import { ThemeToggle } from '../components/ThemeToggle'
+import { ArrowRightIcon, BookIcon, CalendarIcon, CheckCircleIcon, FlameIcon, MasjidIcon, SearchIcon } from '../components/icons'
 
 export const Route = createFileRoute('/')({
-  validateSearch: z.object({ q: z.string().optional() }),
-  loaderDeps: ({ search }) => ({ q: search.q ?? '' }),
-  loader: ({ deps }) => searchMasjids({ data: { q: deps.q } }),
-  component: Home,
+  component: Landing,
 })
 
-function Home() {
-  const results = Route.useLoaderData()
-  const { q = '' } = Route.useSearch()
-  const navigate = useNavigate({ from: '/' })
-  const [text, setText] = useState(q)
+/** Public landing page: no app chrome, just what the app is and the two ways in. */
+function Landing() {
+  const { viewer } = Route.useRouteContext()
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
-      <section className="rounded-3xl bg-hero px-5 py-8 text-center text-hero-ink md:px-10 md:py-14">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">Follow the Quran through Taraweeh</h1>
-        <p className="mx-auto mt-3 max-w-xl text-hero-soft">Tonight’s portion, the month’s progress and the text to read along. No sign-up.</p>
-        <form
-          className="mx-auto mt-6 flex max-w-lg gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            navigate({ search: { q: text || undefined } })
-          }}
-        >
-          <Input className="h-12 !bg-surface text-base text-stone-900" placeholder="Masjid name or city" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search masajid" />
-          <Button type="submit" className="h-12 !bg-gold px-5 !text-on-gold">Search</Button>
-        </form>
-      </section>
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-8">
+        <BrandMark />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          {viewer ? (
+            <Link to="/me" className="ml-1 inline-flex h-10 items-center rounded-xl bg-stone-100 px-4 text-sm font-semibold text-stone-800 hover:bg-stone-200">
+              Open app
+            </Link>
+          ) : (
+            <Link to="/login" className="ml-1 inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold text-stone-700 hover:bg-stone-100">
+              Sign in
+            </Link>
+          )}
+        </div>
+      </header>
 
-      <section className="mt-10">
-        <h2 className="mb-3 text-lg font-semibold">{q ? `Results for “${q}”` : 'Masajid'}</h2>
-        {results.length === 0 ? (
-          <p className="text-stone-500">No masajid found{q ? ' — try another name or city' : ' yet'}.</p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {results.map((m) => (
-              <Link key={m.slug} to="/m/$slug" params={{ slug: m.slug }}>
-                <Card className="flex h-full items-center gap-3 transition hover:border-emerald-500">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-lg font-bold text-brand-strong">
-                    {m.name.replace(/^(masjid|the)\s+/i, '').replace(/^a[a-z]-/i, '').charAt(0).toUpperCase()}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{m.name}</span>
-                    <span className="block text-sm text-stone-500">{m.city || '—'} · Ramadan {m.ramadanYear}</span>
-                  </span>
-                </Card>
-              </Link>
+      <main>
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-10 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:pb-24 md:pt-16">
+          <div>
+            <h1 className="text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-6xl">
+              Know what your imam will recite tonight.
+            </h1>
+            <p className="mt-5 max-w-lg text-lg text-stone-600">
+              Your masjid shares its Taraweeh plan night by night. You see tonight’s surahs and ayat, read along with a
+              translation, and follow the khatm through the month.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <CtaLink to="/join" tone="gold">
+                Follow your masjid <ArrowRightIcon size={18} />
+              </CtaLink>
+              <CtaLink to="/setup" tone="outline">
+                Register your masjid
+              </CtaLink>
+            </div>
+          </div>
+          <TonightPreview />
+        </section>
+
+        <section className="border-t border-stone-200 bg-surface/60">
+          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 md:grid-cols-2 md:px-8">
+            <Audience
+              eyebrow="If you pray Taraweeh"
+              title="Follow along, night by night"
+              steps={[
+                { icon: <SearchIcon size={20} />, text: 'Find your masjid and follow it.' },
+                { icon: <BookIcon size={20} />, text: 'See tonight’s portion and read it in Arabic with English or Urdu.' },
+                { icon: <FlameIcon size={20} />, text: 'Tick off the nights you attend, keep a streak and catch up on what you missed.' },
+              ]}
+              cta={<Link to="/join" className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">Find your masjid <ArrowRightIcon size={16} /></Link>}
+            />
+            <Audience
+              eyebrow="If you run a masjid"
+              title="Publish your plan in minutes"
+              steps={[
+                { icon: <MasjidIcon size={20} />, text: 'Add your masjid, rakaat and the date of the first Taraweeh.' },
+                { icon: <CalendarIcon size={20} />, text: 'Pick a pace, such as a juz a night or finishing on the 27th, and preview every night.' },
+                { icon: <CheckCircleIcon size={20} />, text: 'After each night, record where the imam stopped. The rest of the schedule adjusts.' },
+              ]}
+              cta={<Link to="/setup" className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">Register your masjid <ArrowRightIcon size={16} /></Link>}
+            />
+          </div>
+        </section>
+      </main>
+
+      <footer className="mx-auto max-w-6xl px-4 py-8 text-xs text-stone-500 md:px-8">
+        Quran text and translations from the{' '}
+        <a className="underline" href="https://quranenc.com" target="_blank" rel="noreferrer">Noble Qur’an Encyclopedia</a> via{' '}
+        <a className="underline" href="https://github.com/risan/quran-json" target="_blank" rel="noreferrer">quran-json</a> (CC BY-SA 4.0).
+      </footer>
+    </div>
+  )
+}
+
+function CtaLink({ to, tone, children }: { to: '/join' | '/setup'; tone: 'gold' | 'outline'; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className={
+        'inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-6 text-base font-bold transition ' +
+        (tone === 'gold' ? 'bg-gold text-on-gold hover:brightness-105' : 'border border-stone-300 text-stone-900 hover:bg-stone-100')
+      }
+    >
+      {children}
+    </Link>
+  )
+}
+
+function Audience({ eyebrow, title, steps, cta }: { eyebrow: string; title: string; steps: { icon: ReactNode; text: string }[]; cta: ReactNode }) {
+  return (
+    <div>
+      <div className="text-xs font-semibold tracking-widest text-stone-500 uppercase">{eyebrow}</div>
+      <h2 className="mt-2 text-2xl font-bold tracking-tight">{title}</h2>
+      <ol className="mt-6 space-y-4">
+        {steps.map((s, i) => (
+          <li key={i} className="flex gap-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-brand-strong">{s.icon}</span>
+            <span className="pt-2 text-stone-700">{s.text}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-6">{cta}</div>
+    </div>
+  )
+}
+
+/** A static picture of the follower view, so visitors see what they get. */
+function TonightPreview() {
+  return (
+    <div aria-hidden="true" className="relative mx-auto w-full max-w-sm">
+      <div className="absolute -inset-6 rounded-[2.5rem] bg-emerald-600/20 blur-3xl" />
+      <div className="relative rounded-[2rem] border border-stone-200 bg-surface p-5 shadow-2xl">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-[11px] font-semibold tracking-widest text-amber-700 uppercase">Tonight · 9:15pm</div>
+            <div className="text-3xl font-extrabold tracking-tight">
+              Night 15 <span className="text-base font-semibold text-stone-500">/ 30</span>
+            </div>
+          </div>
+          <div className="flex h-14 w-14 items-center justify-center rounded-full border-[6px] border-emerald-600 border-l-stone-200 text-xs font-bold">47%</div>
+        </div>
+        <div className="mt-4 rounded-2xl bg-hero p-4 text-hero-ink">
+          <div className="text-[11px] font-semibold tracking-widest text-hero-soft uppercase">Tonight</div>
+          <div className="mt-1 text-lg font-bold">Al-Isra 1 → Al-Kahf 74</div>
+          <div className="mt-3 flex gap-1.5 text-xs">
+            {['Juz 15', '20 pages', '8 rakaat'].map((c) => (
+              <span key={c} className="whitespace-nowrap rounded-full bg-white/15 px-2.5 py-1">{c}</span>
             ))}
           </div>
-        )}
-      </section>
-
-      <section className="mt-12 grid gap-4 sm:grid-cols-2">
-        <Card>
-          <h3 className="font-semibold">For people at the masjid</h3>
-          <p className="mt-1 text-sm text-stone-600">
-            Open your masjid’s page to see tonight’s portion, read along in Arabic with a translation, and catch up on nights
-            you missed. Create a free account if you’d like to track the nights you attend.
-          </p>
-        </Card>
-        <Card>
-          <h3 className="font-semibold">For masajid</h3>
-          <p className="mt-1 text-sm text-stone-600">
-            Choose a pace — one juz a night, finish on the 27th, one ruku per rakat and more — then update each night in a tap.
-            The schedule adjusts if the imam reads more or less.
-          </p>
-          <Link to="/admin/new" className="mt-3 inline-block text-sm font-medium text-brand underline">Set up your masjid →</Link>
-        </Card>
-      </section>
+        </div>
+        <div className="arabic mt-4 text-center text-xl text-stone-800">سُبْحَٰنَ ٱلَّذِىٓ أَسْرَىٰ بِعَبْدِهِۦ لَيْلًا</div>
+        <div className="mt-4 grid grid-cols-10 gap-1">
+          {Array.from({ length: 30 }, (_, i) => (
+            <span key={i} className={'h-3 rounded ' + (i < 14 ? 'bg-emerald-600' : i === 14 ? 'bg-gold' : 'bg-stone-200')} />
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

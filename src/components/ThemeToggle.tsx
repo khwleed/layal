@@ -40,7 +40,7 @@ export function ThemeToggle({ withLabel, className }: { withLabel?: boolean; cla
       )}
     >
       {dark ? <SunIcon size={20} /> : <MoonIcon size={20} />}
-      {withLabel && <span>{dark ? 'Light mode' : 'Dark mode'}</span>}
+      {withLabel && <span className="rail-label">{dark ? 'Light mode' : 'Dark mode'}</span>}
     </button>
   )
 }
