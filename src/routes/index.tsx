@@ -56,8 +56,13 @@ type Filters = {
   khatmBy27: boolean
   newToMe: boolean
   portionTonight: boolean
+  size: 'any' | 'smaller' | 'larger'
+  maxMinutes: number // 0 = any
 }
-const DEFAULT_FILTERS: Filters = { rakaat: 'any', sisters: false, wheelchair: false, parking: false, startsBy: '', maxMiles: 0, verified: false, khatmBy27: false, newToMe: false, portionTonight: false }
+const DEFAULT_FILTERS: Filters = { rakaat: 'any', sisters: false, wheelchair: false, parking: false, startsBy: '', maxMiles: 0, verified: false, khatmBy27: false, newToMe: false, portionTonight: false, size: 'any', maxMinutes: 0 }
+/** The masjid's own typical attendance, else its capacity. Never app check-ins. */
+const SIZE_SPLIT = 250
+const congregation = (c: DiscoverCard) => c.typicalAttendance ?? c.capacity
 
 function applyFilters(cards: DiscoverCard[], f: Filters, portion: boolean) {
   return cards.filter((c) => {
@@ -68,6 +73,11 @@ function applyFilters(cards: DiscoverCard[], f: Filters, portion: boolean) {
     if (f.startsBy && (!c.startTime || c.startTime > f.startsBy)) return false
     if (f.maxMiles && (c.distanceKm === null || c.distanceKm * 0.621371 > f.maxMiles)) return false
     if (f.verified && c.verification !== 'verified') return false
+    if (f.size !== 'any') {
+      const n = congregation(c)
+      if (n == null || (f.size === 'smaller' ? n >= SIZE_SPLIT : n < SIZE_SPLIT)) return false
+    }
+    if (f.maxMinutes && (c.durationMin == null || c.durationMin > f.maxMinutes)) return false
     if (f.khatmBy27 && (!c.khatmNight || c.khatmNight > 27)) return false
     if (f.newToMe && !(c.unheardTonight && c.unheardTonight > 0)) return false
     if (portion && !c.portionMatch) return false
@@ -90,7 +100,7 @@ function Discover() {
   const [active, setActive] = useState<string | null>(null)
   const [locating, setLocating] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const [sort, setSort] = useState<'distance' | 'time' | 'new'>('distance')
+  const [sort, setSort] = useState<'distance' | 'time' | 'new' | 'short' | 'khatm'>('distance')
   const compare = useCompareList()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
@@ -108,6 +118,8 @@ function Discover() {
     const r = applyFilters(data.cards, filters, !!portion)
     if (sort === 'time') r.sort((a, b) => (a.startTime || '99').localeCompare(b.startTime || '99'))
     if (sort === 'new') r.sort((a, b) => (b.unheardTonight ?? -1) - (a.unheardTonight ?? -1))
+    if (sort === 'short') r.sort((a, b) => (a.durationMin ?? 999) - (b.durationMin ?? 999))
+    if (sort === 'khatm') r.sort((a, b) => (a.khatmNight ?? 99) - (b.khatmNight ?? 99))
     return r
   }, [data.cards, filters, sort, !!portion])
   // Name matches when someone typed a surah name that is also part of a masjid's name (e.g. "Furqan").
@@ -208,6 +220,8 @@ function Discover() {
             <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-9 rounded-lg border border-stone-200 bg-surface px-2 text-sm" aria-label="Sort by">
               <option value="distance">Nearest</option>
               <option value="time">Earliest start</option>
+              <option value="short">Shortest Taraweeh</option>
+              <option value="khatm">Earliest khatm</option>
               {data.signedIn && <option value="new">Most new to me</option>}
             </select>
             <span className="ml-auto text-sm text-stone-500" aria-live="polite">
@@ -367,6 +381,24 @@ function FilterPanel({ f, set, signedIn, portion }: { f: Filters; set: (f: Filte
           ))}
         </select>
       </label>
+      <label className="flex items-center gap-2 text-sm">
+        <span className="text-stone-500">Length</span>
+        <select value={f.maxMinutes} onChange={(e) => set({ ...f, maxMinutes: Number(e.target.value) })} className="h-8 rounded-lg border border-stone-200 bg-surface px-1 text-sm">
+          <option value={0}>Any length</option>
+          {[60, 75, 90, 120].map((m) => (
+            <option key={m} value={m}>Up to {m} min</option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <span className="text-stone-500">Congregation</span>
+        <select value={f.size} onChange={(e) => set({ ...f, size: e.target.value as Filters['size'] })} className="h-8 rounded-lg border border-stone-200 bg-surface px-1 text-sm">
+          <option value="any">Any size</option>
+          <option value="smaller">Smaller (under {SIZE_SPLIT})</option>
+          <option value="larger">Larger ({SIZE_SPLIT}+)</option>
+        </select>
+      </label>
+      <p className="col-span-2 text-xs text-stone-500">Congregation uses the masjid’s own typical attendance, or its capacity where that’s all it gives. It is not a live count, and size says nothing about which masjid is better.</p>
       <label className="flex items-center gap-2 text-sm">
         <span className="text-stone-500">Within</span>
         <select value={f.maxMiles} onChange={(e) => set({ ...f, maxMiles: Number(e.target.value) })} className="h-8 rounded-lg border border-stone-200 bg-surface px-1 text-sm">

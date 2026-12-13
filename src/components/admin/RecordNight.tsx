@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { recordNight } from '../../fns/masjid.functions'
 import { formatDate } from '../../lib/dates'
 import { SNAP_LABELS, TOTAL_AYAHS, formatRange, formatRef, type SnapUnit } from '../../lib/quran'
-import { adjust, differenceAfter, finishNight, warnings, type Adjustment, type Night } from '../../lib/schedule'
+import { adjust, differenceAfter, finishNight, resolve, warnings, type Adjustment, type Night } from '../../lib/schedule'
 import type { MasjidView } from '../../lib/types'
 import { buildNights, toNights } from '../../lib/view'
 import { AyahPicker } from '../AyahPicker'
@@ -75,6 +75,13 @@ export function RecordNight({ view }: { view: MasjidView }) {
   const oldFinish = finishNight(base, masjid.startAyah)
   const newFinishNight = finishNight(result, masjid.startAyah)
   const resultWarnings = warnings(result, masjid.startAyah)
+  /** Average pages per remaining night, before and after, so the consequence is one sentence. */
+  const avgAfter = (plan: Night[]) => {
+    const rest = resolve(plan, masjid.startAyah).filter((x) => x.n > n && x.end !== null && !x.cancelled)
+    return rest.length ? rest.reduce((t, x) => t + x.pages, 0) / rest.length : 0
+  }
+  const beforeAvg = avgAfter(base)
+  const afterAvg = avgAfter(result)
 
   const ahead = diffPages > 0
   const options: { kind: AdjKind; label: string; detail: string }[] = ahead
@@ -316,6 +323,25 @@ export function RecordNight({ view }: { view: MasjidView }) {
               Khatm: night {oldFinish ?? '—'} → {newFinishNight ?? '—'}
             </span>
           </div>
+          <p className="mb-3 text-sm leading-relaxed text-stone-700">
+            {outcome === 'cancelled' ? (
+              <>No recitation on night {n}.</>
+            ) : (
+              <>
+                Stopped at <strong>{stoppedAt ? formatRef(stoppedAt) : '—'}</strong> ({diffPages > 0 ? '+' : ''}
+                {diffPages.toFixed(1)} pages).
+              </>
+            )}{' '}
+            Remaining nights average <strong>{afterAvg.toFixed(1)} pages</strong> (was {beforeAvg.toFixed(1)}).{' '}
+            {oldFinish === newFinishNight ? (
+              <>The khatm stays on night {newFinishNight}.</>
+            ) : (
+              <>
+                The khatm moves from night {oldFinish ?? '—'} to <strong>night {newFinishNight ?? '—'}</strong>.
+              </>
+            )}{' '}
+            Saving updates the public schedule and posts a notice to followers.
+          </p>
           {resultWarnings.map((w) => <p key={w} className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{w}</p>)}
           <div className="mb-4 rounded-2xl bg-stone-50 p-3">
             <PlanChart nights={result} before={base} startAyah={masjid.startAyah} todayNight={view.todayNight} firstNightDate={masjid.firstNightDate} highlight={n} height={150} />
