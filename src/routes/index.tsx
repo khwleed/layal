@@ -383,7 +383,7 @@ function Empty({ portion, filters, reset }: { portion: boolean; filters: boolean
 function MapPeek({ card, onClose }: { card: DiscoverCard; onClose: () => void }) {
   if (!card) return null
   return (
-    <div className="absolute inset-x-3 bottom-3 z-[500] rounded-2xl bg-surface p-4 shadow-2xl lg:hidden">
+    <div className="absolute inset-x-3 bottom-[4.5rem] z-[500] rounded-2xl bg-surface p-4 shadow-2xl lg:hidden">
       <div className="flex items-start justify-between gap-2">
         <Link to="/m/$slug" params={{ slug: card.slug }} className="font-semibold">
           {card.name}

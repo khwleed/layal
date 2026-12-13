@@ -92,3 +92,29 @@ describe('replanFrom', async () => {
     expect(finishNight(ruku)).not.toBeNull()
   })
 })
+
+describe('continuity under every adjustment', () => {
+  const kinds = [{ kind: 'keep-finish' }, { kind: 'shift' }, { kind: 'none' }, { kind: 'absorb', night: 20 }, { kind: 'new-finish', night: 25 }] as const
+  for (const preset of ['juz-30', 'finish-27', 'ruku', 'haramain'] as const)
+    for (const delta of [-40, -5, 7, 60])
+      for (const adj of kinds)
+        it(`${preset}, ${delta > 0 ? '+' : ''}${delta} ayat on night 9, ${adj.kind}: no ayah skipped or repeated`, () => {
+          let plan = generatePlan({ ...base, preset, snap: preset === 'juz-30' ? 'juz' : 'ruku' })
+          plan = plan.map((x) => (x.n < 9 ? { ...x, actualEnd: x.plannedEnd } : x))
+          const r9 = resolve(plan)[8]
+          plan = plan.map((x) => (x.n === 9 ? { ...x, actualEnd: Math.min(TOTAL_AYAHS, Math.max(r9.start, r9.end! + delta)) } : x))
+          const after = adjust(plan, 9, adj as never, 'ruku')
+          const r = resolve(after)
+          let next = 1
+          for (const x of r) {
+            expect(x.start).toBe(next)
+            if (x.end !== null) {
+              expect(x.end).toBeGreaterThanOrEqual(x.start)
+              next = x.end + 1
+            }
+          }
+          // Recorded nights never change.
+          for (let n = 1; n <= 9; n++) expect(after[n - 1].actualEnd).toBe(plan[n - 1].actualEnd)
+          if (adj.kind === 'keep-finish') expect(finishNight(after)).toBe(finishNight(plan.map((x) => (x.n === 9 ? { ...x, actualEnd: null } : x))))
+        })
+})

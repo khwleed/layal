@@ -53,6 +53,8 @@ export function MasjidMap({
   const [ready, setReady] = useState(false)
   const [tileError, setTileError] = useState(false)
   const dark = useDark()
+  const roRef = useRef<ResizeObserver | null>(null)
+  const lastPts = useRef<[number, number][]>([])
   const selectRef = useRef(onSelect)
   selectRef.current = onSelect
 
@@ -66,9 +68,21 @@ export function MasjidMap({
       map.current = Lf.map(el.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: true }).setView([52.4797, -1.8925], 12)
       layer.current = Lf.layerGroup().addTo(map.current)
       setReady(true)
+      // The map may start hidden (mobile list view); fix its size and framing whenever it becomes visible.
+      let wasEmpty = el.current.clientWidth === 0
+      const ro = new ResizeObserver(() => {
+        if (!map.current || !el.current) return
+        const empty = el.current.clientWidth === 0
+        map.current.invalidateSize()
+        if (wasEmpty && !empty && lastPts.current.length) map.current.fitBounds(Lf.latLngBounds(lastPts.current).pad(0.15), { maxZoom: 14 })
+        wasEmpty = empty
+      })
+      ro.observe(el.current)
+      roRef.current = ro
     })
     return () => {
       cancelled = true
+      roRef.current?.disconnect()
       map.current?.remove()
       map.current = null
     }
@@ -118,7 +132,8 @@ export function MasjidMap({
         .addTo(layer.current)
       pts.push([origin.lat, origin.lng])
     }
-    if (pts.length) map.current.fitBounds(Lf.latLngBounds(pts).pad(0.15), { maxZoom: 14, animate: true })
+    lastPts.current = pts
+    if (pts.length && el.current && el.current.clientWidth > 0) map.current.fitBounds(Lf.latLngBounds(pts).pad(0.15), { maxZoom: 14, animate: true })
   }, [ready, cards, origin?.lat, origin?.lng])
 
   // Highlight and pan to the selected masjid without refitting everything.

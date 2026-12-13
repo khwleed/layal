@@ -44,7 +44,7 @@ export function PlanChart({
 
   return (
     <figure>
-      <div className="relative" style={{ height }}>
+      <div className="relative mt-5" style={{ height }}>
         {/* gridlines at 10 and 20 pages (a juz is about 20) */}
         {[10, 20, 30].filter((p) => p < max).map((p) => (
           <div key={p} className="absolute inset-x-0 border-t border-dashed border-stone-200" style={{ bottom: `${(p / max) * 100}%` }}>

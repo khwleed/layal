@@ -319,3 +319,62 @@ export const getMyDashboard = createServerFn({ method: 'GET' }).handler(async ()
     .all(user.id) as { slug: string }[]
   return { user, masjids: slugs.map((s) => loadView(s.slug)) }
 })
+
+// ------------------------------------------------------------------------------------------
+// Practical information (location, facilities, congregation) and verification requests
+// ------------------------------------------------------------------------------------------
+
+const tri = z.enum(['yes', 'no', 'unknown'])
+export const updateFacilities = createServerFn({ method: 'POST' })
+  .validator(
+    z.object({
+      slug: z.string(),
+      lat: z.number().min(-90).max(90).nullable(),
+      lng: z.number().min(-180).max(180).nullable(),
+      postcode: z.string().trim().max(10),
+      startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$|^$/, 'Use HH:MM'),
+      durationMin: z.number().int().min(10).max(300).nullable(),
+      sisters: tri,
+      sistersNote: z.string().trim().max(200),
+      wheelchair: tri,
+      parking: tri,
+      capacity: z.number().int().min(1).max(100000).nullable(),
+      typicalAttendance: z.number().int().min(1).max(100000).nullable(),
+      attendanceBasis: z.enum(['', 'masjid-estimate', 'headcount', 'historical']),
+      attendanceNote: z.string().trim().max(200),
+      website: z.union([z.literal(''), z.url().max(200)]),
+      affiliation: z.string().trim().max(120),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const m = findMasjid(data.slug)
+    const { user } = requireRole(m.id)
+    if (data.typicalAttendance !== null && !data.attendanceBasis) throw new Error('Please say where the attendance figure comes from.')
+    db()
+      .prepare(
+        `UPDATE masjids SET lat = ?, lng = ?, postcode = ?, start_time = ?, duration_min = ?, sisters = ?, sisters_note = ?, wheelchair = ?, parking = ?,
+           capacity = ?, typical_attendance = ?, attendance_basis = ?, attendance_note = ?,
+           attendance_updated_at = CASE WHEN typical_attendance IS NOT ? THEN datetime('now') ELSE attendance_updated_at END,
+           website = ?, affiliation = ?, info_updated_at = datetime('now') WHERE id = ?`,
+      )
+      .run(
+        data.lat, data.lng, data.postcode.toUpperCase(), data.startTime, data.durationMin, data.sisters, data.sistersNote, data.wheelchair, data.parking,
+        data.capacity, data.typicalAttendance, data.typicalAttendance ? data.attendanceBasis : '', data.attendanceNote, data.typicalAttendance,
+        data.website, data.affiliation, m.id,
+      )
+    logChange(m.id, user.name, 'Updated practical information')
+    return { ok: true }
+  })
+
+export const requestVerification = createServerFn({ method: 'POST' })
+  .validator(z.object({ slug: z.string(), contact: z.string().trim().min(5).max(120), message: z.string().trim().max(1000) }))
+  .handler(async ({ data }) => {
+    const m = findMasjid(data.slug)
+    const { user } = requireRole(m.id)
+    db().prepare(`UPDATE masjids SET verification = 'pending' WHERE id = ? AND verification = 'unverified'`).run(m.id)
+    db()
+      .prepare(`INSERT INTO info_requests (masjid_id, kind, name, contact, role, message, user_id) VALUES (?, 'claim', ?, ?, 'masjid admin', ?, ?)`)
+      .run(m.id, user.name, data.contact, data.message || 'Requesting verification of our profile', user.id)
+    logChange(m.id, user.name, 'Requested profile verification')
+    return { ok: true }
+  })
