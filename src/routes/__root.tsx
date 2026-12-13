@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouter, useRouterState } from '@tanstack/react-router'
 import type { ComponentType, ReactNode } from 'react'
-import { getMyFollows, getViewer, logout } from '../fns/auth.functions'
+import { getNavInfo, getViewer, logout } from '../fns/auth.functions'
 import { HomeIcon, LogInIcon, LogOutIcon, LogoMark, MasjidIcon, SearchIcon, UserIcon } from '../components/icons'
 import { THEME_SCRIPT, ThemeToggle } from '../components/ThemeToggle'
 import appCss from '../styles.css?url'
@@ -22,8 +22,8 @@ export const Route = createRootRoute({
     ],
   }),
   beforeLoad: async () => {
-    const [viewer, follows] = await Promise.all([getViewer(), getMyFollows()])
-    return { viewer, follows }
+    const [viewer, nav] = await Promise.all([getViewer(), getNavInfo()])
+    return { viewer, ...nav }
   },
   component: RootComponent,
   errorComponent: ({ error }) => (
@@ -47,7 +47,7 @@ type NavItem = {
 }
 
 function useNavItems(): NavItem[] {
-  const { viewer, follows } = Route.useRouteContext()
+  const { viewer, follows, manages } = Route.useRouteContext()
   // Guests have no "My Ramadan" page, so their first tab is the masjid they follow.
   const mine: NavItem[] = !viewer && follows[0]
     ? [{ to: '/m/$slug', params: { slug: follows[0] }, label: 'My masjid', short: 'My masjid', icon: HomeIcon }]
@@ -56,7 +56,7 @@ function useNavItems(): NavItem[] {
     ? [
         { to: '/me', label: 'My Ramadan', short: 'Me', icon: UserIcon },
         { to: '/masajid', label: 'Masajid', short: 'Masajid', icon: SearchIcon },
-        { to: '/admin', label: 'Masjid admin', short: 'Admin', icon: MasjidIcon },
+        ...(manages ? [{ to: '/admin', label: 'Masjid admin', short: 'Admin', icon: MasjidIcon } as const] : []),
       ]
     : [
         ...mine,
@@ -119,14 +119,18 @@ function useSignOut() {
   }
 }
 
-/** Laptop and tablet: a slim icon rail that expands over the page on hover or keyboard focus. */
+/**
+ * Laptop and tablet: a slim icon rail that expands over the page on hover or keyboard focus.
+ * It uses :focus-visible rather than :focus-within, so a mouse click (which focuses the link)
+ * doesn't hold it open once the pointer leaves.
+ */
 function Sidebar() {
   const { viewer } = Route.useRouteContext()
   const items = useNavItems()
   const signOut = useSignOut()
   return (
     <div className="sticky top-0 z-40 hidden h-screen w-16 shrink-0 md:block">
-    <aside className="group absolute inset-y-0 left-0 flex w-16 flex-col overflow-hidden whitespace-nowrap border-r border-stone-200 bg-surface px-2 py-5 transition-[width,box-shadow] duration-200 ease-out hover:w-64 hover:shadow-2xl focus-within:w-64 focus-within:shadow-2xl">
+    <aside className="group absolute inset-y-0 left-0 flex w-16 flex-col overflow-hidden whitespace-nowrap border-r border-stone-200 bg-surface px-2 py-5 transition-[width,box-shadow] duration-200 ease-out hover:w-64 hover:shadow-2xl has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-2xl">
       <div className="px-1.5">
         <Logo />
       </div>

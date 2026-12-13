@@ -5,8 +5,15 @@ import { db } from '../server/db.server'
 
 export const getViewer = createServerFn({ method: 'GET' }).handler(async () => currentUser())
 
-/** Masajid the visitor follows: from their account, or from the guest cookie. */
-export const getMyFollows = createServerFn({ method: 'GET' }).handler(async () => myFollowSlugs())
+/**
+ * What the app's navigation needs about the visitor: the masajid they follow (from their account,
+ * or the guest cookie) and whether they run any masjid, which decides if "Masjid admin" is shown.
+ */
+export const getNavInfo = createServerFn({ method: 'GET' }).handler(async () => {
+  const user = currentUser()
+  const manages = !!user && !!db().prepare('SELECT 1 FROM masjid_members WHERE user_id = ? LIMIT 1').get(user.id)
+  return { follows: myFollowSlugs(), manages }
+})
 
 export const signup = createServerFn({ method: 'POST' })
   .validator(

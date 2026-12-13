@@ -200,7 +200,7 @@ body {
 }
 
 /* Sidebar rail: labels fade in only while the rail is expanded (hover or keyboard focus). */
-aside.group:not(:hover):not(:focus-within) .rail-label {
+aside.group:not(:hover):not(:has(:focus-visible)) .rail-label {
   opacity: 0;
 }
 .rail-label {
