@@ -30,6 +30,17 @@ const SISTERS_LISTED = ['way/241107520', 'way/55856263', 'way/5983916', 'way/142
 for (const osm of SISTERS_LISTED)
   (LAST_YEAR[osm] ??= []).push({ text: 'Listed by Amaliah among UK mosques with a dedicated women’s section for Taraweeh.', source: AMALIAH, sisters: true })
 
+// Estimated rakaat for listings nobody has reported yet. Shown only as "estimate", never as fact, and replaced as soon
+// as the masjid or a worshipper reports the real number. Most UK masajid pray 20; these were estimated as 8.
+const ESTIMATED_8 = ['way/5983916', 'way/55856263', 'way/1429408349', 'way/231275929', 'node/8634306003', 'node/13859056955', 'node/1290899327', 'way/1056407139', 'node/13383471802']
+// Centres where Taraweeh isn't expected to be held at all: no estimate is shown.
+const NO_ESTIMATE = ['way/75639647', 'way/34832137', 'way/788198520', 'way/115504646', 'way/66317381', 'way/183069320']
+
+export function estimatedRakaat(osm: string | null | undefined): number | null {
+  if (!osm || NO_ESTIMATE.includes(osm)) return null
+  return ESTIMATED_8.includes(osm) ? 8 : 20
+}
+
 export const lastYearSisters = (facts: LastYearFact[] | undefined): boolean => !!facts?.some((f) => f.sisters)
 
 export const lastYearRakaat = (facts: LastYearFact[] | undefined): number | null => facts?.find((f) => f.rakaat)?.rakaat ?? null

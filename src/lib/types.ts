@@ -35,6 +35,7 @@ export type MasjidInfo = {
   website: string
   /** What the masjid itself published about Taraweeh last Ramadan, with sources. */
   lastYear?: { text: string; source: string }[]
+  rakaatEstimate?: number | null
   affiliation: string
   listing: 'participating' | 'directory'
   verification: 'unverified' | 'pending' | 'verified'
@@ -106,6 +107,8 @@ export type DiscoverCard = {
   rakaat: number
   /** Directory listings: rakaat prayed last Ramadan, when known from the masjid or a worshipper (see MasjidInfo.lastYear). */
   rakaatLastYear: number | null
+  /** Directory listings with no reported count: an estimate, always labelled as one. */
+  rakaatEstimate: number | null
   witr: number
   todayNight: number
   tonight: { start: number; end: number; confirmed: boolean; pages: number } | null

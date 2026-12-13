@@ -80,6 +80,11 @@ export function MasjidCard({
         <>
           <p className="mt-3 text-sm text-stone-600">This masjid hasn’t shared a Taraweeh timetable here. Details are unknown rather than guessed.</p>
           {c.rakaatLastYear && <p className="mt-1.5 text-sm font-medium">Last Ramadan: {c.rakaatLastYear} rakaat <span className="text-xs font-normal text-stone-500">(see the masjid page for the source)</span></p>}
+          {!c.rakaatLastYear && c.rakaatEstimate && (
+            <p className="mt-1.5 text-sm">
+              About {c.rakaatEstimate} rakaat <span className="text-xs text-stone-500">(estimate, not confirmed by the masjid)</span>
+            </p>
+          )}
         </>
       ) : (
         <>

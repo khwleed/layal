@@ -89,6 +89,7 @@ export function AreaPrefs({ prefs, onDone, compact }: { prefs: Prefs; onDone?: (
           <select className={cx(sel, 'mt-1.5 w-full')} value={p.rakaat} onChange={(e) => setP({ ...p, rakaat: e.target.value as Prefs['rakaat'] })}>
             <option value="any">Any</option>
             <option value="8">8 rakaat</option>
+            <option value="10">10 rakaat</option>
             <option value="20">20 rakaat</option>
           </select>
         </label>

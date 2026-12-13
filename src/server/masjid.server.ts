@@ -1,4 +1,4 @@
-import { lastYearFor, lastYearSisters } from '../lib/lastyear'
+import { estimatedRakaat, lastYearFor, lastYearSisters } from '../lib/lastyear'
 import { db } from './db.server'
 import { currentUser, demoEnabled, isDemoUser, roleIn } from './auth.server'
 import { nightOn, todayIn } from '../lib/dates'
@@ -46,6 +46,7 @@ type MasjidRow = {
   is_demo: number
   sandbox_user: number | null
   source_ref?: string | null
+  source?: string
 }
 
 const toInfo = (r: MasjidRow): MasjidInfo => withLastYear({
@@ -87,6 +88,7 @@ const toInfo = (r: MasjidRow): MasjidInfo => withLastYear({
   isDemo: !!r.is_demo,
   sandbox: r.sandbox_user !== null,
   lastYear: lastYearFor(r.source_ref),
+  rakaatEstimate: r.source === 'osm' ? estimatedRakaat(r.source_ref) : null,
 })
 
 /** An unclaimed listing with no sisters' information of its own shows what was published last year, labelled. */

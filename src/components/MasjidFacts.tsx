@@ -31,8 +31,8 @@ export function MasjidFacts({ masjid }: { masjid: MasjidInfo }) {
         <Row label="Taraweeh" value={masjid.startTime ? `${time12(masjid.startTime)}${masjid.durationMin ? `, about ${formatMinutes(masjid.durationMin)}` : ''}` : masjid.taraweehTime || 'Unknown'} />
         <Row
           label="Rakaat"
-          value={masjid.listing !== 'directory' ? `${masjid.rakaat} + ${masjid.witr} witr` : lastYearRakaat(masjid.lastYear) ? `${lastYearRakaat(masjid.lastYear)} last Ramadan` : 'Unknown'}
-          note={masjid.listing === 'directory' && lastYearRakaat(masjid.lastYear) ? 'Not yet confirmed for 2027' : undefined}
+          value={masjid.listing !== 'directory' ? `${masjid.rakaat} + ${masjid.witr} witr` : lastYearRakaat(masjid.lastYear) ? `${lastYearRakaat(masjid.lastYear)} last Ramadan` : masjid.rakaatEstimate ? `About ${masjid.rakaatEstimate} (estimate)` : 'Unknown'}
+          note={masjid.listing === 'directory' && lastYearRakaat(masjid.lastYear) ? 'Not yet confirmed for 2027' : masjid.listing === 'directory' && masjid.rakaatEstimate ? 'Estimated, not confirmed by the masjid. Know the real number? Suggest a correction.' : undefined}
         />
         <Row
           label="Typical jamaah"

@@ -14,7 +14,7 @@ export const savePrefs = createServerFn({ method: 'POST' })
       lat: z.number().min(-90).max(90).nullable(),
       lng: z.number().min(-180).max(180).nullable(),
       radiusKm: z.number().min(0.5).max(200).nullable(),
-      rakaat: z.enum(['any', '8', '20']),
+      rakaat: z.enum(['any', '8', '10', '20']),
       sisters: z.boolean(),
       wheelchair: z.boolean(),
       maxMinutes: z.number().int().min(20).max(240).nullable(),

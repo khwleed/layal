@@ -64,6 +64,7 @@ export function buildCard(info: MasjidInfo, origin: { lat: number; lng: number }
     durationMin: info.durationMin,
     rakaat: info.rakaat,
     rakaatLastYear: lastYearRakaat(info.lastYear),
+    rakaatEstimate: info.listing === 'directory' && !lastYearRakaat(info.lastYear) ? (info.rakaatEstimate ?? null) : null,
     witr: info.witr,
     todayNight,
     tonight: tn && tn.end !== null ? { start: tn.start, end: tn.end, confirmed: tn.actualEnd !== null, pages: pagesIn(tn.start, tn.end) } : null,

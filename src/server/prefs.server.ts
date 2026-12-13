@@ -23,7 +23,7 @@ export function loadPrefs(userId: number): Prefs {
     lat: r.pref_lat,
     lng: r.pref_lng,
     radiusKm: r.pref_radius_km,
-    rakaat: r.pref_rakaat === '8' || r.pref_rakaat === '20' ? r.pref_rakaat : 'any',
+    rakaat: ['8', '10', '20'].includes(r.pref_rakaat) ? (r.pref_rakaat as '8' | '10' | '20') : 'any',
     sisters: !!r.pref_sisters,
     wheelchair: !!r.pref_wheelchair,
     maxMinutes: r.pref_max_minutes,

@@ -261,3 +261,21 @@ describe('rakaat from last Ramadan', () => {
     expect(c.tonight).toBeNull()
   })
 })
+
+describe('estimated rakaat', () => {
+  it('labels an estimate separately and never estimates for a reported masjid or a demo row', async () => {
+    const { importDirectory } = await import('../src/server/directory.server')
+    importDirectory(d, [
+      { osm: 'node/5712073478', name: 'MWL', address: '', postcode: '', lat: 51.5, lng: -0.1, website: '' },
+      { osm: 'way/55856263', name: 'Finsbury Park Mosque', address: '', postcode: '', lat: 51.56, lng: -0.1, website: '' },
+      { osm: 'way/126483845', name: 'Brick Lane Jamme Masjid', address: '', postcode: '', lat: 51.52, lng: -0.07, website: '' },
+      { osm: 'way/34832137', name: 'Islamic Centre of England', address: '', postcode: '', lat: 51.53, lng: -0.18, website: '' },
+    ])
+    const cards = Object.fromEntries(visibleMasjidRows(undefined).map((r) => [r.name, buildCard(rowToInfo(r), null, null)]))
+    expect(cards['MWL'].rakaatLastYear).toBe(10)
+    expect(cards['MWL'].rakaatEstimate).toBeNull()
+    expect(cards['Finsbury Park Mosque'].rakaatEstimate).toBe(8)
+    expect(cards['Brick Lane Jamme Masjid'].rakaatEstimate).toBe(20)
+    expect(cards['Islamic Centre of England'].rakaatEstimate).toBeNull()
+  })
+})

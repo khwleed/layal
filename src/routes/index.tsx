@@ -46,7 +46,7 @@ export const Route = createFileRoute('/')({
 })
 
 type Filters = {
-  rakaat: 'any' | '8' | '20'
+  rakaat: 'any' | '8' | '10' | '20'
   sisters: boolean
   wheelchair: boolean
   parking: boolean
@@ -66,7 +66,8 @@ const congregation = (c: DiscoverCard) => c.typicalAttendance ?? c.capacity
 
 function applyFilters(cards: DiscoverCard[], f: Filters, portion: boolean) {
   return cards.filter((c) => {
-    if (f.rakaat !== 'any' && (c.listing === 'directory' || String(c.rakaat) !== f.rakaat)) return false
+    // Unclaimed listings match on last Ramadan's reported count or, failing that, the labelled estimate.
+    if (f.rakaat !== 'any' && String(c.listing === 'directory' ? (c.rakaatLastYear ?? c.rakaatEstimate) : c.rakaat) !== f.rakaat) return false
     if (f.sisters && c.sisters !== 'yes') return false
     if (f.wheelchair && c.wheelchair !== 'yes') return false
     if (f.parking && c.parking !== 'yes') return false
@@ -270,7 +271,7 @@ function Discover() {
             <div className="rounded-2xl border border-stone-200 bg-surface p-4 text-sm text-stone-600">
               <p className="font-semibold text-stone-900">These are real masajid near you, from OpenStreetMap.</p>
               <p className="mt-1">
-                None has published its Ramadan 2027 Taraweeh plan here yet, so times, rakaat and facilities show as unknown rather than guessed. Ramadan is
+                None has published its Ramadan 2027 Taraweeh plan here yet, so times and facilities show as unknown rather than guessed. Rakaat marked ~ on the map are estimates until a masjid or worshipper confirms them. Ramadan is
                 expected to begin around 8 February 2027. If you help run one,{' '}
                 <Link to="/admin/new" className="font-semibold text-brand underline">
                   set up its schedule
@@ -383,7 +384,7 @@ function FilterPanel({ f, set, signedIn, portion }: { f: Filters; set: (f: Filte
       <fieldset className="col-span-2 flex flex-wrap items-center gap-2 text-sm">
         <legend className="sr-only">Rakaat</legend>
         <span className="text-stone-500">Rakaat</span>
-        {(['any', '8', '20'] as const).map((r) => (
+        {(['any', '8', '10', '20'] as const).map((r) => (
           <button key={r} type="button" onClick={() => set({ ...f, rakaat: r })} aria-pressed={f.rakaat === r} className={cx('h-8 rounded-lg px-3', f.rakaat === r ? 'bg-emerald-700 text-white' : 'bg-stone-100 text-stone-700')}>
             {r === 'any' ? 'Any' : r}
           </button>

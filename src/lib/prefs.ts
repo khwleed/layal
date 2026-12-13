@@ -4,7 +4,7 @@ export type Prefs = {
   lat: number | null
   lng: number | null
   radiusKm: number | null
-  rakaat: 'any' | '8' | '20'
+  rakaat: 'any' | '8' | '10' | '20'
   sisters: boolean
   wheelchair: boolean
   maxMinutes: number | null
