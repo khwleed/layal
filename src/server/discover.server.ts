@@ -1,3 +1,4 @@
+import { lastYearRakaat } from '../lib/lastyear'
 import { currentUser, isDemoUser } from './auth.server'
 import { db } from './db.server'
 import { canSee, loadNights, rowToInfo, todayFor, type MasjidRow } from './masjid.server'
@@ -62,6 +63,7 @@ export function buildCard(info: MasjidInfo, origin: { lat: number; lng: number }
     finishTime: info.startTime && info.durationMin ? addMinutes(info.startTime, info.durationMin) : null,
     durationMin: info.durationMin,
     rakaat: info.rakaat,
+    rakaatLastYear: lastYearRakaat(info.lastYear),
     witr: info.witr,
     todayNight,
     tonight: tn && tn.end !== null ? { start: tn.start, end: tn.end, confirmed: tn.actualEnd !== null, pages: pagesIn(tn.start, tn.end) } : null,

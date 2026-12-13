@@ -77,7 +77,10 @@ export function MasjidCard({
       </div>
 
       {directory ? (
-        <p className="mt-3 text-sm text-stone-600">This masjid hasn’t shared a Taraweeh timetable here. Details are unknown rather than guessed.</p>
+        <>
+          <p className="mt-3 text-sm text-stone-600">This masjid hasn’t shared a Taraweeh timetable here. Details are unknown rather than guessed.</p>
+          {c.rakaatLastYear && <p className="mt-1.5 text-sm font-medium">Last Ramadan: {c.rakaatLastYear} rakaat <span className="text-xs font-normal text-stone-500">(see the masjid page for the source)</span></p>}
+        </>
       ) : (
         <>
           <div className="mt-3 rounded-xl bg-stone-50 px-3 py-2.5">

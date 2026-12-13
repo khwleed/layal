@@ -104,6 +104,8 @@ export type DiscoverCard = {
   finishTime: string | null
   durationMin: number | null
   rakaat: number
+  /** Directory listings: rakaat prayed last Ramadan, when known from the masjid or a worshipper (see MasjidInfo.lastYear). */
+  rakaatLastYear: number | null
   witr: number
   todayNight: number
   tonight: { start: number; end: number; confirmed: boolean; pages: number } | null

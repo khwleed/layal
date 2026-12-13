@@ -116,7 +116,7 @@ export function MasjidMap({
       const isActive = c.slug === active
       const icon = Lf.divIcon({
         className: '',
-        html: `<div class="tt-marker${isActive ? ' active' : ''}" style="width:30px;height:30px;background:${markerColor(c, isActive)}"><span>${c.listing === 'directory' ? '?' : c.rakaat}</span></div>`,
+        html: `<div class="tt-marker${isActive ? ' active' : ''}" style="width:30px;height:30px;background:${markerColor(c, isActive)}"><span>${c.listing === 'directory' ? (c.rakaatLastYear ?? '?') : c.rakaat}</span></div>`,
         iconSize: [30, 30],
         iconAnchor: [4, 30],
       })

@@ -249,3 +249,15 @@ describe('last year’s published details', () => {
     expect(info.startTime).toBe('') // last year's time is never presented as this year's
   })
 })
+
+describe('rakaat from last Ramadan', () => {
+  it('puts a reported rakaat count on the card and map data, and never on the 2027 schedule', async () => {
+    const { importDirectory } = await import('../src/server/directory.server')
+    importDirectory(d, [{ osm: 'node/5712073478', name: 'Muslim World League - London Office', address: '46 Goodge Street, London', postcode: 'W1T 4LU', lat: 51.519462, lng: -0.135911, website: '' }])
+    const info = rowToInfo(visibleMasjidRows(undefined)[0])
+    const c = buildCard(info, null, null)
+    expect(c.rakaatLastYear).toBe(10)
+    expect(c.listing).toBe('directory')
+    expect(c.tonight).toBeNull()
+  })
+})

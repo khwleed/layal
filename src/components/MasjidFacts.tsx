@@ -1,3 +1,4 @@
+import { lastYearRakaat } from '../lib/lastyear'
 import { Link } from '@tanstack/react-router'
 import type { MasjidInfo } from '../lib/types'
 import { ATTENDANCE_BASIS_LABEL } from '../lib/types'
@@ -28,7 +29,11 @@ export function MasjidFacts({ masjid }: { masjid: MasjidInfo }) {
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
         <Row label="Taraweeh" value={masjid.startTime ? `${time12(masjid.startTime)}${masjid.durationMin ? `, about ${formatMinutes(masjid.durationMin)}` : ''}` : masjid.taraweehTime || 'Unknown'} />
-        <Row label="Rakaat" value={masjid.listing === 'directory' ? 'Unknown' : `${masjid.rakaat} + ${masjid.witr} witr`} />
+        <Row
+          label="Rakaat"
+          value={masjid.listing !== 'directory' ? `${masjid.rakaat} + ${masjid.witr} witr` : lastYearRakaat(masjid.lastYear) ? `${lastYearRakaat(masjid.lastYear)} last Ramadan` : 'Unknown'}
+          note={masjid.listing === 'directory' && lastYearRakaat(masjid.lastYear) ? 'Not yet confirmed for 2027' : undefined}
+        />
         <Row
           label="Typical jamaah"
           value={masjid.typicalAttendance ? `~${masjid.typicalAttendance}` : 'Unknown'}
@@ -47,9 +52,9 @@ export function MasjidFacts({ masjid }: { masjid: MasjidInfo }) {
             {masjid.lastYear.map((f) => (
               <li key={f.text}>
                 {f.text}{' '}
-                <a href={f.source} target="_blank" rel="noopener noreferrer" className="text-xs font-medium break-all text-brand underline">
+                {f.source && <a href={f.source} target="_blank" rel="noopener noreferrer" className="text-xs font-medium break-all text-brand underline">
                   Source
-                </a>
+                </a>}
               </li>
             ))}
           </ul>
