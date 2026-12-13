@@ -137,8 +137,14 @@ export function RecordNight({ view }: { view: MasjidView }) {
       const notice =
         outcome === 'cancelled'
           ? `There was no Taraweeh recitation on night ${n}.${finishChanged ? ` The khatm is now planned for night ${newFinishNight ?? '—'}.` : ''}`
-          : finishChanged
-            ? `The khatm is now planned for night ${newFinishNight ?? '—'} (was night ${oldFinish ?? '—'}).`
+          : differs
+            ? `Night ${n} ended at ${formatRef(stoppedAt)} (${Math.abs(diffPages).toFixed(1)} pages ${ahead ? 'more' : 'less'} than planned). ${
+                adjKind === 'none'
+                  ? `Night ${n + 1} starts from there.`
+                  : finishChanged
+                    ? `The remaining nights were re-planned; the khatm is now night ${newFinishNight ?? '—'} (was ${oldFinish ?? '—'}).`
+                    : `The remaining nights were re-planned and the khatm stays on night ${newFinishNight ?? '—'}.`
+              }`
             : undefined
       await recordNight({
         data: {

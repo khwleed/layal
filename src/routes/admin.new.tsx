@@ -65,7 +65,7 @@ function NewMasjid() {
                   const { slug } = await createMasjid({
                     data: { ...details, preset: pace.preset, snap: pace.snap, plan: plan.map((x) => ({ n: x.n, plannedEnd: x.plannedEnd })) },
                   })
-                  await router.navigate({ to: '/admin/$slug', params: { slug } })
+                  await router.navigate({ to: '/admin/$slug', params: { slug }, search: { tab: 'info' } })
                 })
               }
             >

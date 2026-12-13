@@ -80,8 +80,8 @@ const FOLLOWER_ATTENDANCE: [string, number[], Record<number, number>?][] = [
 ]
 
 function guard() {
-  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== '1')
-    throw new Error('Refusing to seed demo data in production. Set ALLOW_DEMO_SEED=1 to confirm (only is_demo rows are replaced).')
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== '1' && process.env.DEMO_MODE !== '1')
+    throw new Error('Refusing to seed demo data in production. Set DEMO_MODE=1 (public demo) or ALLOW_DEMO_SEED=1 to confirm (only is_demo rows are replaced).')
 }
 
 /** Remove all demo rows (and only demo rows). */
@@ -268,4 +268,12 @@ export function createGuest(d: Database.Database = db()): { userId: number; sand
     result = { userId, sandboxSlug }
   })()
   return result
+}
+
+let ensured = false
+/** With DEMO_MODE=1, create the demo on first use if this database has none (never touches real rows). */
+export function ensureDemo(d: Database.Database = db()) {
+  if (ensured || process.env.DEMO_MODE !== '1') return
+  ensured = true
+  if (!d.prepare('SELECT 1 FROM masjids WHERE is_demo = 1 AND sandbox_user IS NULL LIMIT 1').get()) seedDemo(d)
 }

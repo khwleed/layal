@@ -19,6 +19,8 @@ export const discover = createServerFn({ method: 'GET' })
     }),
   )
   .handler(async ({ data }) => {
+    const { ensureDemo } = await import('../server/demo.server')
+    ensureDemo()
     const user = currentUser()
     const origin = data.lat !== undefined && data.lng !== undefined ? { lat: data.lat, lng: data.lng } : null
     const q = data.q?.trim().toLowerCase() ?? ''
