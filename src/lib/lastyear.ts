@@ -6,6 +6,8 @@ export type LastYearFact = {
   source: string
   /** Taraweeh rakaat (without witr) as prayed last Ramadan, when this fact states it. */
   rakaat?: number
+  /** The fact says there was a women's space for Taraweeh. */
+  sisters?: boolean
 }
 
 export const LAST_YEAR: Record<string, LastYearFact[]> = {
@@ -21,6 +23,14 @@ export const LAST_YEAR: Record<string, LastYearFact[]> = {
     },
   ],
 }
+
+// Listed in Amaliah's guide to UK mosques with dedicated women's sections for Taraweeh.
+const AMALIAH = 'https://www.amaliah.com/post/68657/uk-mosques-taraweeh-spaces-women'
+const SISTERS_LISTED = ['way/241107520', 'way/55856263', 'way/5983916', 'way/1429408349', 'way/81349520', 'way/81148529', 'way/1337477990', 'way/469563756', 'way/394429179', 'relation/20782298']
+for (const osm of SISTERS_LISTED)
+  (LAST_YEAR[osm] ??= []).push({ text: 'Listed by Amaliah among UK mosques with a dedicated women’s section for Taraweeh.', source: AMALIAH, sisters: true })
+
+export const lastYearSisters = (facts: LastYearFact[] | undefined): boolean => !!facts?.some((f) => f.sisters)
 
 export const lastYearRakaat = (facts: LastYearFact[] | undefined): number | null => facts?.find((f) => f.rakaat)?.rakaat ?? null
 

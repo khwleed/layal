@@ -1,4 +1,4 @@
-import { lastYearFor } from '../lib/lastyear'
+import { lastYearFor, lastYearSisters } from '../lib/lastyear'
 import { db } from './db.server'
 import { currentUser, demoEnabled, isDemoUser, roleIn } from './auth.server'
 import { nightOn, todayIn } from '../lib/dates'
@@ -48,7 +48,7 @@ type MasjidRow = {
   source_ref?: string | null
 }
 
-const toInfo = (r: MasjidRow): MasjidInfo => ({
+const toInfo = (r: MasjidRow): MasjidInfo => withLastYear({
   id: r.id,
   slug: r.slug,
   name: r.name,
@@ -88,6 +88,13 @@ const toInfo = (r: MasjidRow): MasjidInfo => ({
   sandbox: r.sandbox_user !== null,
   lastYear: lastYearFor(r.source_ref),
 })
+
+/** An unclaimed listing with no sisters' information of its own shows what was published last year, labelled. */
+function withLastYear(m: MasjidInfo): MasjidInfo {
+  if (m.listing === 'directory' && m.sisters === 'unknown' && lastYearSisters(m.lastYear))
+    return { ...m, sisters: 'yes', sistersNote: 'Women’s Taraweeh space listed in 2026 (see source below)' }
+  return m
+}
 
 export const rowToInfo = toInfo
 export type { MasjidRow }
