@@ -187,3 +187,14 @@ describe('discover cards', () => {
     expect(c.portionMatch!.n).toBeGreaterThanOrEqual(c.todayNight)
   })
 })
+
+describe('personal preferences', () => {
+  it('gives genuine accounts no area and keeps the demo area on demo accounts only', async () => {
+    const { loadPrefs } = await import('../src/server/prefs.server')
+    seedDemo(d)
+    const real = Number(d.prepare(`INSERT INTO users (email, name, password_hash) VALUES ('real@x.org', 'Real', 'x')`).run().lastInsertRowid)
+    expect(loadPrefs(real).lat).toBeNull()
+    const g = createGuest(d)
+    expect(loadPrefs(g.userId).area).toMatch(/simulated/)
+  })
+})

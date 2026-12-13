@@ -3,6 +3,29 @@ import { z } from 'zod'
 import { requireUser } from '../server/auth.server'
 import { db } from '../server/db.server'
 import { TOTAL_AYAHS } from '../lib/quran'
+import { roundCoord } from '../lib/prefs'
+import { storePrefs } from '../server/prefs.server'
+
+/** Save the person's area and practical preferences. Coordinates are rounded to about 1 km before storing. */
+export const savePrefs = createServerFn({ method: 'POST' })
+  .validator(
+    z.object({
+      area: z.string().trim().max(80),
+      lat: z.number().min(-90).max(90).nullable(),
+      lng: z.number().min(-180).max(180).nullable(),
+      radiusKm: z.number().min(0.5).max(200).nullable(),
+      rakaat: z.enum(['any', '8', '20']),
+      sisters: z.boolean(),
+      wheelchair: z.boolean(),
+      maxMinutes: z.number().int().min(20).max(240).nullable(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const user = requireUser()
+    const hasLoc = data.lat !== null && data.lng !== null
+    storePrefs(user.id, { ...data, lat: hasLoc ? roundCoord(data.lat!) : null, lng: hasLoc ? roundCoord(data.lng!) : null, area: hasLoc ? data.area : '' })
+    return { ok: true }
+  })
 
 const range = z
   .object({ start: z.number().int().min(1).max(TOTAL_AYAHS), end: z.number().int().min(1).max(TOTAL_AYAHS) })

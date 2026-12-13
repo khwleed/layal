@@ -4,6 +4,7 @@ import { currentUser } from '../server/auth.server'
 import { db } from '../server/db.server'
 import { rowToInfo, type MasjidRow } from '../server/masjid.server'
 import { buildCard, userHeard, visibleMasjidRows } from '../server/discover.server'
+import { loadPrefs } from '../server/prefs.server'
 import { TOTAL_AYAHS } from '../lib/quran'
 import { resolve } from '../lib/schedule'
 import { buildCoverage, unheardIn, type MasjidSchedule } from '../lib/coverage'
@@ -74,6 +75,7 @@ export const getJourney = createServerFn({ method: 'GET' }).handler(async () => 
       if (x.n >= c.todayNight && x.end !== null && x.actualEnd === null && !x.cancelled) upcoming.push({ start: x.start, end: x.end })
   return {
     user: { name: user.name },
+    prefs: loadPrefs(user.id),
     heard,
     read,
     saved,

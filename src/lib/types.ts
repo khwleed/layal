@@ -83,6 +83,7 @@ export type MasjidView = {
     attended: number[]
     /** Partial attendance: night -> last ayah heard. */
     partial: Record<number, number>
+    partialExact: Record<number, boolean>
   }
 }
 
@@ -99,6 +100,7 @@ export type DiscoverCard = {
   startTime: string
   taraweehTime: string
   finishTime: string | null
+  durationMin: number | null
   rakaat: number
   witr: number
   todayNight: number

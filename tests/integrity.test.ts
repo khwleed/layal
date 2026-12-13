@@ -82,3 +82,24 @@ describe('guest demo rate limit', () => {
     expect(allowGuest('1.2.3.4', t + 3600_001 + 20)).toBe(true) // window passes
   })
 })
+
+import { NO_PREFS, fits, roundCoord } from '../src/lib/prefs'
+
+describe('practical preferences', () => {
+  const m = { distanceKm: 4, rakaat: 20, sisters: 'yes' as const, wheelchair: 'unknown' as const, durationMin: 95 }
+  it('passes everything with no preferences', () => {
+    expect(fits(m, NO_PREFS).ok).toBe(true)
+  })
+  it('filters by radius, rakaat, facilities and length, explaining why', () => {
+    const p = { ...NO_PREFS, lat: 52.48, lng: -1.89 }
+    expect(fits(m, { ...p, radiusKm: 3 }).reasons).toEqual(['Further than your travel radius'])
+    expect(fits(m, { ...p, rakaat: '8' }).reasons).toEqual(['Prays 20 rakaat'])
+    expect(fits(m, { ...p, wheelchair: true }).reasons).toEqual(['Step-free access unknown']) // unknown never counts as yes
+    expect(fits(m, { ...p, maxMinutes: 60 }).reasons).toEqual(['Usually about 95 min'])
+    expect(fits(m, { ...p, sisters: true, radiusKm: 5, rakaat: '20', maxMinutes: 120 }).ok).toBe(true)
+  })
+  it('stores location only to about 1 km', () => {
+    expect(roundCoord(52.479712)).toBe(52.48)
+    expect(roundCoord(-1.892534)).toBe(-1.89)
+  })
+})

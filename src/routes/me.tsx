@@ -2,7 +2,8 @@ import { Link, createFileRoute, redirect, useRouter } from '@tanstack/react-rout
 import { useEffect, useMemo, useState } from 'react'
 import { discover, getJourney } from '../fns/discover.functions'
 import { addReading, deleteReading, deleteSaved, savePortion } from '../fns/me.functions'
-import { DEMO_AREA } from '../lib/demo'
+import { fits, type Prefs } from '../lib/prefs'
+import { AreaPrefs } from '../components/AreaPrefs'
 import { formatRange, juzOf, surahs } from '../lib/quran'
 import { buildCoverage, juzRange, recommend, runs, surahRange, surahsInJuz, tally, type Range, type Status } from '../lib/coverage'
 import { BookIcon, BookmarkIcon, HeadphonesIcon, MapPinIcon, SparkIcon, XIcon } from '../components/icons'
@@ -15,8 +16,11 @@ export const Route = createFileRoute('/me')({
     if (!context.viewer) throw redirect({ to: '/login', search: { redirect: '/me' } })
   },
   loader: async () => {
-    const [journey, nearby] = await Promise.all([getJourney(), discover({ data: { lat: DEMO_AREA.lat, lng: DEMO_AREA.lng } })])
-    return { journey: journey!, nearby: nearby.cards }
+    const journey = (await getJourney())!
+    const { lat, lng } = journey.prefs
+    // Nearby masajid only once the person has chosen an area; never a hard-coded location.
+    const nearby = lat !== null && lng !== null ? (await discover({ data: { lat, lng } })).cards : []
+    return { journey, nearby }
   },
   head: () => ({ meta: [{ title: 'My Quran · Taraweeh Tracker' }] }),
   component: MyQuran,
@@ -39,10 +43,13 @@ function MyQuran() {
   const masajid = new Set(j.heard.map((h) => h.masjid)).size
   const nights = j.heard.length
 
+  const [editPrefs, setEditPrefs] = useState(false)
+  const suitable = useMemo(() => suitableTonight(nearby, j.prefs), [nearby, j.prefs])
   const recs = useMemo(
-    () => recommend(cov, nearby.filter((c) => c.tonight).map((c) => ({ slug: c.slug, name: c.name, tonight: c.tonight, confirmed: c.tonight!.confirmed, distanceKm: c.distanceKm }))).slice(0, 3),
-    [cov, nearby],
+    () => recommend(cov, suitable.map((c) => ({ slug: c.slug, name: c.name, tonight: c.tonight, confirmed: c.tonight!.confirmed, distanceKm: c.distanceKm }))).slice(0, 3),
+    [cov, suitable],
   )
+  const tonightCount = nearby.filter((c) => c.tonight).length
   const pct = (x: number) => Math.round((x / total.total) * 100)
 
   return (
@@ -63,32 +70,69 @@ function MyQuran() {
         <MushafRibbon cov={cov} onPick={(r) => (setJuz(juzOf(r.start)), setSel(r))} />
       </header>
 
-      {recs.length > 0 && (
-        <section>
+      <section>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <SparkIcon size={18} className="text-gold" /> Tonight, near {DEMO_AREA.name.replace(' (simulated)', '')}
+            <SparkIcon size={18} className="text-gold" /> {j.prefs.lat !== null ? `Tonight near ${j.prefs.area}` : 'Tonight near you'}
           </h2>
-          <p className="text-sm text-stone-500">Matched by comparing tonight’s planned recitation at each masjid with what you haven’t heard yet. No guesswork, just verse ranges.</p>
-          <div className="mt-3 grid gap-3 md:grid-cols-3">
-            {recs.map((r) => {
-              const c = nearby.find((x) => x.slug === r.slug)!
-              return (
-                <Link key={r.slug} to="/m/$slug/night/$n" params={{ slug: r.slug, n: String(c.todayNight) }} className="rounded-2xl border border-stone-200 bg-surface p-4 transition hover:border-gold">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-semibold">{r.name}</span>
-                    <span className="shrink-0 text-xs text-stone-500">{formatDistance(r.distanceKm)}</span>
-                  </div>
-                  <div className="mt-1 text-sm text-stone-600">{formatRange(r.tonight!.start, r.tonight!.end)}</div>
-                  <p className="mt-2 text-sm font-medium text-brand">{r.reason}</p>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-200">
-                    <div className="h-full rounded-full bg-gold transition-all duration-700" style={{ width: `${Math.round(r.share * 100)}%` }} />
-                  </div>
-                </Link>
-              )
-            })}
+          {j.prefs.lat !== null && (
+            <button onClick={() => setEditPrefs(!editPrefs)} aria-expanded={editPrefs} className="text-sm font-semibold text-brand underline-offset-2 hover:underline">
+              {editPrefs ? 'Close' : 'Area and preferences'}
+            </button>
+          )}
+        </div>
+        {j.prefs.lat === null || editPrefs ? (
+          <div className="mt-3">
+            {j.prefs.lat === null && (
+              <p className="mb-3 text-sm text-stone-600">Set your area and what you need, and we’ll suggest masajid tonight whose recitation fills gaps in your journey.</p>
+            )}
+            <AreaPrefs prefs={j.prefs} onDone={() => setEditPrefs(false)} />
           </div>
-        </section>
-      )}
+        ) : recs.length > 0 ? (
+          <>
+            <p className="text-sm text-stone-500">
+              Masajid that fit your preferences, ranked by how much of <strong>tonight’s</strong> planned recitation you haven’t heard yet.
+              {tonightCount > suitable.length && ` ${tonightCount - suitable.length} more nearby ${tonightCount - suitable.length === 1 ? 'doesn’t' : 'don’t'} match your preferences.`}
+            </p>
+            <div className="mt-3 grid gap-3 md:grid-cols-3">
+              {recs.map((r) => {
+                const c = nearby.find((x) => x.slug === r.slug)!
+                return (
+                  <Link key={r.slug} to="/m/$slug/night/$n" params={{ slug: r.slug, n: String(c.todayNight) }} className="rounded-2xl border border-stone-200 bg-surface p-4 transition hover:border-gold">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-semibold">{r.name}</span>
+                      <span className="shrink-0 text-xs text-stone-500" title="Straight-line distance">{formatDistance(r.distanceKm)}</span>
+                    </div>
+                    <div className="mt-1 text-sm text-stone-600">
+                      {formatRange(r.tonight!.start, r.tonight!.end)} · {r.confirmed ? 'recited' : 'planned'}
+                    </div>
+                    <p className="mt-2 text-sm font-medium text-brand">{r.reason}</p>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-200">
+                      <div className="h-full rounded-full bg-gold transition-all duration-700" style={{ width: `${Math.round(r.share * 100)}%` }} />
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 rounded-2xl border border-dashed border-stone-300 p-4 text-sm text-stone-600">
+            {tonightCount === 0
+              ? `No participating masajid near ${j.prefs.area} have a Taraweeh schedule here yet. `
+              : suitable.length === 0
+                ? 'None of the masajid near you tonight match your preferences. '
+                : 'You’ve already heard everything recited tonight at the masajid that match your preferences. '}
+            <Link to="/" className="font-semibold text-brand underline">
+              Browse all masajid
+            </Link>{' '}
+            or{' '}
+            <Link to="/admin/new" className="font-semibold text-brand underline">
+              add your masjid
+            </Link>
+            .
+          </p>
+        )}
+      </section>
 
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
@@ -250,13 +294,22 @@ function JuzDetail({ juz, cov, sel, onSelect, onClose }: { juz: number; cov: Uin
   )
 }
 
+const NEARBY_DEFAULT_KM = 25
+
+/** Masajid with a recitation tonight that fit the person's circumstances. */
+export function suitableTonight(cards: DiscoverCard[], prefs: Prefs): DiscoverCard[] {
+  const p = { ...prefs, radiusKm: prefs.radiusKm ?? NEARBY_DEFAULT_KM }
+  return cards.filter((c) => c.tonight && c.listing === 'participating' && fits(c, p).ok)
+}
+
 function PortionActions({ r, nearby, cov }: { r: Range & { status: Status }; nearby: DiscoverCard[]; cov: Uint8Array }) {
   const router = useRouter()
   const [done, setDone] = useState<string | null>(null)
   useEffect(() => setDone(null), [r.start, r.end])
+  const { journey } = Route.useLoaderData()
   const matches = recommend(
     cov,
-    nearby.filter((c) => c.tonight).map((c) => ({ slug: c.slug, name: c.name, tonight: c.tonight, confirmed: c.tonight!.confirmed, distanceKm: c.distanceKm })),
+    suitableTonight(nearby, journey.prefs).map((c) => ({ slug: c.slug, name: c.name, tonight: c.tonight, confirmed: c.tonight!.confirmed, distanceKm: c.distanceKm })),
     r,
   ).slice(0, 3)
   return (
@@ -276,7 +329,7 @@ function PortionActions({ r, nearby, cov }: { r: Range & { status: Status }; nea
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-sm text-stone-500">No nearby masjid recites this tonight.</p>
+        <p className="mt-2 text-sm text-stone-500">No masjid that fits your preferences recites this tonight. Find masajid shows future nights too.</p>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Link to="/" search={{ from: r.start, to: r.end }} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-stone-200 text-sm font-semibold hover:bg-stone-50">

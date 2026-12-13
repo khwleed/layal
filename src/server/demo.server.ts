@@ -13,7 +13,7 @@ import { TOTAL_AYAHS, formatRange, juzEnds, toAyahId } from '../lib/quran'
 import { adjust, generatePlan, resolve, type Night, type PresetId } from '../lib/schedule'
 import type { SnapUnit } from '../lib/quran'
 import { nightOn } from '../lib/dates'
-import { DEMO_TODAY } from '../lib/demo'
+import { DEMO_AREA, DEMO_TODAY } from '../lib/demo'
 
 export const DEMO_PASSWORD = 'ramadan123'
 const TZ = 'Europe/London'
@@ -137,6 +137,7 @@ export function seedDemo(d: Database.Database = db()) {
     hafiz: addUser(d, DEMO_USERS.hafiz.email, DEMO_USERS.hafiz.name),
     follower: addUser(d, DEMO_USERS.follower.email, DEMO_USERS.follower.name),
   }
+  d.prepare('UPDATE users SET pref_area = ?, pref_lat = ?, pref_lng = ? WHERE id = ?').run(DEMO_AREA.name, DEMO_AREA.lat, DEMO_AREA.lng, users.follower)
   const ids: Record<string, number> = {}
   d.transaction(() => {
     for (const m of DEMO_MASJIDS) ids[m.slug] = insertMasjid(d, m, users)
@@ -254,6 +255,8 @@ export function createGuest(d: Database.Database = db()): { userId: number; sand
     const sandboxSlug = `${SANDBOX_TEMPLATE}-demo-${tag}`
     const copy = insertMasjid(d, template, users, { user: userId, of: original, slug: sandboxSlug })
     d.prepare(`INSERT INTO masjid_members (masjid_id, user_id, role) VALUES (?, ?, 'imam')`).run(copy, userId)
+    // Demo location lives on the demo account only; genuine accounts start with no area at all.
+    d.prepare('UPDATE users SET pref_area = ?, pref_lat = ?, pref_lng = ? WHERE id = ?').run(DEMO_AREA.name, DEMO_AREA.lat, DEMO_AREA.lng, userId)
     // Copy the follower's history, pointing at the private copy where it replaces a shared masjid.
     const rows = d.prepare('SELECT masjid_id, n, heard_end, heard_rakaat FROM attendance WHERE user_id = ?').all(follower.id) as {
       masjid_id: number

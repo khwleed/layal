@@ -4,7 +4,7 @@ import { getMasjidView, setAttendance } from '../fns/masjid.functions'
 import { savePortion } from '../fns/me.functions'
 import { formatDate } from '../lib/dates'
 import { estimates, formatMinutes, quranComUrl } from '../lib/durations'
-import { formatRange, formatRef, fromAyahId } from '../lib/quran'
+import { formatRange, formatRef, fromAyahId, surahs } from '../lib/quran'
 import { buildNights } from '../lib/view'
 import { NightSummary, juzLabel, pageLabel } from '../components/NightBits'
 import { Reader } from '../components/quran/Reader'
@@ -165,12 +165,16 @@ function AfterTaraweeh({ view, n, night, nextLabel, nextN }: { view: ReturnType<
   const partialEnd = viewer.partial[n]
   const [partialOpen, setPartialOpen] = useState(false)
   const [rakaat, setRakaat] = useState(Math.max(2, Math.floor(night.rakaat / 2)))
+  const [mode, setMode] = useState<'rakaat' | 'verse'>('rakaat')
+  const [lastVerse, setLastVerse] = useState<number>(night.end ? Math.floor((night.start + night.end) / 2) : night.start)
+  const verseOptions = night.end ? Array.from({ length: night.end - night.start }, (_, i) => night.start + i) : []
+  const exact = viewer.partialExact?.[n] ?? false
   const [saved, setSaved] = useState(false)
   const started = n <= view.todayNight
 
-  const record = (attend: boolean, heardRakaat?: number) =>
+  const record = (attend: boolean, heardRakaat?: number, heardEndAyah?: number) =>
     run(async () => {
-      await setAttendance({ data: { slug: masjid.slug, n, attended: attend, heardRakaat: heardRakaat ?? null } })
+      await setAttendance({ data: { slug: masjid.slug, n, attended: attend, heardRakaat: heardRakaat ?? null, heardEndAyah: heardEndAyah ?? null } })
       setPartialOpen(false)
       await router.invalidate()
     })
@@ -207,19 +211,56 @@ function AfterTaraweeh({ view, n, night, nextLabel, nextN }: { view: ReturnType<
               aria-expanded={partialOpen}
               className={cx('h-12 rounded-xl border px-4 text-sm font-semibold', partialEnd ? 'border-emerald-500 bg-emerald-50 text-brand-strong' : 'border-stone-200 text-stone-700 hover:bg-stone-50')}
             >
-              {partialEnd ? `Part of it (to ${formatRef(partialEnd)})` : 'Only part of it'}
+              {partialEnd ? `Part of it (to ${formatRef(partialEnd)}${exact ? '' : ', estimated'})` : 'Only part of it'}
             </button>
           </div>
           {partialOpen && (
             <div className="mt-3 rounded-xl bg-stone-50 p-3">
-              <label className="text-sm font-medium" htmlFor="rk">
-                Rakaat I prayed: <strong>{rakaat}</strong> of {night.rakaat}
-              </label>
-              <input id="rk" type="range" min={2} max={Math.max(2, night.rakaat - 2)} step={2} value={rakaat} onChange={(e) => setRakaat(Number(e.target.value))} className="mt-2 w-full accent-emerald-600" />
-              <p className="mt-1 text-xs text-stone-500">We estimate where you left by dividing the night evenly across rakaat. It is marked as estimated in your journey.</p>
-              <button disabled={pending} onClick={() => record(true, rakaat)} className="mt-2 h-10 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">
-                Save
-              </button>
+              <div role="radiogroup" aria-label="How do you know where you stopped?" className="mb-3 inline-flex rounded-lg border border-stone-200 p-0.5 text-sm">
+                {(['rakaat', 'verse'] as const).map((k) => (
+                  <button
+                    key={k}
+                    role="radio"
+                    aria-checked={mode === k}
+                    onClick={() => setMode(k)}
+                    className={cx('h-9 rounded-md px-3 font-medium', mode === k ? 'bg-surface text-stone-900 shadow-sm' : 'text-stone-600')}
+                  >
+                    {k === 'rakaat' ? 'By rakaat' : 'Exact verse'}
+                  </button>
+                ))}
+              </div>
+              {mode === 'rakaat' ? (
+                <>
+                  <label className="text-sm font-medium" htmlFor="rk">
+                    Rakaat I prayed: <strong>{rakaat}</strong> of {night.rakaat}
+                  </label>
+                  <input id="rk" type="range" min={2} max={Math.max(2, night.rakaat - 2)} step={2} value={rakaat} onChange={(e) => setRakaat(Number(e.target.value))} className="mt-2 w-full accent-emerald-600" />
+                  <p className="mt-1 text-xs text-stone-500">We estimate where you left by dividing the night evenly across rakaat. It stays marked as estimated in your journey.</p>
+                  <button disabled={pending} onClick={() => record(true, rakaat)} className="mt-2 h-10 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">
+                    Save estimate
+                  </button>
+                </>
+              ) : (
+                <>
+                  <label className="text-sm font-medium" htmlFor="lv">
+                    The last verse I heard
+                  </label>
+                  <select id="lv" value={lastVerse} onChange={(e) => setLastVerse(Number(e.target.value))} className="mt-2 h-11 w-full rounded-xl border border-stone-200 bg-surface px-3 text-sm">
+                    {verseOptions.map((id) => {
+                      const { surah, ayah } = fromAyahId(id)
+                      return (
+                        <option key={id} value={id}>
+                          {surahs[surah - 1].translit} {surah}:{ayah}
+                        </option>
+                      )
+                    })}
+                  </select>
+                  <p className="mt-1 text-xs text-stone-500">If the masjid confirms tonight’s recitation, this counts as confirmed coverage up to your verse.</p>
+                  <button disabled={pending} onClick={() => record(true, undefined, lastVerse)} className="mt-2 h-10 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">
+                    Save
+                  </button>
+                </>
+              )}
             </div>
           )}
           {attended && (

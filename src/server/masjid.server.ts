@@ -194,14 +194,20 @@ export function slugify(name: string): string {
 }
 
 function attendanceFor(userId: number | undefined, masjidId: number) {
-  if (!userId) return { attended: [], partial: {} }
-  const rows = db().prepare('SELECT n, heard_end FROM attendance WHERE user_id = ? AND masjid_id = ? ORDER BY n').all(userId, masjidId) as {
+  if (!userId) return { attended: [], partial: {}, partialExact: {} }
+  const rows = db().prepare('SELECT n, heard_end, heard_exact FROM attendance WHERE user_id = ? AND masjid_id = ? ORDER BY n').all(userId, masjidId) as {
     n: number
     heard_end: number | null
+    heard_exact: number
   }[]
   const partial: Record<number, number> = {}
-  for (const r of rows) if (r.heard_end !== null) partial[r.n] = r.heard_end
-  return { attended: rows.map((r) => r.n), partial }
+  const partialExact: Record<number, boolean> = {}
+  for (const r of rows)
+    if (r.heard_end !== null) {
+      partial[r.n] = r.heard_end
+      partialExact[r.n] = !!r.heard_exact
+    }
+  return { attended: rows.map((r) => r.n), partial, partialExact }
 }
 
 export function touchSchedule(masjidId: number) {

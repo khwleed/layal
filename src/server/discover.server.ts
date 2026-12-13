@@ -58,6 +58,7 @@ export function buildCard(info: MasjidInfo, origin: { lat: number; lng: number }
     startTime: info.startTime,
     taraweehTime: info.taraweehTime,
     finishTime: info.startTime && info.durationMin ? addMinutes(info.startTime, info.durationMin) : null,
+    durationMin: info.durationMin,
     rakaat: info.rakaat,
     witr: info.witr,
     todayNight,
