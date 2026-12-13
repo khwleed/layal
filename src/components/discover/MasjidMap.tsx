@@ -1,4 +1,4 @@
-// Interactive masjid map (Leaflet + CARTO basemap tiles from OpenStreetMap data). Loaded only in the browser.
+// Interactive masjid map (Leaflet + OpenStreetMap tiles). Loaded only in the browser.
 // Markers are the same records as the result list: selecting one selects the other.
 import { useEffect, useRef, useState } from 'react'
 import type { DiscoverCard } from '../../fns/discover.functions'
@@ -7,10 +7,11 @@ import type { LatLng } from '../../lib/geo'
 type L = typeof import('leaflet')
 
 const TILES = {
-  light: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-  dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+  // OpenStreetMap's standard tiles (no key; light use under the OSM tile usage policy). Dark mode recolours them in CSS.
+  light: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  dark: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
 }
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 function useDark() {
   const [dark, setDark] = useState(true)
@@ -94,7 +95,7 @@ export function MasjidMap({
     if (!ready || !Lf || !map.current) return
     tiles.current?.remove()
     let errors = 0
-    tiles.current = Lf.tileLayer(dark ? TILES.dark : TILES.light, { attribution: ATTRIBUTION, subdomains: 'abcd', maxZoom: 19 })
+    tiles.current = Lf.tileLayer(dark ? TILES.dark : TILES.light, { attribution: ATTRIBUTION, maxZoom: 19, className: dark ? 'tiles-dark' : 'tiles-light' })
       .on('tileerror', () => {
         errors++
         if (errors > 3) setTileError(true)

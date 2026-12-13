@@ -41,7 +41,7 @@ All ten preliminary findings were confirmed. We also found:
 
 1. **Tafsir scope.** Resolved on 13 Dec: `content.tafsirs.read` and `content.translations.read` are granted and requested by the app.
 2. **Quran ID / User APIs** are not integrated: user scopes (`bookmark`, `reading_session`) and redirect URIs need an approval request from Quran Foundation. Bookmarks and reading are stored in this app and never presented as synced.
-3. **Map tiles** use CARTO's free basemap; production traffic needs a paid plan or self-hosted tiles.
+3. **Map tiles** come from OpenStreetMap's standard tile server (CARTO's free basemaps now need an API key on public domains). That suits a demo under OSM's usage policy; real traffic needs a tile provider or self-hosted tiles.
 4. **Hosting**: Railway (free plan) with a `/data` volume via the included Dockerfile, plus `QF_*` secrets and `DEMO_MODE=1`. Free services sleep when idle, so the first visit can take a few seconds.
 5. **Demo data** is fictional and labelled throughout. Real masajid need the onboarding and verification flow.
 

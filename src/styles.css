@@ -322,3 +322,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .atlas-wedge, .atlas-fresh { animation: none; }
 }
+
+/* OpenStreetMap tiles recoloured for the night theme, and softened in the day theme */
+.tiles-dark { filter: invert(1) hue-rotate(200deg) brightness(0.78) contrast(0.92) saturate(0.45); }
+.tiles-light { filter: saturate(0.55) sepia(0.12) brightness(1.02); }

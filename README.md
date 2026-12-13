@@ -98,7 +98,7 @@ See [docs/DEMO.md](docs/DEMO.md) for the rehearsable sequence with timings.
 - `src/lib/schedule.ts`: plan generation and adjustment. A schedule stores only where each night ends (planned and actual), so each night starts where the previous one really stopped.
 - `src/lib/coverage.ts`: per-ayah bitmask coverage, interval union, partial attendance, recommendations.
 - `src/server/qf.server.ts`: Quran Foundation client. `src/server/demo.server.ts`: simulated demo and guest sandboxes.
-- Map: Leaflet with CARTO basemap tiles (© OpenStreetMap contributors, © CARTO). For heavy production traffic, use a tile plan or self-hosted tiles.
+- Map: Leaflet with OpenStreetMap standard tiles (recoloured in CSS for the dark theme). For real traffic, use a tile provider or self-hosted tiles, per the OSM tile usage policy.
 
 ## Data sources and attribution
 
@@ -106,4 +106,4 @@ See [docs/DEMO.md](docs/DEMO.md) for the rehearsable sequence with timings.
 - Offline Arabic fallback only: [quran-json](https://github.com/risan/quran-json) (Noble Qur'an Encyclopedia, CC BY-SA 4.0).
 - Juz, page, ruku and hizb divisions (Madani mushaf): [quran-meta](https://github.com/quran-center/quran-meta), MIT.
 - Surah overviews and "key passages" are reading aids written by the team, labelled as such in the app. They have not been reviewed by scholars.
-- Map data © OpenStreetMap contributors; tiles © CARTO; postcode lookup by postcodes.io.
+- Map data and tiles © OpenStreetMap contributors; postcode lookup by postcodes.io.

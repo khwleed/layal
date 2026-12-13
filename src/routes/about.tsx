@@ -84,7 +84,7 @@ function About() {
           demo runs on a fixed date (21 February 2027, night 15) so everyone sees the same Ramadan. Guests get a private copy of one masjid so their changes
           never affect anyone else.
         </p>
-        <p className="mt-2 text-xs text-stone-500">Map tiles © CARTO, map data © OpenStreetMap contributors. Postcode lookup by postcodes.io.</p>
+        <p className="mt-2 text-xs text-stone-500">Map data and tiles © OpenStreetMap contributors. Postcode lookup by postcodes.io.</p>
       </Card>
     </div>
   )
