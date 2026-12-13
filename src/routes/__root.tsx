@@ -2,7 +2,7 @@
 import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouter } from '@tanstack/react-router'
 import type { ComponentType, ReactNode } from 'react'
 import { getViewer, logout } from '../fns/auth.functions'
-import { HomeIcon, LogInIcon, LogOutIcon, MasjidIcon, MoonIcon, UserIcon } from '../components/icons'
+import { BookIcon, LogInIcon, LogOutIcon, MapPinIcon, MasjidIcon, MoonIcon, SlidersIcon } from '../components/icons'
 import { THEME_SCRIPT, ThemeToggle } from '../components/ThemeToggle'
 import appCss from '../styles.css?url'
 
@@ -34,19 +34,20 @@ export const Route = createRootRoute({
   ),
 })
 
-type NavItem = { to: '/' | '/me' | '/admin' | '/login'; label: string; short: string; icon: ComponentType<{ size?: number }>; exact?: boolean }
+type NavItem = { to: '/' | '/me' | '/admin' | '/login' | '/my-masjid'; label: string; short: string; icon: ComponentType<{ size?: number }>; exact?: boolean }
 
 function useNavItems(): NavItem[] {
   const { viewer } = Route.useRouteContext()
   return viewer
     ? [
-        { to: '/', label: 'Masajid', short: 'Masajid', icon: HomeIcon, exact: true },
-        { to: '/me', label: 'My Ramadan', short: 'Me', icon: UserIcon },
-        { to: '/admin', label: 'Masjid admin', short: 'Admin', icon: MasjidIcon },
+        { to: '/', label: 'Discover', short: 'Discover', icon: MapPinIcon, exact: true },
+        { to: '/my-masjid', label: 'My Masjid', short: 'Masjid', icon: MasjidIcon },
+        { to: '/me', label: 'My Quran', short: 'Quran', icon: BookIcon },
+        ...(viewer.manages ? [{ to: '/admin' as const, label: 'Masjid management', short: 'Manage', icon: SlidersIcon }] : []),
       ]
     : [
-        { to: '/', label: 'Masajid', short: 'Masajid', icon: HomeIcon, exact: true },
-        { to: '/admin', label: 'For masajid', short: 'For masajid', icon: MasjidIcon },
+        { to: '/', label: 'Discover', short: 'Discover', icon: MapPinIcon, exact: true },
+        { to: '/admin', label: 'For masajid', short: 'Masajid', icon: MasjidIcon },
         { to: '/login', label: 'Sign in', short: 'Sign in', icon: LogInIcon },
       ]
 }
@@ -61,11 +62,11 @@ function RootComponent() {
           <main className="pb-28 md:pb-0">
             <Outlet />
           </main>
-          <footer className="mx-auto max-w-6xl px-4 pb-32 pt-6 text-xs text-stone-500 md:px-8 md:pb-10">
-            Quran text and translations from the{' '}
-            <a className="underline" href="https://quranenc.com" target="_blank" rel="noreferrer">Noble Qur’an Encyclopedia</a> via{' '}
-            <a className="underline" href="https://github.com/risan/quran-json" target="_blank" rel="noreferrer">quran-json</a>{' '}
-            (CC BY-SA 4.0). Page, juz and ruku divisions follow the Madani mushaf.
+          <footer className="no-print mx-auto max-w-6xl px-4 pb-32 pt-6 text-xs text-stone-500 md:px-8 md:pb-10">
+            Quran text, translations, tafsir and recitation from the{' '}
+            <a className="underline" href="https://api-docs.quran.foundation/" target="_blank" rel="noreferrer">Quran Foundation Content API</a>. Page, juz and
+            ruku divisions follow the Madani mushaf (quran-meta, MIT). Map data © OpenStreetMap contributors.{' '}
+            <Link to="/about" className="underline">About the data and privacy</Link>
           </footer>
         </div>
       </div>
@@ -77,10 +78,10 @@ function RootComponent() {
 function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2.5 font-bold text-stone-900">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-hero text-gold ring-1 ring-gold/30">
         <MoonIcon size={18} />
       </span>
-      <span className="text-[15px] tracking-tight">Taraweeh Tracker</span>
+      <span className="font-display text-[17px] tracking-tight">Taraweeh Tracker</span>
     </Link>
   )
 }
@@ -100,7 +101,7 @@ function Sidebar() {
   const items = useNavItems()
   const signOut = useSignOut()
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-stone-200 bg-surface px-4 py-5 md:flex">
+    <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-stone-200 bg-surface px-4 py-5 md:flex">
       <div className="px-2">
         <Logo />
       </div>
@@ -129,7 +130,7 @@ function Sidebar() {
             Sign out
           </button>
         )}
-        {viewer && <div className="truncate px-3 pt-2 text-xs text-stone-500">Signed in as {viewer.name}</div>}
+        {viewer && <div className="truncate px-3 pt-2 text-xs text-stone-500">Signed in as {viewer.name}{viewer.isDemo ? ' · demo' : ''}</div>}
       </div>
     </aside>
   )
@@ -140,7 +141,7 @@ function MobileTopBar() {
   const { viewer } = Route.useRouteContext()
   const signOut = useSignOut()
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-page/90 px-4 py-2 backdrop-blur md:hidden">
+    <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-page/90 px-4 py-2 backdrop-blur md:hidden">
       <Logo />
       <div className="flex items-center gap-1">
         <ThemeToggle />
@@ -160,7 +161,7 @@ function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-stone-200 bg-surface/95 px-2 pt-1.5 backdrop-blur md:hidden"
+      className="no-print fixed inset-x-0 bottom-0 z-30 grid border-t border-stone-200 bg-surface/95 px-2 pt-1.5 backdrop-blur md:hidden"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
       {items.map((it) => (

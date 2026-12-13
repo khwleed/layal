@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
 
 /* Dark mode is the default: <html class="dark">. Light mode removes the class. */
 @custom-variant dark (&:where(.dark, .dark *));

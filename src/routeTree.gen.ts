@@ -10,8 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as CompareRouteImport } from './routes/compare'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
+import { Route as MyMasjidRouteImport } from './routes/my-masjid'
+import { Route as ReadRouteImport } from './routes/read'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSlugRouteImport } from './routes/admin.$slug'
@@ -24,6 +28,16 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -32,6 +46,16 @@ const LoginRoute = LoginRouteImport.update({
 const MeRoute = MeRouteImport.update({
   id: '/me',
   path: '/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyMasjidRoute = MyMasjidRouteImport.update({
+  id: '/my-masjid',
+  path: '/my-masjid',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadRoute = ReadRouteImport.update({
+  id: '/read',
+  path: '/read',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -67,8 +91,12 @@ const MSlugNightNRoute = MSlugNightNRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/compare': typeof CompareRoute
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
+  '/my-masjid': typeof MyMasjidRoute
+  '/read': typeof ReadRoute
   '/signup': typeof SignupRoute
   '/admin/$slug': typeof AdminSlugRoute
   '/admin/new': typeof AdminNewRoute
@@ -78,8 +106,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/compare': typeof CompareRoute
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
+  '/my-masjid': typeof MyMasjidRoute
+  '/read': typeof ReadRoute
   '/signup': typeof SignupRoute
   '/admin/$slug': typeof AdminSlugRoute
   '/admin/new': typeof AdminNewRoute
@@ -90,8 +122,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/compare': typeof CompareRoute
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
+  '/my-masjid': typeof MyMasjidRoute
+  '/read': typeof ReadRoute
   '/signup': typeof SignupRoute
   '/admin/$slug': typeof AdminSlugRoute
   '/admin/new': typeof AdminNewRoute
@@ -103,8 +139,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
+    | '/compare'
     | '/login'
     | '/me'
+    | '/my-masjid'
+    | '/read'
     | '/signup'
     | '/admin/$slug'
     | '/admin/new'
@@ -114,8 +154,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
+    | '/compare'
     | '/login'
     | '/me'
+    | '/my-masjid'
+    | '/read'
     | '/signup'
     | '/admin/$slug'
     | '/admin/new'
@@ -125,8 +169,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/about'
+    | '/compare'
     | '/login'
     | '/me'
+    | '/my-masjid'
+    | '/read'
     | '/signup'
     | '/admin/$slug'
     | '/admin/new'
@@ -137,8 +185,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
+  CompareRoute: typeof CompareRoute
   LoginRoute: typeof LoginRoute
   MeRoute: typeof MeRoute
+  MyMasjidRoute: typeof MyMasjidRoute
+  ReadRoute: typeof ReadRoute
   SignupRoute: typeof SignupRoute
   AdminSlugRoute: typeof AdminSlugRoute
   AdminNewRoute: typeof AdminNewRoute
@@ -156,6 +208,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -168,6 +234,20 @@ declare module '@tanstack/react-router' {
       path: '/me'
       fullPath: '/me'
       preLoaderRoute: typeof MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-masjid': {
+      id: '/my-masjid'
+      path: '/my-masjid'
+      fullPath: '/my-masjid'
+      preLoaderRoute: typeof MyMasjidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/read': {
+      id: '/read'
+      path: '/read'
+      fullPath: '/read'
+      preLoaderRoute: typeof ReadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -217,8 +297,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
+  CompareRoute: CompareRoute,
   LoginRoute: LoginRoute,
   MeRoute: MeRoute,
+  MyMasjidRoute: MyMasjidRoute,
+  ReadRoute: ReadRoute,
   SignupRoute: SignupRoute,
   AdminSlugRoute: AdminSlugRoute,
   AdminNewRoute: AdminNewRoute,

@@ -87,3 +87,42 @@ export type MasjidView = {
 }
 
 export type MasjidSummary = { slug: string; name: string; city: string; ramadanYear: number }
+
+export type DiscoverCard = {
+  slug: string
+  name: string
+  area: string
+  postcode: string
+  lat: number | null
+  lng: number | null
+  distanceKm: number | null
+  startTime: string
+  taraweehTime: string
+  finishTime: string | null
+  rakaat: number
+  witr: number
+  todayNight: number
+  tonight: { start: number; end: number; confirmed: boolean; pages: number } | null
+  tonightCancelled: boolean
+  /** Average pages per night over the remaining plan. */
+  pace: number | null
+  khatmNight: number | null
+  khatmDate: string | null
+  capacity: number | null
+  typicalAttendance: number | null
+  attendanceBasis: MasjidInfo['attendanceBasis']
+  sisters: MasjidInfo['sisters']
+  wheelchair: MasjidInfo['wheelchair']
+  parking: MasjidInfo['parking']
+  verification: MasjidInfo['verification']
+  listing: MasjidInfo['listing']
+  infoUpdatedAt: string | null
+  scheduleUpdatedAt: string | null
+  isDemo: boolean
+  sandbox: boolean
+  /** First night from tonight onwards that recites part of the searched portion. */
+  portionMatch: { n: number; date: string; start: number; end: number; tonight: boolean } | null
+  /** Verses in tonight's recitation the signed-in person hasn't heard yet. */
+  unheardTonight: number | null
+}
+

@@ -9,6 +9,7 @@ const COOKIE = 'tt_session'
 const SESSION_DAYS = 60
 
 export type User = { id: number; email: string; name: string }
+export type Viewer = User & { manages: boolean; isDemo: boolean; siteAdmin: boolean }
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex')
 
@@ -64,4 +65,19 @@ export function requireRole(masjidId: number, roles: Role[] = ['admin']): { user
   const role = roleIn(masjidId, user.id)
   if (!role || !roles.includes(role)) throw new Error('You do not have permission to do that for this masjid.')
   return { user, role }
+}
+
+/** Site reviewers (verification, correction requests): emails listed in SITE_ADMIN_EMAILS. */
+export function isSiteAdmin(user: User | null): boolean {
+  if (!user) return false
+  const list = (process.env.SITE_ADMIN_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+  return list.includes(user.email.toLowerCase())
+}
+
+export function viewerInfo(): Viewer | null {
+  const u = currentUser()
+  if (!u) return null
+  const manages = !!db().prepare('SELECT 1 FROM masjid_members WHERE user_id = ? LIMIT 1').get(u.id)
+  const isDemo = !!(db().prepare('SELECT is_demo FROM users WHERE id = ?').get(u.id) as { is_demo: number } | undefined)?.is_demo
+  return { ...u, manages, isDemo, siteAdmin: isSiteAdmin(u) }
 }

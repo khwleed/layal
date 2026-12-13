@@ -112,6 +112,25 @@ describe('Quran Foundation client', () => {
     expect(calls.some((c) => c.url.includes('/verses/by_chapter/2') && c.url.includes('page=1'))).toBe(true)
   })
 
+  it('falls back to a narrower scope on invalid_scope and sends a User-Agent', async () => {
+    const scopes: string[] = []
+    setQfFetch((async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      expect((init?.headers as Record<string, string>)['User-Agent']).toMatch(/taraweeh-tracker/)
+      if (url.endsWith('/oauth2/token')) {
+        const scope = new URLSearchParams(String(init?.body)).get('scope')!
+        scopes.push(scope)
+        return scope === 'content.quran.read'
+          ? new Response(JSON.stringify({ access_token: 't', expires_in: 3600 }), { status: 200 })
+          : new Response(JSON.stringify({ error: 'invalid_scope' }), { status: 400 })
+      }
+      return new Response(JSON.stringify({ chapters: [1] }), { status: 200 })
+    }) as typeof fetch)
+    await qfGet('/chapters')
+    expect(scopes[0]).toBe('content')
+    expect(scopes[scopes.length - 1]).toBe('content.quran.read')
+  })
+
   it('does not call the API without credentials', async () => {
     delete process.env.QF_CLIENT_ID
     const calls = mockApi(() => ({ body: {} }))

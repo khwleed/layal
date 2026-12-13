@@ -234,7 +234,7 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
                     {playing === v.id ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
                   </IconBtn>
                 )}
-                {live && (
+                {live && meta?.tafsirAvailable && (
                   <button onClick={() => setTafsirFor(v.id)} className="h-8 rounded-lg px-2 text-xs font-semibold hover:bg-stone-100 hover:text-stone-800">
                     Tafsir
                   </button>
@@ -364,7 +364,7 @@ function TafsirDrawer({ id, lang, onClose }: { id: number; lang: 'en' | 'ur'; on
     setState(null)
     getTafsir({ data: { id, lang } })
       .then((s) => live && setState(s))
-      .catch(() => live && setState({ ok: false, error: 'Could not load tafsir: network error' as `Could not load tafsir: ${string}` }))
+      .catch(() => live && setState({ ok: false, error: 'Could not load tafsir: network error' } as Awaited<ReturnType<typeof getTafsir>>))
     return () => {
       live = false
     }

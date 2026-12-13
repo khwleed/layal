@@ -13,6 +13,7 @@ import {
   qfConfig,
   qfConfigured,
   status,
+  QfError,
   tafsirFor,
   versesInRange,
 } from '../server/qf.server'
@@ -28,7 +29,11 @@ export type ReaderChunk = {
   notice: string | null
   env: string | null
   recitationName: string | null
+  /** False once Quran Foundation has refused tafsir for this app (missing scope), so the button can be hidden. */
+  tafsirAvailable: boolean
 }
+
+let tafsirBlocked = false
 
 /** Up to 50 verses for the reader: Quran Foundation first, labelled offline Arabic fallback otherwise. */
 export const getQuranChunk = createServerFn({ method: 'GET' })
@@ -40,7 +45,7 @@ export const getQuranChunk = createServerFn({ method: 'GET' })
     if (qfConfigured()) {
       try {
         const p = await versesInRange(data.start, end, trId)
-        return { source: 'quran-foundation', verses: p.verses, translationName: p.translationName, notice: null, env: p.env, recitationName: await recitationName() }
+        return { source: 'quran-foundation', verses: p.verses, translationName: p.translationName, notice: null, env: p.env, recitationName: await recitationName(), tafsirAvailable: !tafsirBlocked }
       } catch (e) {
         console.error('[quran-foundation]', (e as Error).message)
         return fallback(data.start, end, 'Quran Foundation could not be reached just now, so only the Arabic text is shown from an offline copy.')
@@ -57,6 +62,7 @@ function fallback(start: number, end: number, notice: string): ReaderChunk {
     notice,
     env: null,
     recitationName: null,
+    tafsirAvailable: false,
   }
 }
 
@@ -78,6 +84,10 @@ export const getTafsir = createServerFn({ method: 'GET' })
     try {
       return { ok: true as const, tafsir: await tafsirFor(data.id, TAFSIRS[data.lang]) }
     } catch (e) {
+      if (e instanceof QfError && e.status === 403) {
+        tafsirBlocked = true
+        return { ok: false as const, error: 'Tafsir isn’t enabled for this app’s Quran Foundation access yet.' }
+      }
       return { ok: false as const, error: `Could not load tafsir: ${(e as Error).message}` }
     }
   })
@@ -99,6 +109,7 @@ export const getQuranStatus = createServerFn({ method: 'GET' })
       lastSuccessAt: status.lastSuccessAt,
       lastError: status.lastError,
       requestsSinceStart: status.requests,
+      scope: status.scope,
       cache: cacheStats(),
       live,
     }

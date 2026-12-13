@@ -1,9 +1,9 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { currentUser, endSession, hashPassword, startSession, verifyPassword } from '../server/auth.server'
+import { endSession, viewerInfo, hashPassword, startSession, verifyPassword } from '../server/auth.server'
 import { db } from '../server/db.server'
 
-export const getViewer = createServerFn({ method: 'GET' }).handler(async () => currentUser())
+export const getViewer = createServerFn({ method: 'GET' }).handler(async () => viewerInfo())
 
 export const signup = createServerFn({ method: 'POST' })
   .validator(

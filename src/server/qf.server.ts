@@ -17,7 +17,7 @@ export function qfConfig() {
     env,
     clientId: process.env.QF_CLIENT_ID ?? '',
     clientSecret: process.env.QF_CLIENT_SECRET ?? '',
-    scope: process.env.QF_SCOPE ?? 'content',
+    scope: process.env.QF_SCOPE ?? '',
     authBase: process.env.QF_AUTH_URL ?? (env === 'production' ? 'https://oauth2.quran.foundation' : 'https://prelive-oauth2.quran.foundation'),
     apiBase: process.env.QF_API_URL ?? (env === 'production' ? 'https://apis.quran.foundation' : 'https://apis-prelive.quran.foundation'),
     audioBase: process.env.QF_AUDIO_URL ?? 'https://verses.quran.com/',
@@ -52,10 +52,11 @@ let fetchImpl: Fetch = (...a) => fetch(...a)
 export function setQfFetch(f: Fetch | undefined) {
   fetchImpl = f ?? ((...a) => fetch(...a))
   token = null
+  workingScope = null
 }
 
 let token: { value: string; expiresAt: number } | null = null
-export const status = { lastSuccessAt: null as string | null, lastError: null as string | null, requests: 0 }
+export const status = { lastSuccessAt: null as string | null, lastError: null as string | null, requests: 0, scope: null as string | null }
 
 export class QfError extends Error {
   constructor(
@@ -66,11 +67,19 @@ export class QfError extends Error {
   }
 }
 
+// Quran Foundation's edge rejects requests without a recognisable User-Agent.
+const USER_AGENT = 'taraweeh-tracker/1.0 (+https://github.com/khwleed/taraweeh-tracker)'
+
+/** Scopes to try, broadest first. Clients are granted different scope sets, so we fall back on invalid_scope. */
+const SCOPE_CANDIDATES = ['content', 'content.quran.read content.audio.read content.translation.read content.tafsir.read content.resources.read', 'content.quran.read content.audio.read', 'content.quran.read']
+let workingScope: string | null = null
+
 async function requestToken(scope: string): Promise<Response> {
   const c = qfConfig()
   return fetchImpl(`${c.authBase}/oauth2/token`, {
     method: 'POST',
     headers: {
+      'User-Agent': USER_AGENT,
       Authorization: 'Basic ' + Buffer.from(`${c.clientId}:${c.clientSecret}`).toString('base64'),
       'Content-Type': 'application/x-www-form-urlencoded',
     },
@@ -83,8 +92,17 @@ async function getToken(force = false): Promise<string> {
   if (!qfConfigured()) throw new QfError('Quran Foundation API credentials are not configured (QF_CLIENT_ID, QF_CLIENT_SECRET).')
   if (!force && token && token.expiresAt > Date.now() + 60_000) return token.value
   const c = qfConfig()
-  let res = await requestToken(c.scope)
-  if (res.status === 400 && c.scope === 'content') res = await requestToken('content.quran.read') // older credential style
+  const candidates = c.scope ? [c.scope] : workingScope ? [workingScope] : SCOPE_CANDIDATES
+  let res!: Response
+  for (const scope of candidates) {
+    res = await requestToken(scope)
+    if (res.ok) {
+      workingScope = scope
+      status.scope = scope
+      break
+    }
+    if (res.status !== 400) break // only invalid_scope is worth retrying with a narrower scope
+  }
   if (!res.ok) throw new QfError(`Quran Foundation token request failed (${res.status})`, res.status)
   const body = (await res.json()) as { access_token: string; expires_in?: number }
   if (!body.access_token) throw new QfError('Quran Foundation token response had no access_token')
@@ -121,7 +139,7 @@ export async function qfGet<T>(path: string, params: Record<string, string | num
     status.requests++
     let res: Response
     try {
-      res = await fetchImpl(url, { headers: { 'x-auth-token': t, 'x-client-id': c.clientId, Accept: 'application/json' }, signal: AbortSignal.timeout(12_000) })
+      res = await fetchImpl(url, { headers: { 'x-auth-token': t, 'x-client-id': c.clientId, Accept: 'application/json', 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(12_000) })
     } catch (e) {
       status.lastError = `Network error: ${(e as Error).message}`
       throw new QfError('Could not reach the Quran Foundation API')
@@ -229,6 +247,7 @@ export async function versesInRange(start: number, end: number, translationId: n
   const params = {
     fields: 'text_uthmani,page_number,juz_number',
     translations: translationId ?? undefined,
+    translation_fields: translationId ? 'resource_name,language_name' : undefined,
     audio: RECITATION_ID,
     per_page: 50,
   }
