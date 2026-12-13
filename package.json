@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "gen:quran-meta": "node scripts/gen-quran-meta.mjs",
-    "seed:demo": "tsx scripts/seed-demo.ts"
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "grant:reviewer": "tsx scripts/grant-reviewer.ts"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",

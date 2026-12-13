@@ -64,14 +64,32 @@ export function requireRole(masjidId: number, roles: Role[] = ['admin']): { user
   const user = requireUser()
   const role = roleIn(masjidId, user.id)
   if (!role || !roles.includes(role)) throw new Error('You do not have permission to do that for this masjid.')
+  // Demo accounts may only change their own private sandbox copy, never a shared or genuine listing.
+  if (isDemoUser(user.id)) {
+    const m = db().prepare('SELECT sandbox_user FROM masjids WHERE id = ?').get(masjidId) as { sandbox_user: number | null } | undefined
+    if (m?.sandbox_user !== user.id) throw new Error('Demo accounts can only change their own private copy. Use “Explore the demo” to get one.')
+  }
   return { user, role }
 }
 
-/** Site reviewers (verification, correction requests): emails listed in SITE_ADMIN_EMAILS. */
+/**
+ * Site reviewers (verification, correction requests). The role lives on the user row and is granted only from the
+ * server console with `npm run grant:reviewer -- <email>`. Signup does not verify email ownership, so an email
+ * allowlist would let anyone register a listed address and become a reviewer.
+ */
 export function isSiteAdmin(user: User | null): boolean {
   if (!user) return false
-  const list = (process.env.SITE_ADMIN_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
-  return list.includes(user.email.toLowerCase())
+  const row = db().prepare('SELECT site_role, is_demo FROM users WHERE id = ?').get(user.id) as { site_role: string; is_demo: number } | undefined
+  return !!row && row.site_role === 'reviewer' && !row.is_demo
+}
+
+export function isDemoUser(userId: number): boolean {
+  return !!(db().prepare('SELECT is_demo FROM users WHERE id = ?').get(userId) as { is_demo: number } | undefined)?.is_demo
+}
+
+/** Demo is on only when DEMO_MODE=1, or outside production (local development and tests). */
+export function demoEnabled(): boolean {
+  return process.env.DEMO_MODE === '1' || process.env.NODE_ENV !== 'production'
 }
 
 export function viewerInfo(): Viewer | null {

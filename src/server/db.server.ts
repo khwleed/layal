@@ -151,6 +151,22 @@ const NEW_COLUMNS: [string, string, string][] = [
   ['attendance', 'heard_end', 'INTEGER'], // partial attendance: last ayah heard (null = whole night)
   ['attendance', 'heard_rakaat', 'INTEGER'],
   ['attendance', 'created_at', 'TEXT'],
+  // Reviewer privileges are granted only from the server console (scripts/grant-reviewer.ts), never by email allowlist.
+  ['users', 'site_role', "TEXT NOT NULL DEFAULT ''"], // '' | reviewer
+  // The range a night was expected to cover when someone recorded attending it before the masjid confirmed it.
+  // Later re-plans then cannot silently rewrite that person's history; a masjid confirmation still takes precedence.
+  ['attendance', 'snap_start', 'INTEGER'],
+  ['attendance', 'snap_end', 'INTEGER'],
+  ['attendance', 'heard_exact', 'INTEGER NOT NULL DEFAULT 0'], // 1 when the person chose their exact last verse
+  // Personal area and practical preferences (private; location rounded to ~1 km).
+  ['users', 'pref_area', "TEXT NOT NULL DEFAULT ''"],
+  ['users', 'pref_lat', 'REAL'],
+  ['users', 'pref_lng', 'REAL'],
+  ['users', 'pref_radius_km', 'REAL'],
+  ['users', 'pref_rakaat', "TEXT NOT NULL DEFAULT 'any'"], // any | 8 | 20
+  ['users', 'pref_sisters', 'INTEGER NOT NULL DEFAULT 0'],
+  ['users', 'pref_wheelchair', 'INTEGER NOT NULL DEFAULT 0'],
+  ['users', 'pref_max_minutes', 'INTEGER'],
 ]
 
 export function migrate(d: Database.Database) {
@@ -161,7 +177,7 @@ export function migrate(d: Database.Database) {
     if (!cols.some((c) => c.name === column)) d.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${def}`)
   }
   d.exec(`CREATE INDEX IF NOT EXISTS masjids_geo ON masjids (lat, lng)`)
-  d.pragma('user_version = 2')
+  d.pragma('user_version = 3')
 }
 
 export function openDb(path: string): Database.Database {

@@ -1,6 +1,6 @@
 import { currentUser } from './auth.server'
 import { db } from './db.server'
-import { loadNights, rowToInfo, todayFor, type MasjidRow } from './masjid.server'
+import { canSee, loadNights, rowToInfo, todayFor, type MasjidRow } from './masjid.server'
 import { nightDate, nightOn } from '../lib/dates'
 import { distanceKm } from '../lib/geo'
 import { TOTAL_AYAHS, pagesIn } from '../lib/quran'
@@ -23,7 +23,8 @@ export function visibleMasjidRows(userId: number | undefined): MasjidRow[] {
        WHERE (m.sandbox_user IS NULL OR m.sandbox_user = ?)
          AND m.id NOT IN (SELECT sandbox_of FROM masjids WHERE sandbox_user = ? AND sandbox_of IS NOT NULL)`,
     )
-    .all(userId ?? -1, userId ?? -1) as MasjidRow[]
+    .all(userId ?? -1, userId ?? -1)
+    .filter((r) => canSee(r as MasjidRow, userId)) as MasjidRow[]
 }
 
 export function buildCard(info: MasjidInfo, origin: { lat: number; lng: number } | null, portion: { start: number; end: number } | null): DiscoverCard & { schedule: MasjidSchedule } {
@@ -86,15 +87,21 @@ export function buildCard(info: MasjidInfo, origin: { lat: number; lng: number }
 /** Heard ranges for a user across every masjid they attended (schedules loaded as needed). */
 export function userHeard(userId: number, schedules: Map<string, MasjidSchedule>) {
   const rows = db()
-    .prepare('SELECT m.slug, a.n, a.heard_end FROM attendance a JOIN masjids m ON m.id = a.masjid_id WHERE a.user_id = ? ORDER BY a.n')
-    .all(userId) as { slug: string; n: number; heard_end: number | null }[]
+    .prepare('SELECT m.slug, a.n, a.heard_end, a.heard_exact, a.snap_start, a.snap_end FROM attendance a JOIN masjids m ON m.id = a.masjid_id WHERE a.user_id = ? ORDER BY a.n')
+    .all(userId) as { slug: string; n: number; heard_end: number | null; heard_exact: number; snap_start: number | null; snap_end: number | null }[]
   for (const row of rows)
     if (!schedules.has(row.slug)) {
       const m = db().prepare('SELECT * FROM masjids WHERE slug = ?').get(row.slug) as MasjidRow
       const info = rowToInfo(m)
       schedules.set(row.slug, { slug: info.slug, nights: toNights(loadNights(info.id)), startAyah: info.startAyah, todayNight: nightOn(info.firstNightDate, todayFor(info)) })
     }
-  const attended: AttendedNight[] = rows.map((r) => ({ masjid: r.slug, n: r.n, heardEnd: r.heard_end }))
+  const attended: AttendedNight[] = rows.map((r) => ({
+    masjid: r.slug,
+    n: r.n,
+    heardEnd: r.heard_end,
+    heardExact: !!r.heard_exact,
+    snapshot: r.snap_start !== null && r.snap_end !== null ? { start: r.snap_start, end: r.snap_end } : null,
+  }))
   return heardRanges(attended, [...schedules.values()])
 }
 

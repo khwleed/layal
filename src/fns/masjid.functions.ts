@@ -1,11 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { requireRole, requireUser } from '../server/auth.server'
+import { isDemoUser, requireRole, requireUser } from '../server/auth.server'
 import { db } from '../server/db.server'
 import { findMasjid, loadView, logChange, savePlannedEnds, slugify } from '../server/masjid.server'
+import { visibleMasjidRows } from '../server/discover.server'
+import { currentUser } from '../server/auth.server'
 import { generatePlan, MAX_NIGHTS, resolve } from '../lib/schedule'
 import { toNights } from '../lib/view'
-import { partialEndByRakaat } from '../lib/coverage'
+import { attendanceRecord } from '../lib/attendance'
 import { TOTAL_AYAHS } from '../lib/quran'
 import type { Change, MasjidSummary } from '../lib/types'
 
@@ -22,13 +24,13 @@ const plan = z.array(z.object({ n: night, plannedEnd: ayah.nullable() })).max(MA
 export const searchMasjids = createServerFn({ method: 'GET' })
   .validator(z.object({ q: z.string().max(100) }))
   .handler(async ({ data }): Promise<MasjidSummary[]> => {
-    const like = `%${data.q.trim()}%`
-    return db()
-      .prepare(
-        `SELECT slug, name, city, ramadan_year AS ramadanYear FROM masjids
-         WHERE name LIKE ? OR city LIKE ? OR address LIKE ? ORDER BY name LIMIT 30`,
-      )
-      .all(like, like, like) as MasjidSummary[]
+    // Same visibility rule as Discover: never another guest's sandbox, never demo rows when the demo is off.
+    const q = data.q.trim().toLowerCase()
+    return visibleMasjidRows(currentUser()?.id)
+      .filter((r) => !q || r.name.toLowerCase().includes(q) || r.city.toLowerCase().includes(q) || r.address.toLowerCase().includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, 30)
+      .map((r) => ({ slug: r.slug, name: r.name, city: r.city, ramadanYear: r.ramadan_year })) as MasjidSummary[]
   })
 
 export const getMasjidView = createServerFn({ method: 'GET' })
@@ -55,6 +57,7 @@ export const createMasjid = createServerFn({ method: 'POST' })
   .validator(settings.extend({ preset: z.enum(presetIds), snap: z.enum(snapUnits), plan }))
   .handler(async ({ data }) => {
     const user = requireUser()
+    if (isDemoUser(user.id)) throw new Error('Demo accounts cannot create real masjid listings. Create a free account to add your masjid.')
     const slug = slugify(data.name)
     const tx = db().transaction(() => {
       const res = db()
@@ -231,6 +234,7 @@ export const addMember = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const m = findMasjid(data.slug)
     const { user } = requireRole(m.id)
+    if (isDemoUser(user.id)) throw new Error('Team members cannot be added to a demo copy.')
     const target = db().prepare('SELECT id, name FROM users WHERE email = ?').get(data.email) as { id: number; name: string } | undefined
     if (!target) throw new Error('No account uses that email yet. Ask them to create a free account first, then add them here.')
     db()
@@ -283,8 +287,10 @@ export const setAttendance = createServerFn({ method: 'POST' })
       slug: z.string(),
       n: night,
       attended: z.boolean(),
-      /** Partial attendance: rakaat prayed (of the night's total). Omit for the whole night. */
+      /** Partial attendance: rakaat prayed (of the night's total). Gives an estimated stopping point. */
       heardRakaat: z.number().int().min(1).max(40).nullable().optional(),
+      /** Partial attendance: the exact last verse heard, if the person knows it. Takes precedence over rakaat. */
+      heardEndAyah: ayah.nullable().optional(),
     }),
   )
   .handler(async ({ data }) => {
@@ -292,20 +298,16 @@ export const setAttendance = createServerFn({ method: 'POST' })
     const m = findMasjid(data.slug)
     if (data.attended) {
       const view = loadView(data.slug)
-      if (data.n > view.todayNight) throw new Error('You can only record nights that have started.')
-      let heardEnd: number | null = null
-      const row = view.nights.find((x) => x.n === data.n)
-      const total = row?.rakaat ?? m.rakaat
-      if (data.heardRakaat && data.heardRakaat < total) {
-        const r = resolve(toNights(view.nights), m.startAyah)[data.n - 1]
-        if (r.end !== null) heardEnd = partialEndByRakaat(r.start, r.end, data.heardRakaat, total)
-      }
+      const r = resolve(toNights(view.nights), m.startAyah)[data.n - 1]
+      const total = view.nights.find((x) => x.n === data.n)?.rakaat ?? m.rakaat
+      const rec = attendanceRecord(r, view.todayNight, total, { heardRakaat: data.heardRakaat, heardEndAyah: data.heardEndAyah })
       db()
         .prepare(
-          `INSERT INTO attendance (user_id, masjid_id, n, heard_end, heard_rakaat, created_at) VALUES (?, ?, ?, ?, ?, datetime('now'))
-           ON CONFLICT (user_id, masjid_id, n) DO UPDATE SET heard_end = excluded.heard_end, heard_rakaat = excluded.heard_rakaat`,
+          `INSERT INTO attendance (user_id, masjid_id, n, heard_end, heard_rakaat, heard_exact, snap_start, snap_end, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+           ON CONFLICT (user_id, masjid_id, n) DO UPDATE SET heard_end = excluded.heard_end, heard_rakaat = excluded.heard_rakaat,
+             heard_exact = excluded.heard_exact, snap_start = excluded.snap_start, snap_end = excluded.snap_end`,
         )
-        .run(user.id, m.id, data.n, heardEnd, heardEnd === null ? null : data.heardRakaat)
+        .run(user.id, m.id, data.n, rec.heardEnd, rec.heardRakaat, rec.exact ? 1 : 0, rec.snapshot?.start ?? null, rec.snapshot?.end ?? null)
       db().prepare('INSERT OR IGNORE INTO follows (user_id, masjid_id) VALUES (?, ?)').run(user.id, m.id)
     } else db().prepare('DELETE FROM attendance WHERE user_id = ? AND masjid_id = ? AND n = ?').run(user.id, m.id, data.n)
     return { ok: true }

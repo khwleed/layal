@@ -51,7 +51,7 @@ describe('migrations', () => {
     expect(m.listing).toBe('participating')
     expect(m.is_demo).toBe(0)
     expect(old.prepare('SELECT heard_end FROM attendance').get()).toEqual({ heard_end: null })
-    expect(old.pragma('user_version', { simple: true })).toBe(2)
+    expect(old.pragma('user_version', { simple: true })).toBe(3)
   })
 })
 
@@ -116,18 +116,54 @@ describe('permissions', () => {
     expect(() => requireRole(furqan.id, ['admin', 'imam'])).toThrow(/permission/)
     const hafiz = d.prepare(`SELECT id FROM users WHERE email = 'bilal@demo.test'`).get() as { id: number }
     signIn(d, hafiz.id)
-    expect(requireRole(furqan.id, ['admin', 'imam']).role).toBe('imam')
+    // Shared demo accounts are read-only everywhere except a private copy of their own.
+    expect(() => requireRole(furqan.id, ['admin', 'imam'])).toThrow(/private copy/)
     const g = createGuest(d)
     signIn(d, g.userId)
     expect(() => requireRole(furqan.id, ['admin', 'imam'])).toThrow(/permission/) // guests can't touch the shared demo
     expect(requireRole(findMasjid(g.sandboxSlug).id, ['admin', 'imam']).role).toBe('imam')
   })
-  it('limits review tools to configured reviewers', () => {
-    process.env.SITE_ADMIN_EMAILS = 'reviewer@example.org'
-    expect(isSiteAdmin({ id: 1, email: 'Reviewer@example.org', name: 'R' })).toBe(true)
-    expect(isSiteAdmin({ id: 2, email: 'other@example.org', name: 'O' })).toBe(false)
+  it('grants reviewer rights only from the database role, never from an email address', () => {
+    process.env.SITE_ADMIN_EMAILS = 'reviewer@example.org' // legacy setting must have no effect
+    const id = Number(d.prepare(`INSERT INTO users (email, name, password_hash) VALUES ('reviewer@example.org', 'R', 'x')`).run().lastInsertRowid)
+    expect(isSiteAdmin({ id, email: 'reviewer@example.org', name: 'R' })).toBe(false)
+    d.prepare(`UPDATE users SET site_role = 'reviewer' WHERE id = ?`).run(id)
+    expect(isSiteAdmin({ id, email: 'reviewer@example.org', name: 'R' })).toBe(true)
+    d.prepare(`UPDATE users SET is_demo = 1 WHERE id = ?`).run(id)
+    expect(isSiteAdmin({ id, email: 'reviewer@example.org', name: 'R' })).toBe(false) // demo accounts never review
     expect(isSiteAdmin(null)).toBe(false)
     delete process.env.SITE_ADMIN_EMAILS
+  })
+})
+
+describe('demo is controlled by configuration', () => {
+  it('hides every demo masjid when the demo is off in production, and shows them with DEMO_MODE=1', () => {
+    d.prepare(`INSERT INTO masjids (slug, name, ramadan_year, first_night_date, preset, snap) VALUES ('real', 'Real', 2027, '2027-02-07', 'juz-30', 'juz')`).run()
+    seedDemo(d)
+    const env = process.env.NODE_ENV
+    try {
+      process.env.NODE_ENV = 'production'
+      delete process.env.DEMO_MODE
+      expect(visibleMasjidRows(undefined).map((r) => r.slug)).toEqual(['real'])
+      expect(() => findMasjid('al-furqan-community-masjid')).toThrow(/not found/)
+      process.env.DEMO_MODE = '1'
+      expect(visibleMasjidRows(undefined).length).toBe(14)
+    } finally {
+      process.env.NODE_ENV = env
+      delete process.env.DEMO_MODE
+    }
+  })
+
+  it('never shows one guest’s private copy to anyone else', () => {
+    seedDemo(d)
+    const a = createGuest(d)
+    const b = createGuest(d)
+    const slugsFor = (id: number | undefined) => visibleMasjidRows(id).map((r) => r.slug)
+    expect(slugsFor(a.userId)).toContain(a.sandboxSlug)
+    expect(slugsFor(a.userId)).not.toContain(b.sandboxSlug)
+    expect(slugsFor(undefined)).not.toContain(a.sandboxSlug)
+    signIn(d, b.userId)
+    expect(() => findMasjid(a.sandboxSlug)).toThrow(/not found/)
   })
 })
 

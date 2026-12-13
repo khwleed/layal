@@ -101,6 +101,10 @@ export type AttendedNight = {
   n: number
   /** Partial attendance: last ayah heard, if the person left early. */
   heardEnd?: number | null
+  /** True when the person chose their exact last verse (rather than an estimate from rakaat). */
+  heardExact?: boolean
+  /** What the night was expected to cover when attendance was recorded, before the masjid confirmed it. */
+  snapshot?: Range | null
 }
 
 export type MasjidSchedule = { slug: string; nights: Night[]; startAyah: number; todayNight: number }
@@ -115,12 +119,17 @@ export function heardRanges(attended: AttendedNight[], schedules: MasjidSchedule
   for (const a of attended) {
     const sched = bySlug.get(a.masjid)
     const night = resolved.get(a.masjid)?.[a.n - 1]
-    if (!sched || !night || night.cancelled || night.end === null) continue
-    let end = night.end
+    if (!sched || !night || night.cancelled) continue
+    // The masjid's own record is authoritative. Until it exists, keep what the night was expected to cover when the
+    // person recorded it, so later re-plans of other nights cannot quietly rewrite their history.
+    const confirmedNight = night.actualEnd !== null
+    const base = !confirmedNight && a.snapshot ? a.snapshot : night.end === null ? null : { start: night.start, end: night.end }
+    if (!base) continue
+    let end = base.end
     const partial = a.heardEnd != null && a.heardEnd < end
-    if (partial) end = Math.max(night.start - 1, a.heardEnd!)
-    if (end < night.start) continue
-    out.push({ start: night.start, end, masjid: a.masjid, n: a.n, confirmed: night.actualEnd !== null && !partial, partial })
+    if (partial) end = Math.max(base.start - 1, a.heardEnd!)
+    if (end < base.start) continue
+    out.push({ start: base.start, end, masjid: a.masjid, n: a.n, confirmed: confirmedNight && (!partial || !!a.heardExact), partial })
   }
   return out
 }
