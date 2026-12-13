@@ -65,7 +65,7 @@ function RootComponent() {
           <footer className="no-print mx-auto max-w-6xl px-4 pb-32 pt-6 text-xs text-stone-500 md:px-8 md:pb-10">
             Quran text, translations, tafsir and recitation from the{' '}
             <a className="underline" href="https://api-docs.quran.foundation/" target="_blank" rel="noreferrer">Quran Foundation Content API</a>. Page, juz and
-            ruku divisions follow the Madani mushaf (quran-meta, MIT). Map data © OpenStreetMap contributors.{' '}
+            ruku divisions follow the Madani mushaf (quran-meta, MIT). Map data and masjid listings © OpenStreetMap contributors (ODbL).{' '}
             <Link to="/about" className="underline">About the data and privacy</Link>
           </footer>
         </div>

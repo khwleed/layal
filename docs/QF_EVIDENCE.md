@@ -37,7 +37,7 @@ What this shows:
 
 ## In-browser check (13 Dec 2026, production keys, local dev server)
 
-- `/m/masjid-an-noor/night/15` rendered Taha 20:90 onwards in Uthmani script from Quran Foundation with Saheeh International below each verse, plus Listen (recitation id 7) and Quran.com links.
+- `/m/masjid-an-noor/night/15 (now /m/demo-shahjalal-euston/night/15)` rendered Taha 20:90 onwards in Uthmani script from Quran Foundation with Saheeh International below each verse, plus Listen (recitation id 7) and Quran.com links.
 - `/about` reported "Live (production)", `/chapters` returned 114 chapters, and responses were cached.
 - Tafsir is not offered while the granted scope lacks tafsir.
 

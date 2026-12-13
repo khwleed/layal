@@ -1,4 +1,4 @@
-import { currentUser } from './auth.server'
+import { currentUser, isDemoUser } from './auth.server'
 import { db } from './db.server'
 import { canSee, loadNights, rowToInfo, todayFor, type MasjidRow } from './masjid.server'
 import { nightDate, nightOn } from '../lib/dates'
@@ -21,9 +21,11 @@ export function visibleMasjidRows(userId: number | undefined): MasjidRow[] {
     .prepare(
       `SELECT * FROM masjids m
        WHERE (m.sandbox_user IS NULL OR m.sandbox_user = ?)
-         AND m.id NOT IN (SELECT sandbox_of FROM masjids WHERE sandbox_user = ? AND sandbox_of IS NOT NULL)`,
+         AND m.id NOT IN (SELECT sandbox_of FROM masjids WHERE sandbox_user = ? AND sandbox_of IS NOT NULL)
+         -- In a demo session, the demo row replaces the plain OpenStreetMap listing of the same masjid.
+         AND NOT (? AND m.source = 'osm' AND m.source_ref IN (SELECT source_ref FROM masjids WHERE is_demo = 1 AND source_ref IS NOT NULL))`,
     )
-    .all(userId ?? -1, userId ?? -1)
+    .all(userId ?? -1, userId ?? -1, userId !== undefined && isDemoUser(userId) ? 1 : 0)
     .filter((r) => canSee(r as MasjidRow, userId)) as MasjidRow[]
 }
 

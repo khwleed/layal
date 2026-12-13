@@ -11,7 +11,13 @@ import { cx } from '../ui'
 
 export const nowFor = (c: { isDemo: boolean }) => (c.isDemo ? new Date(`${DEMO_TODAY}T${DEMO_TIME}:00Z`) : new Date())
 
-export function VerificationBadge({ c }: { c: Pick<DiscoverCard, 'verification' | 'listing'> }) {
+export function VerificationBadge({ c }: { c: Pick<DiscoverCard, 'verification' | 'listing'> & { isDemo?: boolean } }) {
+  if (c.isDemo)
+    return (
+      <span className="rounded-full border border-dashed border-gold/70 bg-gold-soft/60 px-2 py-0.5 text-[11px] font-medium text-gold-ink" title="Real masjid; the Taraweeh schedule shown is simulated for the demo">
+        Demo schedule
+      </span>
+    )
   if (c.listing === 'directory')
     return <span className="rounded-full border border-dashed border-stone-300 px-2 py-0.5 text-[11px] font-medium text-stone-500">Unclaimed listing</span>
   if (c.verification === 'verified')

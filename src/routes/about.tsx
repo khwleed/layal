@@ -80,11 +80,11 @@ function About() {
       <Card>
         <h2 className="text-lg font-semibold">Demo data</h2>
         <p className="mt-2 text-sm text-stone-700">
-          The Birmingham masajid in the demo are fictional. Their names, locations, timetables, congregation figures and imam notes are simulated, and the
+          The demo uses real masajid near UCL in central London. Their names, addresses and locations come from OpenStreetMap. Their Ramadan 2027 timetables, nightly portions, imams and notes are simulated for the demo and are not published by the masajid; facilities and congregation size are left unknown. The
           demo runs on a fixed date (21 February 2027, night 15) so everyone sees the same Ramadan. Guests get a private copy of one masjid so their changes
           never affect anyone else.
         </p>
-        <p className="mt-2 text-xs text-stone-500">Map data and tiles © OpenStreetMap contributors. Postcode lookup by postcodes.io.</p>
+        <p className="mt-2 text-xs text-stone-500">Map data, tiles and the London masjid listings © OpenStreetMap contributors (ODbL). Postcode lookup by postcodes.io.</p>
       </Card>
     </div>
   )

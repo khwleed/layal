@@ -27,7 +27,7 @@ export function TonightPanel({ home }: { home: Home }) {
         <div className="text-[11px] font-semibold tracking-[0.18em] text-hero-soft uppercase">
           Tonight{p.todayNight >= 1 ? ` · Night ${p.todayNight}` : ''}
           {p.date ? ` · ${formatDate(p.date)}` : ''}
-          {p.isDemo ? ' · simulated' : ''}
+          {p.isDemo ? ' · simulated demo schedule' : ''}
         </div>
         <h2 id="tonight-h" className="font-display mt-1 text-2xl leading-tight">
           {p.name}

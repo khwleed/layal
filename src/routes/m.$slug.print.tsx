@@ -28,7 +28,7 @@ function PrintSchedule() {
       <h1 className="font-display text-3xl">{masjid.name}</h1>
       <p className="text-sm text-stone-600">
         Taraweeh schedule, Ramadan {masjid.ramadanYear} · {masjid.rakaat} rakaat · {khatm ? `khatm planned for night ${khatm}` : 'no khatm planned'}
-        {masjid.isDemo && ' · simulated demo'}
+        {masjid.isDemo && ' · demo: simulated schedule, not published by this masjid'}
       </p>
       <p className="mt-1 text-xs text-stone-500">Printed {new Date().toLocaleDateString('en-GB')}. Later nights may change; the live schedule is always on the masjid’s page.</p>
       <table className="mt-4 w-full text-sm">

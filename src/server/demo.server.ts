@@ -1,4 +1,7 @@
-// Demo data: a clearly labelled, simulated Ramadan in a fictional set of Birmingham masajid.
+// Demo data: a clearly labelled, simulated Ramadan 2027 on real central London masajid near UCL.
+// Names, addresses and positions come from OpenStreetMap (ODbL). Everything about Taraweeh (times, rakaat, nightly
+// portions, notes) is simulated and labelled as such, unless `lastYear` cites what the masjid itself published.
+// Facilities, congregation size and verification are left unknown: we never invent them for a real masjid.
 //
 // Safety:
 // - Only rows marked is_demo = 1 (masajid and users) are ever deleted or replaced. Real data is never touched.
@@ -20,9 +23,13 @@ const TZ = 'Europe/London'
 
 type DemoMasjid = {
   slug: string
+  /** OpenStreetMap element this demo row stands in for (hidden from demo users as a duplicate). */
+  osm: string
   name: string
   area: string
+  address: string
   postcode: string
+  website: string
   lat: number
   lng: number
   rakaat: number
@@ -47,21 +54,21 @@ type DemoMasjid = {
   unrecordedTail?: number
 }
 
-// Fictional masajid. Names, locations, timetables and counts are simulated for the demo.
+// Real masajid (OSM), nearest to UCL first. Their Taraweeh schedules here are simulated for the demo.
 export const DEMO_MASJIDS: DemoMasjid[] = [
-  { slug: 'al-furqan-community-masjid', name: 'Al-Furqan Community Masjid', area: 'Small Heath', postcode: 'B10', lat: 52.4705, lng: -1.853, rakaat: 20, witr: 3, time: '21:00', duration: 100, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'yes', sistersNote: 'Sisters’ hall on the first floor with its own entrance', wheelchair: 'yes', parking: 'yes', capacity: 1200, typical: 850, basis: 'historical', verification: 'verified', events: { 4: { delta: -18, adjust: 'none' }, 11: { delta: 22, adjust: 'shift' } } },
-  { slug: 'masjid-an-noor', name: 'Masjid an-Noor', area: 'Sparkhill', postcode: 'B11', lat: 52.459, lng: -1.865, rakaat: 20, witr: 3, time: '21:15', duration: 95, preset: 'finish-27', snap: 'ruku', firstNight: '2027-02-07', sisters: 'yes', wheelchair: 'yes', parking: 'no', capacity: 900, typical: 600, basis: 'masjid-estimate', verification: 'verified', events: { 5: { delta: -12, adjust: 'none' }, 9: { delta: 25, adjust: 'keep-finish' } } },
-  { slug: 'masjid-ar-rahma', name: 'Masjid ar-Rahma', area: 'Alum Rock', postcode: 'B8', lat: 52.485, lng: -1.842, rakaat: 8, witr: 3, time: '21:20', duration: 70, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'yes', wheelchair: 'unknown', parking: 'no', capacity: 400, typical: 250, basis: 'masjid-estimate', verification: 'verified', unrecordedTail: 3 },
-  { slug: 'darul-hikmah-institute', name: 'Darul Hikmah Institute', area: 'Handsworth', postcode: 'B21', lat: 52.503, lng: -1.93, rakaat: 20, witr: 3, time: '21:10', duration: 110, preset: 'ruku', snap: 'ruku', firstNight: '2027-02-08', sisters: 'yes', wheelchair: 'no', parking: 'unknown', capacity: 600, typical: null, basis: '', verification: 'verified' },
-  { slug: 'masjid-as-salam', name: 'Masjid as-Salam', area: 'Edgbaston', postcode: 'B15', lat: 52.462, lng: -1.925, rakaat: 8, witr: 3, time: '21:30', duration: 60, preset: 'finish-29', snap: 'page', firstNight: '2027-02-07', sisters: 'yes', wheelchair: 'yes', parking: 'yes', capacity: 350, typical: 180, basis: 'headcount', verification: 'pending', events: { 6: { cancel: true, adjust: 'keep-finish' } } },
-  { slug: 'jamia-masjid-al-huda', name: 'Jamia Masjid al-Huda', area: 'Balsall Heath', postcode: 'B12', lat: 52.456, lng: -1.888, rakaat: 20, witr: 3, time: '21:05', duration: 120, preset: 'fast-20', snap: 'ruku', firstNight: '2027-02-07', sisters: 'no', wheelchair: 'unknown', parking: 'no', capacity: 500, typical: 400, basis: 'masjid-estimate', verification: 'verified', events: { 12: { delta: -30, adjust: 'keep-finish' } } },
-  { slug: 'masjid-al-ihsan', name: 'Masjid al-Ihsan', area: 'Kings Heath', postcode: 'B14', lat: 52.433, lng: -1.893, rakaat: 8, witr: 3, time: '21:25', duration: 55, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-08', sisters: 'yes', wheelchair: 'yes', parking: 'yes', capacity: 250, typical: 120, basis: 'headcount', verification: 'verified' },
-  { slug: 'tawheed-centre', name: 'Tawheed Centre', area: 'Washwood Heath', postcode: 'B8', lat: 52.496, lng: -1.834, rakaat: 20, witr: 3, time: '21:15', duration: 105, preset: 'haramain', snap: 'page', firstNight: '2027-02-07', sisters: 'yes', wheelchair: 'yes', parking: 'no', capacity: 800, typical: null, basis: '', verification: 'unverified' },
-  { slug: 'masjid-al-qalam', name: 'Masjid al-Qalam', area: 'Selly Oak', postcode: 'B29', lat: 52.443, lng: -1.938, rakaat: 8, witr: 3, time: '21:40', duration: 65, preset: 'finish-27', snap: 'page', firstNight: '2027-02-07', sisters: 'yes', wheelchair: 'yes', parking: 'no', capacity: 200, typical: 140, basis: 'headcount', verification: 'verified', events: { 8: { delta: 10, adjust: 'keep-finish' } } },
-  { slug: 'erdington-islamic-centre', name: 'Erdington Islamic Centre', area: 'Erdington', postcode: 'B23', lat: 52.524, lng: -1.838, rakaat: 20, witr: 3, time: '21:10', duration: 90, preset: 'finish-29', snap: 'ruku', firstNight: '2027-02-07', sisters: 'yes', wheelchair: 'unknown', parking: 'yes', capacity: 450, typical: null, basis: '', verification: 'verified' },
-  { slug: 'masjid-al-amin', name: 'Masjid al-Amin', area: 'Moseley', postcode: 'B13', lat: 52.446, lng: -1.88, rakaat: 20, witr: 3, time: '21:00', duration: 115, preset: 'fast-15', snap: 'juz', firstNight: '2027-02-07', sisters: 'yes', wheelchair: 'yes', parking: 'yes', capacity: 700, typical: 450, basis: 'historical', verification: 'verified' },
-  { slug: 'lozells-community-masjid', name: 'Lozells Community Masjid', area: 'Lozells', postcode: 'B19', lat: 52.5, lng: -1.905, rakaat: 20, witr: 3, time: '', duration: null, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', listing: 'directory' },
-  { slug: 'hall-green-prayer-hall', name: 'Hall Green Prayer Hall', area: 'Hall Green', postcode: 'B28', lat: 52.432, lng: -1.846, rakaat: 8, witr: 3, time: '', duration: null, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', listing: 'directory' },
+  { slug: 'demo-kings-cross-mosque', osm: 'node/478688703', name: "King's Cross Mosque and Islamic Centre", area: "Kings Cross", address: "Cromer Street, London", postcode: 'WC1H 8DU', lat: 51.528205, lng: -0.121217, website: 'https://www.kingscrossmosque.org/', rakaat: 20, witr: 3, time: '21:00', duration: 100, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', events: { 4: { delta: -18, adjust: 'none' }, 11: { delta: 22, adjust: 'shift' } } },
+  { slug: 'demo-shahjalal-euston', osm: 'node/294745606', name: "Shahjalal Jame Masjid Euston Mosque", area: "Euston", address: "", postcode: '', lat: 51.527302, lng: -0.137452, website: '', rakaat: 20, witr: 3, time: '21:15', duration: 95, preset: 'finish-27', snap: 'ruku', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', events: { 5: { delta: -12, adjust: 'none' }, 9: { delta: 25, adjust: 'keep-finish' } } },
+  { slug: 'demo-somers-town-islamic-centre', osm: 'node/974064426', name: "Somers Town Islamic Cultural and Education Centre", area: "Somers Town", address: "68 Churchway, London", postcode: 'NW1 1LT', lat: 51.529602, lng: -0.130691, website: '', rakaat: 8, witr: 3, time: '21:20', duration: 70, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', unrecordedTail: 3 },
+  { slug: 'demo-holborn-mosque', osm: 'way/54510419', name: "Holborn Muslim Community & Welfare Association", area: "Holborn", address: "33 Brookes Court, London", postcode: 'EC1N 7RR', lat: 51.519317, lng: -0.111434, website: 'https://holbornmosque.org/', rakaat: 20, witr: 3, time: '21:10', duration: 110, preset: 'ruku', snap: 'ruku', firstNight: '2027-02-08', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified' },
+  { slug: 'demo-islamic-centre-berwick-street', osm: 'node/14178877175', name: "Islamic Centre", area: "Soho", address: "10 Berwick Street, London", postcode: 'W1F 0PX', lat: 51.51329, lng: -0.134533, website: 'https://www.iccl.org.uk', rakaat: 8, witr: 3, time: '21:30', duration: 60, preset: 'finish-29', snap: 'page', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', events: { 6: { cancel: true, adjust: 'keep-finish' } } },
+  { slug: 'demo-al-nehar-mosque', osm: 'node/3247084973', name: "Al-Nehar Mosque & Education Centre", area: "Caledonian Road", address: "70 Caledonian Road, London", postcode: 'N1 9DN', lat: 51.532653, lng: -0.119568, website: 'https://alneharmosque.com', rakaat: 20, witr: 3, time: '21:05', duration: 120, preset: 'fast-20', snap: 'ruku', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', events: { 12: { delta: -30, adjust: 'keep-finish' } } },
+  { slug: 'demo-mayfair-islamic-centre', osm: 'way/631733297', name: "Mayfair Islamic Centre", area: "Mayfair", address: "19 Hertford Street, London", postcode: 'W1J 7RU', lat: 51.505376, lng: -0.148987, website: 'http://mayfairislamiccentre.org.uk/', rakaat: 8, witr: 3, time: '21:25', duration: 55, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-08', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified' },
+  { slug: 'demo-london-central-mosque', osm: 'way/5983916', name: "London Central Mosque", area: "Regent's Park", address: "London", postcode: 'NW8 7RG', lat: 51.528985, lng: -0.165074, website: '', rakaat: 20, witr: 3, time: '21:15', duration: 105, preset: 'haramain', snap: 'page', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified' },
+  { slug: 'demo-edgware-road-mosque', osm: 'node/13803264702', name: "Edgware Road Mosque", area: "Marylebone", address: "245 Old Marylebone Road, London", postcode: 'NW1 5QT', lat: 51.518442, lng: -0.166453, website: 'http://edgwareroadmosque.org', rakaat: 8, witr: 3, time: '21:40', duration: 65, preset: 'finish-27', snap: 'page', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', events: { 8: { delta: 10, adjust: 'keep-finish' } } },
+  { slug: 'demo-masjid-salahuddin', osm: 'way/242168914', name: "Masjid Salahuddin", area: "Paddington", address: "1 Norfolk Place, London", postcode: 'W2 1QN', lat: 51.516306, lng: -0.171529, website: 'http://salahuddintrust.co.uk/', rakaat: 20, witr: 3, time: '21:10', duration: 90, preset: 'finish-29', snap: 'ruku', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified' },
+  { slug: 'demo-kentish-town-baitul-aman', osm: 'way/99509751', name: "Kentish Town Baitul Aman Masjid", area: "Kentish Town", address: "156-158 Weedington Road, London", postcode: 'NW5 4NU', lat: 51.550078, lng: -0.150512, website: 'https://ktbam.co.uk/', rakaat: 20, witr: 3, time: '21:00', duration: 115, preset: 'fast-15', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified' },
+  { slug: 'demo-holloway-mosque', osm: 'way/270765051', name: "Holloway Mosque", area: "Holloway", address: "152 Holloway Road, London", postcode: 'N7 8DD', lat: 51.550974, lng: -0.10984, website: '', rakaat: 20, witr: 3, time: '', duration: null, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', listing: 'directory' },
+  { slug: 'demo-hoxton-islah', osm: 'node/5931064082', name: "Hoxton Islah", area: "Hoxton", address: "71 Pitfield Street, London", postcode: 'N1 6BT', lat: 51.529497, lng: -0.083677, website: '', rakaat: 8, witr: 3, time: '', duration: null, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', listing: 'directory' },
 ]
 
 export const DEMO_USERS = {
@@ -72,11 +79,11 @@ export const DEMO_USERS = {
 
 /** The follower's simulated month: which nights she prayed where (night numbers per masjid). */
 const FOLLOWER_ATTENDANCE: [string, number[], Record<number, number>?][] = [
-  ['al-furqan-community-masjid', [1, 2, 3, 4]],
-  ['masjid-an-noor', [4, 5, 6, 7, 8]], // overlaps with Al-Furqan's nights 4 (both read early Al-Baqarah portions)
-  ['masjid-ar-rahma', [11, 12, 13]], // 8 rakaat, juz 11-13; night 13 is not yet confirmed by the masjid
-  ['jamia-masjid-al-huda', [10]],
-  ['masjid-al-amin', [14]],
+  ['demo-kings-cross-mosque', [1, 2, 3, 4]],
+  ['demo-shahjalal-euston', [4, 5, 6, 7, 8]], // overlaps with King's Cross's night 4 (both read early Al-Baqarah portions)
+  ['demo-somers-town-islamic-centre', [11, 12, 13]], // 8 rakaat, juz 11-13; night 13 is not yet confirmed by the masjid
+  ['demo-al-nehar-mosque', [10]],
+  ['demo-kentish-town-baitul-aman', [14]],
 ]
 
 function guard() {
@@ -162,13 +169,13 @@ function insertMasjid(d: Database.Database, m: DemoMasjid, users: { imam: number
       .prepare(
         `INSERT INTO masjids (slug, name, city, address, timezone, taraweeh_time, rakaat, witr, ramadan_year, first_night_date, preset, snap,
           lat, lng, postcode, start_time, duration_min, sisters, sisters_note, wheelchair, parking, capacity, typical_attendance, attendance_basis,
-          attendance_note, attendance_updated_at, listing, verification, verified_at, info_updated_at, schedule_updated_at, is_demo, sandbox_user, sandbox_of)
-         VALUES (?, ?, 'Birmingham', ?, ?, ?, ?, ?, 2027, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+          attendance_note, attendance_updated_at, listing, verification, verified_at, info_updated_at, schedule_updated_at, is_demo, sandbox_user, sandbox_of, website, source, source_ref)
+         VALUES (?, ?, 'London', ?, ?, ?, ?, ?, 2027, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'demo', ?)`,
       )
       .run(
         sandbox?.slug ?? m.slug,
         m.name,
-        `${m.area} (simulated location)`,
+        [m.address, m.area].filter(Boolean).join(' · ') || m.area,
         TZ,
         directory ? '' : m.time ? `${fmt12(m.time)}, after Isha` : '',
         m.rakaat,
@@ -197,6 +204,8 @@ function insertMasjid(d: Database.Database, m: DemoMasjid, users: { imam: number
         directory ? null : '2027-02-20 23:10:00',
         sandbox?.user ?? null,
         sandbox?.of ?? null,
+        m.website,
+        m.osm,
       ).lastInsertRowid,
   )
   if (directory) return id
@@ -217,7 +226,7 @@ function insertMasjid(d: Database.Database, m: DemoMasjid, users: { imam: number
   log.forEach((s, i) => ch.run(id, i % 2 ? DEMO_USERS.hafiz.name : DEMO_USERS.imam.name, s, s.includes('khatm') ? 1 : 0, `2027-02-${String(8 + i).padStart(2, '0')} 23:00:00`))
   d.prepare('INSERT INTO announcements (masjid_id, body, author, created_at) VALUES (?, ?, ?, ?)').run(
     id,
-    'This is a simulated masjid for the Taraweeh Tracker demo. Times, counts and locations are fictional.',
+    `Demo only: ${m.name} is a real masjid (location from OpenStreetMap), but this Ramadan 2027 schedule, the imams and these notes are simulated for the Taraweeh Tracker demo. They are not published by the masjid.`,
     DEMO_USERS.imam.name,
     '2027-02-01 12:00:00',
   )
@@ -230,7 +239,7 @@ const fmt12 = (hhmm: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}${h >= 12 ? 'pm' : 'am'}`
 }
 
-export const SANDBOX_TEMPLATE = 'al-furqan-community-masjid'
+export const SANDBOX_TEMPLATE = 'demo-kings-cross-mosque'
 
 /**
  * A throwaway guest for "Explore the demo": a copy of the follower's history, plus imam rights over a private copy
@@ -238,7 +247,7 @@ export const SANDBOX_TEMPLATE = 'al-furqan-community-masjid'
  */
 export function createGuest(d: Database.Database = db()): { userId: number; sandboxSlug: string } {
   // Lazily create the demo if this deployment has none yet.
-  if (!d.prepare('SELECT 1 FROM masjids WHERE is_demo = 1 AND sandbox_user IS NULL LIMIT 1').get()) seedDemo(d)
+  if (!demoIsCurrent(d)) seedDemo(d)
   d.prepare(`DELETE FROM users WHERE is_demo = 1 AND email LIKE 'guest-%' AND created_at < datetime('now', '-2 days')`).run()
   d.prepare(`DELETE FROM masjids WHERE sandbox_user IS NOT NULL AND sandbox_user NOT IN (SELECT id FROM users)`).run()
   const tag = randomBytes(4).toString('hex')
@@ -273,10 +282,15 @@ export function createGuest(d: Database.Database = db()): { userId: number; sand
   return result
 }
 
+/** The shared demo exists and is the current (London) version; older demo rows are replaced by seedDemo. */
+function demoIsCurrent(d: Database.Database) {
+  return !!d.prepare('SELECT 1 FROM masjids WHERE is_demo = 1 AND sandbox_user IS NULL AND slug = ?').get(SANDBOX_TEMPLATE)
+}
+
 let ensured = false
 /** With DEMO_MODE=1, create the demo on first use if this database has none (never touches real rows). */
 export function ensureDemo(d: Database.Database = db()) {
   if (ensured || process.env.DEMO_MODE !== '1') return
   ensured = true
-  if (!d.prepare('SELECT 1 FROM masjids WHERE is_demo = 1 AND sandbox_user IS NULL LIMIT 1').get()) seedDemo(d)
+  if (!demoIsCurrent(d)) seedDemo(d)
 }

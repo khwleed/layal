@@ -1,5 +1,5 @@
 import { db } from './db.server'
-import { currentUser, demoEnabled, roleIn } from './auth.server'
+import { currentUser, demoEnabled, isDemoUser, roleIn } from './auth.server'
 import { nightOn, todayIn } from '../lib/dates'
 import type { Announcement, AttendanceBasis, Change, MasjidInfo, MasjidView, NightRow, Tri } from '../lib/types'
 import { DEMO_TODAY } from '../lib/demo'
@@ -98,10 +98,10 @@ export function todayNightFor(m: MasjidInfo): number {
   return nightOn(m.firstNightDate, todayFor(m))
 }
 
-/** Hide other guests' private demo copies. */
 /** One visibility rule for every endpoint: private sandboxes only for their guest, demo rows only when the demo is enabled. */
 export function canSee(row: { sandbox_user: number | null; is_demo?: number }, userId: number | undefined) {
-  if (row.is_demo && !demoEnabled()) return false
+  // The simulated demo schedules are only visible inside a demo session, so it never mixes with real listings.
+  if (row.is_demo && (!demoEnabled() || userId === undefined || !isDemoUser(userId))) return false
   return row.sandbox_user === null || row.sandbox_user === userId
 }
 

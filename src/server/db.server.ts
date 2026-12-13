@@ -167,6 +167,9 @@ const NEW_COLUMNS: [string, string, string][] = [
   ['users', 'pref_sisters', 'INTEGER NOT NULL DEFAULT 0'],
   ['users', 'pref_wheelchair', 'INTEGER NOT NULL DEFAULT 0'],
   ['users', 'pref_max_minutes', 'INTEGER'],
+  // Where a listing came from: 'osm' rows are real masajid imported from OpenStreetMap as unclaimed listings.
+  ['masjids', 'source', "TEXT NOT NULL DEFAULT ''"],
+  ['masjids', 'source_ref', 'TEXT'],
 ]
 
 export function migrate(d: Database.Database) {

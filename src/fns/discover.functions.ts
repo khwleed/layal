@@ -6,7 +6,7 @@ import { rowToInfo, type MasjidRow } from '../server/masjid.server'
 import { buildCard, userHeard, visibleMasjidRows } from '../server/discover.server'
 import { loadPrefs } from '../server/prefs.server'
 import { demoEnabled } from '../server/auth.server'
-import { DEMO_AREA } from '../lib/demo'
+import { DEFAULT_AREA, DEMO_AREA } from '../lib/demo'
 import { nightDate } from '../lib/dates'
 import { distanceKm } from '../lib/geo'
 import { tally } from '../lib/coverage'
@@ -27,6 +27,8 @@ export const discover = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const { ensureDemo } = await import('../server/demo.server')
     ensureDemo()
+    const { ensureDirectory } = await import('../server/directory.server')
+    ensureDirectory()
     const user = currentUser()
     // Origin: what the person searched for, else their saved area, else the simulated demo area (demo only).
     let origin: { lat: number; lng: number } | null = data.lat !== undefined && data.lng !== undefined ? { lat: data.lat, lng: data.lng } : null
@@ -56,6 +58,13 @@ export const discover = createServerFn({ method: 'GET' })
     if (!origin && demoOn && cards.some((c) => c.isDemo)) {
       origin = { lat: DEMO_AREA.lat, lng: DEMO_AREA.lng }
       originLabel = DEMO_AREA.name
+      for (const c of cards) c.distanceKm = c.lat !== null && c.lng !== null ? distanceKm(origin, { lat: c.lat, lng: c.lng }) : null
+      cards.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) || a.name.localeCompare(b.name))
+    }
+    if (!origin && cards.length) {
+      // No search and no saved area: measure from central London until the person shares a location.
+      origin = { lat: DEFAULT_AREA.lat, lng: DEFAULT_AREA.lng }
+      originLabel = DEFAULT_AREA.name
       for (const c of cards) c.distanceKm = c.lat !== null && c.lng !== null ? distanceKm(origin, { lat: c.lat, lng: c.lng }) : null
       cards.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) || a.name.localeCompare(b.name))
     }

@@ -16,7 +16,9 @@ export function MasjidFacts({ masjid }: { masjid: MasjidInfo }) {
     <Card>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-semibold">Practical information</h2>
-        {masjid.verification === 'verified' ? (
+        {masjid.isDemo ? (
+          <span className="text-xs font-medium text-gold-ink">Demo: simulated schedule, not published by this masjid</span>
+        ) : masjid.verification === 'verified' ? (
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand" title="Reviewed with the masjid by the Taraweeh Tracker team">
             <ShieldIcon size={14} /> Verified profile
           </span>

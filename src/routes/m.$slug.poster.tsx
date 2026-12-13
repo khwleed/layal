@@ -44,7 +44,7 @@ function Poster() {
           <p className="mt-4 text-sm text-[#c8bbe0]">
             Taraweeh {masjid.startTime ? `at ${time12(masjid.startTime)}` : masjid.taraweehTime || ''} · {masjid.rakaat} rakaat
           </p>
-          {masjid.isDemo && <p className="mt-2 text-xs text-[#d8b25e]">Simulated demo masjid</p>}
+          {masjid.isDemo && <p className="mt-2 text-xs text-[#d8b25e]">Demo: simulated schedule, not published by this masjid</p>}
         </div>
       </article>
     </div>

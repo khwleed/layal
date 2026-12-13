@@ -16,7 +16,7 @@ Built for the LaunchGood BuildGood hackathon (Quran track).
 | **Planner** | Plan the next four nights across your masajid: each choice shows new verses vs repeats, using the same coverage engine; "Suggest the most new Quran" picks greedily. Saved only on the device. |
 | **Schedule engine** | Existing adjustment strategies (keep khatm night, shift, absorb, new khatm, none) now visualised: animated before/after plan chart, ±page/±ruku quick adjust, one-tap "Followed the plan" with undo, a one-sentence consequence (stopping verse, new nightly average, khatm kept or moved), public schedule notices |
 | **Trust** | Verified / pending / unverified profiles, unclaimed directory listings showing "Unknown" rather than guesses, correction and claim requests, reviewer queue (`/review`, role granted only from the server console), sourced congregation figures, last-updated timestamps, QR entrance poster, printable schedule |
-| **Demo** | 13 fictional Birmingham masajid on a fixed date (21 Feb 2027, night 15), one-click guest demo with a private writable copy of a masjid. Enabled only by `DEMO_MODE=1` in production; shared demo logins are disabled there; guest sessions are rate-limited |
+| **Demo** | Simulated Taraweeh schedules on 13 real central London masajid near UCL (OpenStreetMap), on a fixed date (21 Feb 2027, night 15), one-click guest demo with a private writable copy of a masjid. Enabled only by `DEMO_MODE=1` in production; shared demo logins are disabled there; guest sessions are rate-limited |
 
 ## Quran Foundation integration
 

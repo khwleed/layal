@@ -1,5 +1,5 @@
 export {}
-// Adds (or refreshes) the simulated Birmingham demo: 13 fictional masajid on a fixed date (night 15, 21 Feb 2027).
+// Adds (or refreshes) the demo: simulated Taraweeh schedules on 13 real central London masajid on a fixed date (night 15, 21 Feb 2027).
 // Run: npm run seed:demo
 //
 // Non-destructive: only rows marked is_demo are replaced; real masajid, users and attendance are untouched.

@@ -27,6 +27,8 @@ function signIn(d: Database.Database, userId: number) {
   cookie = token
 }
 
+const follower = (d: Database.Database) => (d.prepare(`SELECT id FROM users WHERE email = 'aisha@demo.test'`).get() as { id: number }).id
+
 let d: Database.Database
 beforeEach(() => {
   d = openDb(':memory:')
@@ -83,15 +85,15 @@ describe('demo data safety', () => {
     const b = createGuest(d)
     const seenByA = visibleMasjidRows(a.userId).map((r) => r.slug)
     const seenByB = visibleMasjidRows(b.userId).map((r) => r.slug)
-    const seenByPublic = visibleMasjidRows(undefined).map((r) => r.slug)
+    const seenByPublic = visibleMasjidRows(follower(d)).map((r) => r.slug)
     expect(seenByA).toContain(a.sandboxSlug)
     expect(seenByA).not.toContain(b.sandboxSlug)
-    expect(seenByA).not.toContain('al-furqan-community-masjid')
+    expect(seenByA).not.toContain('demo-kings-cross-mosque')
     expect(seenByB).toContain(b.sandboxSlug)
-    expect(seenByPublic).toContain('al-furqan-community-masjid')
+    expect(seenByPublic).toContain('demo-kings-cross-mosque')
     expect(seenByPublic.some((s) => s.includes('-demo-'))).toBe(false)
     // A guest's attendance is copied onto their own sandbox, not the shared masjid.
-    const furqan = d.prepare(`SELECT id FROM masjids WHERE slug = 'al-furqan-community-masjid'`).get() as { id: number }
+    const furqan = d.prepare(`SELECT id FROM masjids WHERE slug = 'demo-kings-cross-mosque'`).get() as { id: number }
     expect(d.prepare('SELECT COUNT(*) AS n FROM attendance WHERE user_id = ? AND masjid_id = ?').get(a.userId, furqan.id)).toEqual({ n: 0 })
   })
 
@@ -109,7 +111,8 @@ describe('demo data safety', () => {
 describe('permissions', () => {
   it('only lets admins and imams of a masjid manage it', () => {
     seedDemo(d)
-    const furqan = findMasjid('al-furqan-community-masjid')
+    expect(() => findMasjid('demo-kings-cross-mosque')).toThrow(/not found/) // demo rows are only for demo sessions
+    const furqan = d.prepare(`SELECT id FROM masjids WHERE slug = 'demo-kings-cross-mosque'`).get() as { id: number }
     expect(() => requireRole(furqan.id)).toThrow(/sign in/i)
     const follower = d.prepare(`SELECT id FROM users WHERE email = 'aisha@demo.test'`).get() as { id: number }
     signIn(d, follower.id)
@@ -145,9 +148,10 @@ describe('demo is controlled by configuration', () => {
       process.env.NODE_ENV = 'production'
       delete process.env.DEMO_MODE
       expect(visibleMasjidRows(undefined).map((r) => r.slug)).toEqual(['real'])
-      expect(() => findMasjid('al-furqan-community-masjid')).toThrow(/not found/)
+      expect(() => findMasjid('demo-kings-cross-mosque')).toThrow(/not found/)
       process.env.DEMO_MODE = '1'
-      expect(visibleMasjidRows(undefined).length).toBe(14)
+      expect(visibleMasjidRows(undefined).map((r) => r.slug)).toEqual(['real']) // real visitors never see simulated schedules
+      expect(visibleMasjidRows(follower(d)).length).toBe(14)
     } finally {
       process.env.NODE_ENV = env
       delete process.env.DEMO_MODE
@@ -167,11 +171,48 @@ describe('demo is controlled by configuration', () => {
   })
 })
 
+describe('real London listings', () => {
+  it('imports OpenStreetMap masajid with unknown Taraweeh details, and hides the plain listing behind its demo row in demo sessions', async () => {
+    const { importDirectory } = await import('../src/server/directory.server')
+    const rows = [
+      { osm: 'node/478688703', name: "King's Cross Mosque and Islamic Centre", address: 'Cromer Street, London', postcode: 'WC1H 8DU', lat: 51.528205, lng: -0.121217, website: 'https://www.kingscrossmosque.org/' },
+      { osm: 'way/1', name: 'Other Masjid', address: '', postcode: '', lat: 51.52, lng: -0.13, website: 'javascript:alert(1)' },
+    ]
+    expect(importDirectory(d, rows)).toBe(2)
+    expect(importDirectory(d, rows)).toBe(0) // idempotent, never overwrites
+    seedDemo(d)
+    const pub = visibleMasjidRows(undefined)
+    expect(pub.map((r) => r.slug).sort()).toEqual(['kings-cross-mosque-and-islamic-centre', 'other-masjid'])
+    const other = pub.find((r) => r.slug === 'other-masjid')!
+    expect(other.website).toBe('')
+    const c = buildCard(rowToInfo(other), { lat: 51.5246, lng: -0.134 }, null)
+    expect(c.listing).toBe('directory')
+    expect(c.startTime).toBe('')
+    expect(c.sisters).toBe('unknown')
+    const demo = visibleMasjidRows(follower(d)).map((r) => r.slug)
+    expect(demo).toContain('demo-kings-cross-mosque')
+    expect(demo).not.toContain('kings-cross-mosque-and-islamic-centre')
+    expect(demo).toContain('other-masjid')
+  })
+  it('replaces an older demo with the London one', async () => {
+    const { ensureDemo } = await import('../src/server/demo.server')
+    d.prepare(`INSERT INTO masjids (slug, name, ramadan_year, first_night_date, preset, snap, is_demo) VALUES ('al-furqan-community-masjid', 'Old', 2027, '2027-02-07', 'juz-30', 'juz', 1)`).run()
+    process.env.DEMO_MODE = '1'
+    try {
+      ensureDemo(d)
+    } finally {
+      delete process.env.DEMO_MODE
+    }
+    expect(d.prepare(`SELECT COUNT(*) AS n FROM masjids WHERE slug = 'al-furqan-community-masjid'`).get()).toEqual({ n: 0 })
+    expect(d.prepare(`SELECT city FROM masjids WHERE slug = 'demo-kings-cross-mosque'`).get()).toEqual({ city: 'London' })
+  })
+})
+
 describe('discover cards', () => {
   it('shows directory listings with unknown details rather than invented ones', () => {
     seedDemo(d)
-    const row = visibleMasjidRows(undefined).find((r) => r.slug === 'lozells-community-masjid')!
-    const c = buildCard(rowToInfo(row), { lat: 52.48, lng: -1.89 }, null)
+    const row = visibleMasjidRows(follower(d)).find((r) => r.slug === 'demo-holloway-mosque')!
+    const c = buildCard(rowToInfo(row), { lat: 51.5246, lng: -0.134 }, null)
     expect(c.listing).toBe('directory')
     expect(c.tonight).toBeNull()
     expect(c.typicalAttendance).toBeNull()
@@ -180,7 +221,7 @@ describe('discover cards', () => {
   })
   it('finds the night a portion is recited', () => {
     seedDemo(d)
-    const row = visibleMasjidRows(undefined).find((r) => r.slug === 'masjid-ar-rahma')!
+    const row = visibleMasjidRows(follower(d)).find((r) => r.slug === 'demo-somers-town-islamic-centre')!
     const maryam = { start: 2251, end: 2348 }
     const c = buildCard(rowToInfo(row), null, maryam)
     expect(c.portionMatch).not.toBeNull()
@@ -195,6 +236,6 @@ describe('personal preferences', () => {
     const real = Number(d.prepare(`INSERT INTO users (email, name, password_hash) VALUES ('real@x.org', 'Real', 'x')`).run().lastInsertRowid)
     expect(loadPrefs(real).lat).toBeNull()
     const g = createGuest(d)
-    expect(loadPrefs(g.userId).area).toMatch(/simulated/)
+    expect(loadPrefs(g.userId).area).toMatch(/UCL/)
   })
 })

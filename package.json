@@ -10,7 +10,8 @@
     "test": "vitest run",
     "gen:quran-meta": "node scripts/gen-quran-meta.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
-    "grant:reviewer": "tsx scripts/grant-reviewer.ts"
+    "grant:reviewer": "tsx scripts/grant-reviewer.ts",
+    "fetch:london": "node scripts/fetch-london.mjs"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",

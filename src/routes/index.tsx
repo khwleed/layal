@@ -164,12 +164,22 @@ function Discover() {
     )
   }
 
+  // Real location by default: ask once per visit when nothing else sets the origin (not in the demo, which is pinned to UCL).
+  useEffect(() => {
+    if (s.lat !== undefined || data.origin?.label !== 'central London') return
+    try {
+      if (sessionStorage.getItem('tt-asked-location')) return
+      sessionStorage.setItem('tt-asked-location', '1')
+    } catch {}
+    locate()
+  }, [])
+
   const select = (slug: string) => {
     setActive(slug)
     document.getElementById(`card-${slug}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
-  const allDemo = data.cards.length > 0 && data.cards.every((c) => c.isDemo)
+  const allDemo = data.cards.some((c) => c.isDemo)
 
   return (
     <div className="lg:grid lg:h-[100dvh] lg:grid-cols-[minmax(380px,460px)_minmax(0,1fr)]">
@@ -234,7 +244,7 @@ function Discover() {
         <div className="flex-1 space-y-3 px-4 py-4 md:px-6">
           {allDemo && (
             <p className="rounded-xl border border-dashed border-gold/60 bg-gold-soft/50 px-3 py-2 text-xs text-gold-ink">
-              Simulated demo: fictional masajid in Birmingham on the evening of 21 Feb 2027 (night 15). Names, locations, timetables and counts are made up.
+              Demo: real masajid near UCL (names and locations from OpenStreetMap) on a simulated evening, 21 Feb 2027 (night 15). Cards marked Demo have simulated Taraweeh times, rakaat and nightly portions that the masjid has not published. Facilities and congregation size stay unknown.
             </p>
           )}
           {portion && (
@@ -256,6 +266,19 @@ function Discover() {
             </label>
           )}
           {data.home && !portion && <TonightPanel home={data.home} />}
+          {!allDemo && data.cards.length > 0 && !data.cards.some((c) => c.listing === 'participating') && !portion && (
+            <div className="rounded-2xl border border-stone-200 bg-surface p-4 text-sm text-stone-600">
+              <p className="font-semibold text-stone-900">These are real masajid near you, from OpenStreetMap.</p>
+              <p className="mt-1">
+                None has published its Ramadan 2027 Taraweeh plan here yet, so times, rakaat and facilities show as unknown rather than guessed. Ramadan is
+                expected to begin around 8 February 2027. If you help run one,{' '}
+                <Link to="/admin/new" className="font-semibold text-brand underline">
+                  set up its schedule
+                </Link>{' '}
+                or open its listing and claim it.
+              </p>
+            </div>
+          )}
           {!data.signedIn && <DemoInvite />}
           {results.length === 0 ? (
             <Empty portion={!!portion} filters={activeFilterCount(filters) > 0} reset={() => setFilters(DEFAULT_FILTERS)} />
