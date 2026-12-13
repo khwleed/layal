@@ -41,6 +41,8 @@ export const TAFSIRS = {
   ur: Number(process.env.QF_TAFSIR_UR ?? 160), // Ibn Kathir, Urdu
 } as const
 export const RECITATION_ID = Number(process.env.QF_RECITATION ?? 7) // Mishari Rashid al-Afasy
+/** Reciters offered in the reader. Names always come from the API's own resource list, never from here. */
+export const RECITATION_CHOICES = [7, 2, 1, 6, 9, 3, 4, 5, 10]
 
 // ---------------------------------------------------------------------------------------------
 // Transport
@@ -241,14 +243,14 @@ export function audioUrl(raw: string | undefined | null): string | null {
  * Verses start..end (global ids, inclusive, at most 50) with Uthmani text, one translation and ayah audio.
  * The returned verse keys are checked against the requested range, so ids can never drift.
  */
-export async function versesInRange(start: number, end: number, translationId: number | null): Promise<Passage> {
+export async function versesInRange(start: number, end: number, translationId: number | null, recitationId: number = RECITATION_ID): Promise<Passage> {
   if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end > TOTAL_AYAHS || end < start) throw new QfError('Invalid range')
   if (end - start >= 50) throw new QfError('At most 50 verses per request')
   const params = {
     fields: 'text_uthmani,page_number,juz_number',
     translations: translationId ?? undefined,
     translation_fields: translationId ? 'resource_name,language_name' : undefined,
-    audio: RECITATION_ID,
+    audio: recitationId,
     per_page: 50,
   }
   let verses: ApiVerse[]
@@ -276,7 +278,7 @@ export async function versesInRange(start: number, end: number, translationId: n
   if (out.length !== end - start + 1 || out.some((v, i) => v.id !== start + i || !v.arabic))
     throw new QfError(`Quran Foundation returned an incomplete range (${out.length} of ${end - start + 1} verses)`)
   const name = verses.find((v) => v.translations?.length)?.translations?.[0]?.resource_name ?? null
-  return { source: 'quran-foundation', env: qfConfig().env, verses: out, translationName: name, translationId, recitationId: RECITATION_ID }
+  return { source: 'quran-foundation', env: qfConfig().env, verses: out, translationName: name, translationId, recitationId }
 }
 
 /** Fallback for deployments where /verses/by_range is unavailable: page through /verses/by_chapter. */

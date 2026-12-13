@@ -5,6 +5,11 @@ import { db } from '../server/db.server'
 import { rowToInfo, type MasjidRow } from '../server/masjid.server'
 import { buildCard, userHeard, visibleMasjidRows } from '../server/discover.server'
 import { loadPrefs } from '../server/prefs.server'
+import { demoEnabled } from '../server/auth.server'
+import { DEMO_AREA } from '../lib/demo'
+import { nightDate } from '../lib/dates'
+import { distanceKm } from '../lib/geo'
+import { tally } from '../lib/coverage'
 import { TOTAL_AYAHS } from '../lib/quran'
 import { resolve } from '../lib/schedule'
 import { buildCoverage, unheardIn, type MasjidSchedule } from '../lib/coverage'
@@ -23,7 +28,17 @@ export const discover = createServerFn({ method: 'GET' })
     const { ensureDemo } = await import('../server/demo.server')
     ensureDemo()
     const user = currentUser()
-    const origin = data.lat !== undefined && data.lng !== undefined ? { lat: data.lat, lng: data.lng } : null
+    // Origin: what the person searched for, else their saved area, else the simulated demo area (demo only).
+    let origin: { lat: number; lng: number } | null = data.lat !== undefined && data.lng !== undefined ? { lat: data.lat, lng: data.lng } : null
+    let originLabel: string | null = null
+    if (!origin && user) {
+      const p = loadPrefs(user.id)
+      if (p.lat !== null && p.lng !== null) {
+        origin = { lat: p.lat, lng: p.lng }
+        originLabel = p.area || 'Your area'
+      }
+    }
+    const demoOn = demoEnabled()
     const q = data.q?.trim().toLowerCase() ?? ''
     const rows = visibleMasjidRows(user?.id).filter(
       (r) => !q || r.name.toLowerCase().includes(q) || r.city.toLowerCase().includes(q) || r.address.toLowerCase().includes(q) || r.postcode.toLowerCase().startsWith(q),
@@ -38,9 +53,16 @@ export const discover = createServerFn({ method: 'GET' })
       }
     }
     cards.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) || a.name.localeCompare(b.name))
+    if (!origin && demoOn && cards.some((c) => c.isDemo)) {
+      origin = { lat: DEMO_AREA.lat, lng: DEMO_AREA.lng }
+      originLabel = DEMO_AREA.name
+      for (const c of cards) c.distanceKm = c.lat !== null && c.lng !== null ? distanceKm(origin, { lat: c.lat, lng: c.lng }) : null
+      cards.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) || a.name.localeCompare(b.name))
+    }
     return {
       cards: cards.map(({ schedule: _s, ...c }) => c),
       signedIn: !!user,
+      origin: origin ? { ...origin, label: originLabel } : null,
     }
   })
 
@@ -82,5 +104,48 @@ export const getJourney = createServerFn({ method: 'GET' }).handler(async () => 
     upcoming,
     masjidNames: names,
     followed: followedCards.map(({ schedule: _s, ...c }) => c),
+  }
+})
+
+/**
+ * The personal "tonight" panel: where the person usually prays, what will be recited, whether the imam changed
+ * the plan, and how their journey is going. Null for visitors and for people who follow no masjid yet.
+ */
+export const getHome = createServerFn({ method: 'GET' }).handler(async () => {
+  const user = currentUser()
+  if (!user) return null
+  const followed = visibleMasjidRows(user.id).filter((r) =>
+    db().prepare('SELECT 1 FROM follows WHERE user_id = ? AND masjid_id = ?').get(user.id, r.id),
+  )
+  if (!followed.length) return { primary: null, others: [], journey: null, name: user.name }
+  // The masjid they most recently recorded attending, else the first they follow.
+  const last = db()
+    .prepare('SELECT masjid_id FROM attendance WHERE user_id = ? ORDER BY n DESC, created_at DESC LIMIT 1')
+    .get(user.id) as { masjid_id: number } | undefined
+  // A demo guest's own private masjid comes first, so the imam story and the personal story meet.
+  const primaryRow = followed.find((r) => r.sandbox_user === user.id) ?? followed.find((r) => r.id === last?.masjid_id) ?? followed[0]
+  const cards = followed.map((r) => buildCard(rowToInfo(r), null, null))
+  const schedules = new Map(cards.map((c) => [c.slug, c.schedule]))
+  const heard = userHeard(user.id, schedules)
+  const read = db().prepare('SELECT start_ayah AS start, end_ayah AS end FROM reading_log WHERE user_id = ?').all(user.id) as { start: number; end: number }[]
+  const cov = buildCoverage({ heard, read, upcoming: [] })
+  const t = tally(cov)
+  for (const c of cards) if (c.tonight) c.unheardTonight = unheardIn(cov, c.tonight)
+  const primary = cards.find((c) => c.slug === primaryRow.slug)!
+  const notice = db()
+    .prepare(`SELECT summary, created_at AS createdAt FROM changes WHERE masjid_id = ? AND public = 1 ORDER BY id DESC LIMIT 1`)
+    .get(primaryRow.id) as { summary: string; createdAt: string } | undefined
+  const strip = ({ schedule: _s, ...c }: (typeof cards)[number]) => c
+  return {
+    name: user.name,
+    primary: { ...strip(primary), notice: notice ?? null, date: primary.todayNight >= 1 ? nightDate(rowToInfo(primaryRow).firstNightDate, primary.todayNight) : null },
+    others: cards.filter((c) => c.slug !== primary.slug && c.tonight).map(strip).slice(0, 3),
+    journey: {
+      heardPct: Math.round((t.heard / t.total) * 100),
+      confirmedPct: Math.round((t.confirmed / t.total) * 100),
+      readPct: Math.round((t.read / t.total) * 100),
+      nights: heard.length,
+      masajid: new Set(heard.map((h) => h.masjid)).size,
+    },
   }
 })

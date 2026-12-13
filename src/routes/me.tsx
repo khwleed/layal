@@ -4,6 +4,7 @@ import { discover, getJourney } from '../fns/discover.functions'
 import { addReading, deleteReading, deleteSaved, savePortion } from '../fns/me.functions'
 import { fits, type Prefs } from '../lib/prefs'
 import { AreaPrefs } from '../components/AreaPrefs'
+import { RadialAtlas } from '../components/RadialAtlas'
 import { formatRange, juzOf, surahs } from '../lib/quran'
 import { buildCoverage, juzRange, recommend, runs, surahRange, surahsInJuz, tally, type Range, type Status } from '../lib/coverage'
 import { BookIcon, BookmarkIcon, HeadphonesIcon, MapPinIcon, SparkIcon, XIcon } from '../components/icons'
@@ -44,6 +45,7 @@ function MyQuran() {
   const nights = j.heard.length
 
   const [editPrefs, setEditPrefs] = useState(false)
+  const [atlasView, setAtlasView] = useState<'rosette' | 'grid'>('rosette')
   const suitable = useMemo(() => suitableTonight(nearby, j.prefs), [nearby, j.prefs])
   const recs = useMemo(
     () => recommend(cov, suitable.map((c) => ({ slug: c.slug, name: c.name, tonight: c.tonight, confirmed: c.tonight!.confirmed, distanceKm: c.distanceKm }))).slice(0, 3),
@@ -136,16 +138,38 @@ function MyQuran() {
 
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold">Quran atlas</h2>
-            <span className="text-xs text-stone-500">30 juz · tap one to see its surahs</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold">Quran atlas</h2>
+              <p className="text-xs text-stone-500">30 juz · select one to see its surahs and exact verses</p>
+            </div>
+            <div role="radiogroup" aria-label="Atlas view" className="inline-flex rounded-lg border border-stone-200 p-0.5 text-xs">
+              {(['rosette', 'grid'] as const).map((v) => (
+                <button key={v} role="radio" aria-checked={atlasView === v} onClick={() => setAtlasView(v)} className={cx('h-8 rounded-md px-3 font-medium', atlasView === v ? 'bg-stone-100 text-stone-900' : 'text-stone-500')}>
+                  {v === 'rosette' ? 'Rosette' : 'Grid'}
+                </button>
+              ))}
+            </div>
           </div>
-          <Legend />
-          <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
-            {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
-              <JuzTile key={n} n={n} cov={cov} active={juz === n} onClick={() => (setJuz(juz === n ? null : n), setSel(null))} />
-            ))}
-          </div>
+          {atlasView === 'rosette' ? (
+            <div className="mt-4">
+              <RadialAtlas
+                cov={cov}
+                active={juz}
+                onPick={(n) => (setJuz(juz === n ? null : n), setSel(null))}
+                totals={{ heardPct: pct(total.heard), confirmedPct: pct(total.confirmed) }}
+              />
+            </div>
+          ) : (
+            <>
+              <Legend />
+              <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
+                {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
+                  <JuzTile key={n} n={n} cov={cov} active={juz === n} onClick={() => (setJuz(juz === n ? null : n), setSel(null))} />
+                ))}
+              </div>
+            </>
+          )}
         </Card>
 
         <div className="space-y-4">
@@ -417,7 +441,7 @@ function History({ j }: { j: NonNullable<Awaited<ReturnType<typeof getJourney>>>
         <Card>
           <h2 className="text-lg font-semibold">Saved for later</h2>
           {j.saved.length === 0 ? (
-            <p className="mt-2 text-sm text-stone-600">Bookmark verses or whole nights to come back to.</p>
+            <p className="mt-2 text-sm text-stone-600">Bookmark verses or whole nights to come back to. Bookmarks are kept in your Taraweeh Tracker account, not synced to Quran.com.</p>
           ) : (
             <ul className="mt-2 space-y-1.5 text-sm">
               {j.saved.map((r) => (

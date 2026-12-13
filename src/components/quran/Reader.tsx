@@ -1,14 +1,17 @@
 // The Quran reader: verified text, translation, verse audio and tafsir from the Quran Foundation Content API.
 // Verses load 50 at a time (no wall of text); a surah index jumps straight to any section of the range.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getQuranChunk, getTafsir, type ReaderChunk, type ReaderVerse } from '../../fns/quran.functions'
+import { getQuranChunk, getReciters, getTafsir, type ReaderChunk, type ReaderVerse } from '../../fns/quran.functions'
 import { savePortion } from '../../fns/me.functions'
 import { fromAyahId, surahs, surahsInRange } from '../../lib/quran'
 import { quranComUrl, reflectionsUrl } from '../../lib/durations'
-import { BookmarkIcon, ExpandIcon, ExternalIcon, HeadphonesIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } from '../icons'
+import { BookmarkIcon, ChevronRightIcon, ExpandIcon, ExternalIcon, HeadphonesIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } from '../icons'
 import { cx } from '../ui'
 
 type Tr = 'en' | 'ur' | 'none'
+
+/** Only one recitation plays at a time across the whole app. */
+let activePlayer: { stop: () => void } | null = null
 const TR_LABEL: Record<Tr, string> = { en: 'English', ur: 'اردو', none: 'Arabic only' }
 
 function useStored<T extends string | number>(key: string, initial: T): [T, (v: T) => void] {
@@ -33,6 +36,11 @@ function useStored<T extends string | number>(key: string, initial: T): [T, (v: 
 export function Reader({ start, end, signedIn, label }: { start: number; end: number; signedIn: boolean; label: string }) {
   const [tr, setTr] = useStored<Tr>('tt-reader-tr', 'en')
   const [size, setSize] = useStored<number>('tt-reader-size', 30)
+  const [rec, setRec] = useStored<number>('tt-reader-rec', 0)
+  const [reciters, setReciters] = useState<{ id: number; name: string }[]>([])
+  useEffect(() => {
+    getReciters().then(setReciters).catch(() => setReciters([]))
+  }, [])
   const [from, setFrom] = useState(start)
   const [verses, setVerses] = useState<ReaderVerse[]>([])
   const [meta, setMeta] = useState<Omit<ReaderChunk, 'verses'> | null>(null)
@@ -53,7 +61,7 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
       setLoading(true)
       setError(null)
       try {
-        const chunk = await getQuranChunk({ data: { start: s, end: Math.min(end, s + 49), translation: tr } })
+        const chunk = await getQuranChunk({ data: { start: s, end: Math.min(end, s + 49), translation: tr, recitation: rec || undefined } })
         if (mine !== req.current) return
         const { verses: v, ...m } = chunk
         setMeta(m)
@@ -64,14 +72,14 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
         setLoading(false)
       }
     },
-    [from, loadedTo, end, tr, loading],
+    [from, loadedTo, end, tr, rec, loading],
   )
 
   // Reload from the current section when the range or translation changes.
   useEffect(() => {
     setVerses([])
     loadMore(true, from)
-  }, [start, end, tr, from])
+  }, [start, end, tr, rec, from])
 
   // Auto-load the next chunk when the end of the list comes into view.
   const sentinel = useRef<HTMLDivElement>(null)
@@ -86,6 +94,8 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
   // ---- Audio: one player, verse by verse, continuing through the range.
   const audio = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState<number | null>(null)
+  const [paused, setPaused] = useState(false)
+  const self = useRef({ stop: () => {} })
   const [audioError, setAudioError] = useState<string | null>(null)
   const versesRef = useRef(verses)
   versesRef.current = verses
@@ -106,6 +116,9 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
       })
     }
     setAudioError(null)
+    if (activePlayer && activePlayer !== self.current) activePlayer.stop()
+    activePlayer = self.current
+    setPaused(false)
     audio.current.dataset.id = String(id)
     audio.current.src = v.audioUrl
     audio.current.play().catch(() => setPlaying(null))
@@ -115,7 +128,22 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
   const stop = () => {
     audio.current?.pause()
     setPlaying(null)
+    setPaused(false)
   }
+  self.current.stop = stop
+  const togglePause = () => {
+    if (!audio.current) return
+    if (paused) {
+      audio.current.play().catch(() => {})
+      setPaused(false)
+    } else {
+      audio.current.pause()
+      setPaused(true)
+    }
+  }
+  const step = (d: 1 | -1) => playing && versesRef.current.some((x) => x.id === playing + d && x.audioUrl) && play(playing + d)
+  // Stop when the reciter changes: the loaded audio belongs to the previous one.
+  useEffect(() => stop(), [rec])
   useEffect(() => () => audio.current?.pause(), [])
 
   useEffect(() => {
@@ -159,12 +187,28 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
         </div>
         {hasAudio && (
           <button
-            onClick={() => (playing ? stop() : play(verses[0].id))}
+            onClick={() => (playing ? togglePause() : play(verses[0].id))}
             className="flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-800"
           >
-            {playing ? <PauseIcon size={16} /> : <HeadphonesIcon size={18} />}
-            {playing ? `Pause · ${fromAyahId(playing).surah}:${fromAyahId(playing).ayah}` : 'Listen'}
+            {playing && !paused ? <PauseIcon size={16} /> : <HeadphonesIcon size={18} />}
+            {playing ? (paused ? 'Resume' : 'Pause') : 'Listen'}
           </button>
+        )}
+        {hasAudio && reciters.length > 1 && (
+          <label className="flex items-center">
+            <span className="sr-only">Reciter</span>
+            <select
+              value={rec || meta?.recitationId || ''}
+              onChange={(e) => setRec(Number(e.target.value))}
+              className="h-10 max-w-[13rem] truncate rounded-xl border border-stone-200 bg-surface px-2 text-sm text-stone-700"
+            >
+              {reciters.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         <button
           onClick={() => setFocus(!focus)}
@@ -291,6 +335,37 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
         body
       )}
       {tafsirFor !== null && <TafsirDrawer id={tafsirFor} lang={tr === 'ur' ? 'ur' : 'en'} onClose={() => setTafsirFor(null)} />}
+      {playing !== null && (
+        <div
+          role="region"
+          aria-label="Recitation player"
+          className="fixed inset-x-3 bottom-[5.5rem] z-[55] mx-auto max-w-xl rounded-2xl border border-stone-200 bg-surface/95 p-2 shadow-2xl backdrop-blur md:bottom-5"
+        >
+          <div className="flex items-center gap-2">
+            <button onClick={() => step(-1)} aria-label="Previous verse" className="flex h-10 w-10 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100">
+              <ChevronRightIcon size={18} className="rotate-180" />
+            </button>
+            <button onClick={togglePause} aria-label={paused ? 'Resume' : 'Pause'} className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-700 text-white hover:bg-emerald-800">
+              {paused ? <PlayIcon size={18} /> : <PauseIcon size={18} />}
+            </button>
+            <button onClick={() => step(1)} aria-label="Next verse" className="flex h-10 w-10 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100">
+              <ChevronRightIcon size={18} />
+            </button>
+            <div className="min-w-0 flex-1 px-1">
+              <div className="truncate text-sm font-semibold">
+                {surahs[fromAyahId(playing).surah - 1].translit} {fromAyahId(playing).surah}:{fromAyahId(playing).ayah}
+              </div>
+              <div className="truncate text-xs text-stone-500">{meta?.recitationName ?? 'Recitation'} · Quran Foundation</div>
+            </div>
+            <button onClick={stop} aria-label="Stop recitation" className="flex h-10 w-10 items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100">
+              <XIcon size={18} />
+            </button>
+          </div>
+          <div className="mx-1 mt-1.5 h-1 overflow-hidden rounded-full bg-stone-200" aria-hidden>
+            <div className="h-full rounded-full bg-gold transition-all duration-500" style={{ width: `${Math.round(((playing - start + 1) / (end - start + 1)) * 100)}%` }} />
+          </div>
+        </div>
+      )}
     </>
   )
 }
@@ -313,7 +388,7 @@ function SaveBtn({ id }: { id: number }) {
         setSaved(true)
       }}
       aria-label={`Bookmark ${r.surah}:${r.ayah}`}
-      title="Bookmark"
+      title="Bookmark (saved in this app)"
       className={cx('flex h-8 w-8 items-center justify-center rounded-lg hover:bg-stone-100', saved && 'text-gold')}
     >
       <BookmarkIcon size={15} fill={saved ? 'currentColor' : 'none'} />

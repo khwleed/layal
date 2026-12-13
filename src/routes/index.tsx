@@ -1,10 +1,10 @@
 import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
-import { discover, type DiscoverCard } from '../fns/discover.functions'
+import { discover, getHome, type DiscoverCard } from '../fns/discover.functions'
+import { TonightPanel } from '../components/home/TonightPanel'
 import { startDemo } from '../fns/auth.functions'
 import { MasjidCard } from '../components/discover/MasjidCard'
-import { DEMO_AREA } from '../lib/demo'
 import { interpret, parsePortion } from '../lib/search'
 import { useCompareList } from '../lib/compare'
 import { formatRange, TOTAL_AYAHS } from '../lib/quran'
@@ -25,19 +25,21 @@ const search = z.object({
 export const Route = createFileRoute('/')({
   validateSearch: search,
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => {
+  loader: async ({ deps }) => {
     const portion = deps.from && deps.to ? { start: deps.from, end: deps.to } : deps.q ? parsePortion(deps.q) : null
     const intent = deps.q ? interpret(deps.q) : { kind: 'empty' as const }
-    const lat = deps.lat ?? DEMO_AREA.lat
-    const lng = deps.lng ?? DEMO_AREA.lng
-    return discover({
-      data: {
-        lat,
-        lng,
-        q: intent.kind === 'text' ? intent.q : undefined,
-        portion: portion ? { start: portion.start, end: portion.end } : undefined,
-      },
-    })
+    const [d, home] = await Promise.all([
+      discover({
+        data: {
+          lat: deps.lat,
+          lng: deps.lng,
+          q: intent.kind === 'text' ? intent.q : undefined,
+          portion: portion ? { start: portion.start, end: portion.end } : undefined,
+        },
+      }),
+      getHome(),
+    ])
+    return { ...d, home }
   },
   head: () => ({ meta: [{ title: 'Discover · Taraweeh Tracker' }] }),
   component: Discover,
@@ -95,7 +97,12 @@ function Discover() {
 
   const portion = s.from && s.to ? { start: s.from, end: s.to, label: formatRange(s.from, s.to) } : s.q ? parsePortion(s.q) : null
   const intent = s.q ? interpret(s.q) : null
-  const origin = { lat: s.lat ?? DEMO_AREA.lat, lng: s.lng ?? DEMO_AREA.lng, label: s.place ?? (s.lat ? 'Your location' : DEMO_AREA.name) }
+  const origin =
+    s.lat !== undefined && s.lng !== undefined
+      ? { lat: s.lat, lng: s.lng, label: s.place ?? 'Your location' }
+      : data.origin
+        ? { lat: data.origin.lat, lng: data.origin.lng, label: data.origin.label ?? 'Your area' }
+        : null
 
   const results = useMemo(() => {
     const r = applyFilters(data.cards, filters, !!portion)
@@ -181,7 +188,7 @@ function Discover() {
             </button>
           </form>
           <div className="mt-2 flex items-center gap-2 overflow-x-auto text-xs no-scrollbar">
-            <span className="shrink-0 text-stone-500">Near {origin.label}</span>
+            <span className="shrink-0 text-stone-500">{origin ? `Near ${origin.label} · straight-line distances` : 'Search a postcode or town to sort by distance'}</span>
             {['Maryam', 'Al-Kahf', 'Juz 16', 'Ya-Sin'].map((ex) => (
               <button key={ex} onClick={() => (setText(ex), submit(ex))} className="shrink-0 rounded-full border border-stone-200 px-2.5 py-1 text-stone-600 hover:border-stone-300 hover:text-stone-900">
                 {ex}
@@ -234,6 +241,7 @@ function Discover() {
               Only masajid reciting it tonight
             </label>
           )}
+          {data.home && !portion && <TonightPanel home={data.home} />}
           {!data.signedIn && <DemoInvite />}
           {results.length === 0 ? (
             <Empty portion={!!portion} filters={activeFilterCount(filters) > 0} reset={() => setFilters(DEFAULT_FILTERS)} />
@@ -291,24 +299,36 @@ function Discover() {
 
   function DemoInvite() {
     const [busy, setBusy] = useState(false)
+    const [err, setErr] = useState<string | null>(null)
     return (
-      <div className="hero-pattern overflow-hidden rounded-2xl bg-hero p-4 text-hero-ink">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <SparkIcon size={16} className="text-gold" /> Explore the demo
-        </div>
-        <p className="mt-1 text-sm text-hero-soft">See a Ramadan already in progress: a personal Quran journey across five masajid, and an imam’s view where you can record tonight. No sign-up; your changes stay private.</p>
+      <div className="hero-pattern overflow-hidden rounded-2xl bg-hero p-5 text-hero-ink">
+        <p className="font-display text-xl leading-snug">Every masjid’s Taraweeh, one Quran journey.</p>
+        <ol className="mt-3 space-y-1.5 text-sm text-hero-soft">
+          <li><span className="text-gold">1</span>&ensp;See which part of the Quran each masjid near you recites tonight.</li>
+          <li><span className="text-gold">2</span>&ensp;Prepare with the Arabic, a translation, recitation and tafsir.</li>
+          <li><span className="text-gold">3</span>&ensp;Watch your own journey through the Quran fill in, across every masjid you pray at.</li>
+        </ol>
+        <p className="mt-3 text-xs text-hero-soft">Try it in a simulated Ramadan, already at night 15. No sign-up, and your changes stay private.</p>
         <button
           disabled={busy}
           onClick={async () => {
             setBusy(true)
-            await startDemo()
-            await router.invalidate()
-            router.navigate({ to: '/me' })
+            setErr(null)
+            try {
+              await startDemo()
+              await router.invalidate()
+              window.scrollTo({ top: 0 })
+            } catch (e) {
+              setErr((e as Error).message)
+            } finally {
+              setBusy(false)
+            }
           }}
           className="mt-3 h-10 rounded-xl bg-gold px-4 text-sm font-bold text-on-gold disabled:opacity-60"
         >
-          {busy ? 'Setting up…' : 'Start the demo'}
+          {busy ? 'Setting up…' : 'Explore the demo'}
         </button>
+        {err && <p className="mt-2 text-xs text-amber-200">{err}</p>}
       </div>
     )
   }
