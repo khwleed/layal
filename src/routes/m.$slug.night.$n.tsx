@@ -95,8 +95,8 @@ function NightPage() {
         </div>
       )}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.5fr)] lg:items-start">
-        <div className={cx('space-y-4 lg:sticky lg:top-6', has && tab !== 'prepare' && 'hidden lg:block')}>
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.5fr)] lg:items-start">
+        <div className={cx('min-w-0 space-y-4 lg:sticky lg:top-6', has && tab !== 'prepare' && 'hidden lg:block')}>
           {has && est && (
             <Card>
               <h2 className="text-xs font-semibold tracking-widest text-stone-500 uppercase">{past ? 'This night' : 'Before Taraweeh'}</h2>

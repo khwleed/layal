@@ -209,7 +209,7 @@ function Discover() {
           </div>
           {notice && <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{notice}</p>}
 
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               onClick={() => setShowFilters(!showFilters)}
               aria-expanded={showFilters}

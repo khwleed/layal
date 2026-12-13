@@ -72,6 +72,55 @@ function MyQuran() {
         <MushafRibbon cov={cov} onPick={(r) => (setJuz(juzOf(r.start)), setSel(r))} />
       </header>
 
+      <section className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold">Quran atlas</h2>
+              <p className="text-xs text-stone-500">30 juz · select one to see its surahs and exact verses</p>
+            </div>
+            <div role="radiogroup" aria-label="Atlas view" className="inline-flex rounded-lg border border-stone-200 p-0.5 text-xs">
+              {(['rosette', 'grid'] as const).map((v) => (
+                <button key={v} role="radio" aria-checked={atlasView === v} onClick={() => setAtlasView(v)} className={cx('h-8 rounded-md px-3 font-medium', atlasView === v ? 'bg-stone-100 text-stone-900' : 'text-stone-500')}>
+                  {v === 'rosette' ? 'Rosette' : 'Grid'}
+                </button>
+              ))}
+            </div>
+          </div>
+          {atlasView === 'rosette' ? (
+            <div className="mt-4">
+              <RadialAtlas
+                cov={cov}
+                active={juz}
+                onPick={(n) => (setJuz(juz === n ? null : n), setSel(null))}
+                totals={{ heardPct: pct(total.heard), confirmedPct: pct(total.confirmed) }}
+              />
+            </div>
+          ) : (
+            <>
+              <Legend />
+              <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
+                {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
+                  <JuzTile key={n} n={n} cov={cov} active={juz === n} onClick={() => (setJuz(juz === n ? null : n), setSel(null))} />
+                ))}
+              </div>
+            </>
+          )}
+        </Card>
+
+        <div className="space-y-4">
+          {juz ? (
+            <JuzDetail juz={juz} cov={cov} sel={sel} onSelect={setSel} onClose={() => (setJuz(null), setSel(null))} />
+          ) : (
+            <Card>
+              <h2 className="text-lg font-semibold">Pick a juz</h2>
+              <p className="mt-1 text-sm text-stone-600">See which surahs you’ve heard or read, then find a masjid reciting what’s left, read it, or listen to it.</p>
+            </Card>
+          )}
+          {sel && <PortionActions r={sel} nearby={nearby} cov={cov} />}
+        </div>
+      </section>
+
       <section>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
@@ -136,54 +185,6 @@ function MyQuran() {
         )}
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-semibold">Quran atlas</h2>
-              <p className="text-xs text-stone-500">30 juz · select one to see its surahs and exact verses</p>
-            </div>
-            <div role="radiogroup" aria-label="Atlas view" className="inline-flex rounded-lg border border-stone-200 p-0.5 text-xs">
-              {(['rosette', 'grid'] as const).map((v) => (
-                <button key={v} role="radio" aria-checked={atlasView === v} onClick={() => setAtlasView(v)} className={cx('h-8 rounded-md px-3 font-medium', atlasView === v ? 'bg-stone-100 text-stone-900' : 'text-stone-500')}>
-                  {v === 'rosette' ? 'Rosette' : 'Grid'}
-                </button>
-              ))}
-            </div>
-          </div>
-          {atlasView === 'rosette' ? (
-            <div className="mt-4">
-              <RadialAtlas
-                cov={cov}
-                active={juz}
-                onPick={(n) => (setJuz(juz === n ? null : n), setSel(null))}
-                totals={{ heardPct: pct(total.heard), confirmedPct: pct(total.confirmed) }}
-              />
-            </div>
-          ) : (
-            <>
-              <Legend />
-              <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
-                {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
-                  <JuzTile key={n} n={n} cov={cov} active={juz === n} onClick={() => (setJuz(juz === n ? null : n), setSel(null))} />
-                ))}
-              </div>
-            </>
-          )}
-        </Card>
-
-        <div className="space-y-4">
-          {juz ? (
-            <JuzDetail juz={juz} cov={cov} sel={sel} onSelect={setSel} onClose={() => (setJuz(null), setSel(null))} />
-          ) : (
-            <Card>
-              <h2 className="text-lg font-semibold">Pick a juz</h2>
-              <p className="mt-1 text-sm text-stone-600">See which surahs you’ve heard or read, then find a masjid reciting what’s left, read it, or listen to it.</p>
-            </Card>
-          )}
-          {sel && <PortionActions r={sel} nearby={nearby} cov={cov} />}
-        </div>
-      </section>
 
       <History j={j} />
     </div>
