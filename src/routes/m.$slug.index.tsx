@@ -42,6 +42,27 @@ function MasjidPage() {
       await router.invalidate()
     })
 
+  if (masjid.listing === 'directory')
+    return (
+      <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 md:px-8 md:py-10">
+        <div>
+          <div className="text-xs font-semibold tracking-widest text-stone-500 uppercase">Unclaimed listing</div>
+          <h1 className="font-display mt-1 text-3xl">{masjid.name}</h1>
+          <p className="text-sm text-stone-500">{masjid.address}</p>
+        </div>
+        <Card className="hero-pattern overflow-hidden border-transparent bg-hero text-hero-ink">
+          <p className="text-lg font-semibold">This masjid hasn’t shared its Taraweeh timetable here yet.</p>
+          <p className="mt-1 text-sm text-hero-soft">
+            We only show what we know. Start times, rakaat, recitation and facilities stay “Unknown” until the masjid provides them.
+          </p>
+          <Link to="/m/$slug/correct" params={{ slug: masjid.slug }} className="mt-4 inline-flex h-11 items-center rounded-xl bg-gold px-4 text-sm font-bold text-on-gold">
+            I represent this masjid
+          </Link>
+        </Card>
+        <MasjidFacts masjid={masjid} />
+      </div>
+    )
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 md:px-8 md:py-8">
       <header className="flex items-center justify-between gap-3">

@@ -26,7 +26,7 @@ export function MasjidFacts({ masjid }: { masjid: MasjidInfo }) {
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
         <Row label="Taraweeh" value={masjid.startTime ? `${time12(masjid.startTime)}${masjid.durationMin ? `, about ${formatMinutes(masjid.durationMin)}` : ''}` : masjid.taraweehTime || 'Unknown'} />
-        <Row label="Rakaat" value={`${masjid.rakaat} + ${masjid.witr} witr`} />
+        <Row label="Rakaat" value={masjid.listing === 'directory' ? 'Unknown' : `${masjid.rakaat} + ${masjid.witr} witr`} />
         <Row
           label="Typical jamaah"
           value={masjid.typicalAttendance ? `~${masjid.typicalAttendance}` : 'Unknown'}
@@ -42,12 +42,12 @@ export function MasjidFacts({ masjid }: { masjid: MasjidInfo }) {
         {freshness(masjid.infoUpdatedAt, now)}. Congregation figures come from the masjid; they are not live counts.
       </p>
       <div className="mt-4 flex flex-wrap gap-2 border-t border-stone-200 pt-4 text-sm">
-        <Link to="/m/$slug/poster" params={{ slug: masjid.slug }} className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 font-semibold hover:bg-stone-50">
+ {masjid.listing !== 'directory' && <><Link to="/m/$slug/poster" params={{ slug: masjid.slug }} className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 font-semibold hover:bg-stone-50">
           <QrIcon size={16} /> QR poster
         </Link>
         <Link to="/m/$slug/print" params={{ slug: masjid.slug }} className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 font-semibold hover:bg-stone-50">
           <PrinterIcon size={16} /> Printable schedule
-        </Link>
+        </Link></>}
         <Link to="/m/$slug/correct" params={{ slug: masjid.slug }} className="inline-flex h-10 items-center px-2 font-medium text-brand">
           {masjid.listing === 'directory' ? 'Claim this masjid' : 'Suggest a correction'}
         </Link>

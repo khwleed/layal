@@ -8,7 +8,7 @@ import { formatRange, formatRef, fromAyahId } from '../lib/quran'
 import { buildNights } from '../lib/view'
 import { NightSummary, juzLabel, pageLabel } from '../components/NightBits'
 import { Reader } from '../components/quran/Reader'
-import { ArrowRightIcon, BookIcon, BookmarkIcon, CheckCircleIcon, ChevronRightIcon, ClockIcon, ExternalIcon, HeadphonesIcon } from '../components/icons'
+import { ArrowRightIcon, BookIcon, BookmarkIcon, ShareIcon, CheckCircleIcon, ChevronRightIcon, ClockIcon, ExternalIcon, HeadphonesIcon } from '../components/icons'
 import { Card, ErrorText, cx, useAction } from '../components/ui'
 import { RecitationStatus } from '../components/RecitationStatus'
 
@@ -246,6 +246,7 @@ function AfterTaraweeh({ view, n, night, nextLabel, nextN }: { view: ReturnType<
             <BookmarkIcon size={16} fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved' : 'Save for later'}
           </button>
         )}
+        <ShareNight text={`Night ${n} at ${masjid.name}: ${formatRange(night.start, night.end!)}`} />
         {nextN && (
           <Link to="/m/$slug/night/$n" params={{ slug: masjid.slug, n: String(nextN) }} className="inline-flex h-10 min-w-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand hover:bg-stone-50">
             <span className="truncate">Next: {nextLabel}</span> <ArrowRightIcon size={16} />
@@ -268,5 +269,28 @@ function NightNav({ slug, n, disabled, label, flip }: { slug: string; n: number;
     <Link to="/m/$slug/night/$n" params={{ slug, n: String(n) }} aria-label={label} className={cx(cls, 'hover:border-emerald-500')}>
       <ChevronRightIcon size={18} className={flip ? 'rotate-180' : undefined} />
     </Link>
+  )
+}
+
+/** Share tonight's portion as a short message (WhatsApp, Messages…) with a link to read along. */
+function ShareNight({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      onClick={async () => {
+        const url = window.location.href
+        try {
+          if (navigator.share) await navigator.share({ title: 'Taraweeh tonight', text, url })
+          else {
+            await navigator.clipboard.writeText(`${text}\nRead along: ${url}`)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+          }
+        } catch {}
+      }}
+      className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+    >
+      <ShareIcon size={16} /> {copied ? 'Copied' : 'Share'}
+    </button>
   )
 }
