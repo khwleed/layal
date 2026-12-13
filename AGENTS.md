@@ -1,0 +1,125 @@
+# Taraweeh Tracker: handover for coding agents (Codex, Claude, etc.)
+
+Last updated 13 Dec 2026, 22:40 London time. This file explains how the project works, what state it is in, and the rules to follow. Read it before you change anything.
+
+## What it is
+
+Taraweeh Tracker is a web app for Ramadan. It shows which part of the Quran each masjid recites at Taraweeh each night. Each person can follow their own journey through the Quran across every masjid they pray at, and imams can publish and re-plan their nightly portions. It is our submission to the **LaunchGood BuildGood Quran track**. The deadline is **13 Dec 2026, 11:59pm EST**, which is **04:59 on 14 Dec, London time**.
+
+- Repo: `khwleed/taraweeh-tracker`. Work branch: `claude/project-thread-4ljuiy`. Open PR: #2. **Do not merge without explicit approval from both collaborators.**
+- Live site: https://taraweeh-tracker-production.up.railway.app
+- Other docs: `README.md` (features and setup), `docs/DEMO.md` (a rehearsed 11-step judge demo, about 3:40), `docs/SUBMISSION.md` (rubric, audit table, limitations), `docs/QF_EVIDENCE.md` (proof of the Quran Foundation API integration), `docs/PLAN.md`.
+
+## Stack
+
+- **Framework:** TanStack Start (React 19, file routes in `src/routes`, server functions via `createServerFn().validator(zod).handler(...)` in `src/fns`).
+- **Styling:** Tailwind 4 (`src/styles.css`, dark and light themes).
+- **Database:** SQLite through better-sqlite3 (`src/server/db.server.ts`).
+- **Map:** Leaflet with OpenStreetMap tiles (CARTO tiles need an API key on public domains, so we don't use them).
+- **Tests:** vitest (`tests/`, 153 passing). Run `npx tsc --noEmit` too.
+- **Import rule:** only server code may import `*.server.ts` modules. Client-reachable code must go through `src/fns/*.functions.ts`. The build enforces this.
+
+## Commands
+
+```
+npm install
+npm run dev            # http://localhost:3000
+npm test               # vitest
+npm run typecheck      # tsc --noEmit
+npm run build && npm start
+npm run seed:demo      # (re)create the demo rows only
+npm run grant:reviewer -- someone@example.org   # give a real account the reviewer role
+npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (see below)
+```
+
+## Environment variables
+
+| Var | Purpose |
+|---|---|
+| `QF_CLIENT_ID`, `QF_CLIENT_SECRET` | Quran Foundation OAuth2 client credentials. Server only. **Never commit or print them.** Locally they live in `.env.local` (gitignored by `*.local`). |
+| `QF_ENV` | `production` or `prelive` |
+| `QF_SCOPE` | Optional override. The default asks for `content.quran.read content.audio.read content.tafsirs.read content.translations.read`. The scope names are **plural**. `content.resources.read` and `content` are refused. |
+| `DATABASE_PATH` | SQLite file. On Railway: `/data/taraweeh.db` (persistent volume). |
+| `DEMO_MODE=1` | Enables the public guest demo in production. |
+| `DIRECTORY_FILE` | Optional override for the listings JSON. Default: `listings/london-masajid.json`. |
+
+## Architecture map
+
+- `src/server/db.server.ts`: the schema plus additive migrations. New columns go in `NEW_COLUMNS` and are checked with `PRAGMA table_info`. `user_version` is 3. **Never drop or rewrite columns. Only add.**
+- `src/server/auth.server.ts`: sessions (cookie), `requireRole`, `isSiteAdmin` (the DB `site_role='reviewer'`, never for demo users), `isDemoUser`, `demoEnabled()`.
+- `src/server/masjid.server.ts`: `canSee()` is the single visibility rule. Demo rows are visible only to demo users while the demo is on, and private sandboxes only to their guest. `rowToInfo` also attaches `lastYear` and `rakaatEstimate`.
+- `src/server/discover.server.ts`: `visibleMasjidRows` and `buildCard`, which drive the Discover list, map and cards. In a demo session, a demo row hides the plain OSM listing of the same masjid (matched on `source_ref`).
+- `src/server/directory.server.ts`: imports the real masajid from `listings/london-masajid.json` on first request (`ensureDirectory`). It inserts only new rows and never overwrites. `pruneDirectory` removes unclaimed OSM rows that are no longer in the file. It never touches claimed masajid, masajid with members, demo rows, or anything at all when the file is empty.
+- `src/server/demo.server.ts`: the demo, fixed at **21 Feb 2027, night 15**. It runs simulated Taraweeh schedules on the **13 real masajid nearest UCL**, using slugs `demo-*`, `is_demo=1`, `source='demo'` and `source_ref`=the OSM id. "Explore the demo" creates a throwaway guest with a private, writable copy of `demo-kings-cross-mosque`. An older demo is replaced automatically (`demoIsCurrent`).
+- `src/server/qf.server.ts`: the Quran Foundation Content API v4 client. It handles OAuth2 client_credentials with token caching and scope negotiation, and sends a User-Agent (Cloudflare blocks requests without one). It covers verses, audio (recitations, `RECITATION_CHOICES`), translations 20 (EN) and 97 (UR), and tafsir 169 (EN) and 160 (UR).
+- `src/lib/coverage.ts`: the per-ayah coverage bitmask (heard confirmed, heard estimated, read, upcoming), plus `recommend` and `evaluatePlan`.
+- `src/lib/schedule.ts`: the presets, `generatePlan`, `resolve` and `adjust`. When an imam records "stopped elsewhere", this re-plans and can keep the khatm night.
+- `src/lib/attendance.ts`: validates "I prayed here" and snapshots the planned range for unconfirmed nights.
+- `src/lib/lastyear.ts`: the **Ramadan 2026 facts** for real listings (keyed by OSM id), each with a source. It also holds the **rakaat estimates** (`ESTIMATED_8`, default 20, `NO_ESTIMATE`) and the Amaliah sisters'-space list.
+- `src/lib/prefs.ts`: personal preferences (area rounded to about 1 km, radius, rakaat 8/10/20, sisters, step-free, maximum length).
+- **UI:**
+  - `src/routes/index.tsx` (Discover, filters and sorts)
+  - `src/components/home/TonightPanel.tsx`
+  - `src/components/RadialAtlas.tsx` (the Quran rosette)
+  - `src/components/Planner.tsx`
+  - `src/components/quran/Reader.tsx` (reader, audio player, tafsir)
+  - `src/components/admin/RecordNight.tsx` (the imam re-plan flow)
+
+## Real London data (current state)
+
+- **Listings:** `listings/london-masajid.json` holds **62 masajid within 8 km of UCL**, from OpenStreetMap (© OpenStreetMap contributors, ODbL, credited in the footer and on About). The list is curated by hand:
+  - Removed: small prayer rooms, musallas, non-public sites, duplicates, Shia centres (they don't hold Taraweeh) and Markazi Mosque (Christian St).
+  - Yusuf, the project owner, asked for only Sunni masajid. **Remove further masajid only by name, from the owners.** Don't infer a masjid's affiliation from its name or community.
+- **Unclaimed listings** show "Unclaimed listing". Times and facilities are "Unknown".
+- **Rakaat:**
+  - A reported count shows as a plain number. Muslim World League is 10, reported by a worshipper (it follows the Haramain practice).
+  - Every other count is an **estimate**, shown as `~20` or `~8` on the map and "About N (estimate)" on cards and pages.
+  - The rakaat filter (8/10/20) matches the reported count first, then the estimate.
+- **Last Ramadan (2026) box:** shown on the masjid page with source links:
+  - Al-Nehar: khatm Taraweeh.
+  - London Central Mosque: sisters' section.
+  - East London Mosque: start date.
+  - London Islamic Cultural Society: times.
+  - The 10 masajid on Amaliah's women's-Taraweeh list.
+- **Adding a fact:** add an entry to `LAST_YEAR` in `src/lib/lastyear.ts` with `source`, or with `source: ''` if a worshipper reported it. To add a rakaat count, set `rakaat`.
+- **Removing a masjid:** delete it from the JSON. `pruneDirectory` removes it from existing databases on the next start.
+- **Fallback origin:** Discover falls back to central London (`DEFAULT_AREA`) and asks once for the browser's location. The demo is pinned to "UCL, Bloomsbury".
+
+## Deployment (Railway)
+
+- **Project:** `loyal-renewal`, environment `production`, service `taraweeh-tracker`, free plan, with a volume at `/data`.
+- **Build:** the Dockerfile (node 22). `listings/` is copied into the image.
+- **How to deploy:** the Railway dashboard cannot load khwleed's GitHub branches, so deploy from a local clone with the Railway CLI:
+  ```
+  cd ~/Pythonprojects/taraweeh-tracker-buildgood
+  git fetch origin claude/project-thread-4ljuiy && git reset --hard origin/claude/project-thread-4ljuiy
+  railway up --detach
+  ```
+- **Railway variables:** `QF_CLIENT_ID`, `QF_CLIENT_SECRET`, `QF_ENV=production`, `DEMO_MODE=1`, `DATABASE_PATH=/data/taraweeh.db`.
+- **Local folders on Yusuf's Mac:**
+  - `~/Pythonprojects/taraweeh-tracker` is a collaborator's working copy on the purple-theme branch, with uncommitted work. **Never touch it.**
+  - `~/Pythonprojects/taraweeh-tracker-main` holds the `.env.local` keys. **Don't modify it and don't print the keys.**
+  - Use `taraweeh-tracker-buildgood` for testing and deploying.
+
+## Rules from the team (keep following these)
+
+- Never expose the QF client secret to the browser or commit credentials. All QF calls are server-side.
+- Don't fabricate Quran text, translations, tafsir or religious interpretation. All of it comes from the QF API.
+- Don't fabricate congregation numbers, timetables, facilities, affiliations or endorsements for real masajid:
+  - Unknown stays "Unknown".
+  - Estimates must be labelled as estimates.
+  - Last year's facts must show their source.
+- Demo data must stay labelled as simulated ("Demo schedule" badge, banner and About page), and it must stay invisible to normal visitors.
+- Don't expose individual attendance, names or live locations publicly. Don't rank masajid by spiritual merit.
+- Never run destructive seeds against production data. Demo seeding only replaces `is_demo=1` rows.
+- Use logical git commits. Don't force-push, and don't overwrite a collaborator's work.
+- Never claim something works unless you've tested it.
+
+## Known limits and what could come next
+
+- **Quran ID / User APIs (bookmarks sync):** not connected, because the user scopes need QF approval. Bookmarks stay in the app and are labelled as not synced.
+- **Self-declared manhaj field (offered, not built):** an optional aqeedah/manhaj field that a masjid fills in when it claims its listing, plus a filter. Unclaimed masajid would show "not stated".
+- **Real rakaat counts:** replace the estimates by collecting real counts. The "Suggest a correction" flow exists at `/m/$slug/correct` and needs reviewer approval at `/review`.
+- **Slugs:** slugs for names containing " - " get triple dashes (e.g. `muslim-world-league---london-office`). This only affects URLs. If you change `slugify`, don't change existing slugs.
+- **Listings refresh:** `npm run fetch:london` re-pulls the listings from Overpass and **would undo the manual curation**. Re-apply the removals (see the git history of `listings/london-masajid.json`) before you commit a refresh.
+- **Network:** the cloud agent containers could not reach `*.quran.foundation`, `*.railway.app` or Overpass. Live checks were done from the Mac.
