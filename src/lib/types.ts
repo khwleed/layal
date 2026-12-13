@@ -33,6 +33,8 @@ export type MasjidInfo = {
   attendanceNote: string
   attendanceUpdatedAt: string | null
   website: string
+  /** What the masjid itself published about Taraweeh last Ramadan, with sources. */
+  lastYear?: { text: string; source: string }[]
   affiliation: string
   listing: 'participating' | 'directory'
   verification: 'unverified' | 'pending' | 'verified'

@@ -239,3 +239,13 @@ describe('personal preferences', () => {
     expect(loadPrefs(g.userId).area).toMatch(/UCL/)
   })
 })
+
+describe('last year’s published details', () => {
+  it('attaches only what a masjid published, with its source, to the matching OpenStreetMap listing', async () => {
+    const { importDirectory } = await import('../src/server/directory.server')
+    importDirectory(d, [{ osm: 'way/81349520', name: 'London Islamic Cultural Society', address: '389 Wightman Road, London', postcode: 'N8 0NA', lat: 51.587303, lng: -0.10925, website: '' }])
+    const info = rowToInfo(visibleMasjidRows(undefined)[0])
+    expect(info.lastYear![0].source).toMatch(/^https:\/\/londonislamicculturalsociety\.org/)
+    expect(info.startTime).toBe('') // last year's time is never presented as this year's
+  })
+})

@@ -40,6 +40,22 @@ export function MasjidFacts({ masjid }: { masjid: MasjidInfo }) {
         <Row label="Parking" value={tri(masjid.parking)} />
         {masjid.affiliation && <Row label="Affiliation" value={masjid.affiliation} note="As described by the masjid" />}
       </dl>
+      {!!masjid.lastYear?.length && (
+        <div className="mt-4 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm">
+          <div className="text-xs font-semibold tracking-wider text-stone-500 uppercase">Last Ramadan (2026), as the masjid published it</div>
+          <ul className="mt-1.5 space-y-1.5">
+            {masjid.lastYear.map((f) => (
+              <li key={f.text}>
+                {f.text}{' '}
+                <a href={f.source} target="_blank" rel="noopener noreferrer" className="text-xs font-medium break-all text-brand underline">
+                  Source
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-[11px] text-stone-500">Last year’s information, not a confirmed 2027 timetable.</p>
+        </div>
+      )}
       <p className="mt-3 text-xs text-stone-500">
         {freshness(masjid.infoUpdatedAt, now)}. Congregation figures come from the masjid; they are not live counts.
       </p>

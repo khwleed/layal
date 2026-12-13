@@ -1,3 +1,4 @@
+import { lastYearFor } from '../lib/lastyear'
 import { db } from './db.server'
 import { currentUser, demoEnabled, isDemoUser, roleIn } from './auth.server'
 import { nightOn, todayIn } from '../lib/dates'
@@ -44,6 +45,7 @@ type MasjidRow = {
   schedule_updated_at: string | null
   is_demo: number
   sandbox_user: number | null
+  source_ref?: string | null
 }
 
 const toInfo = (r: MasjidRow): MasjidInfo => ({
@@ -84,6 +86,7 @@ const toInfo = (r: MasjidRow): MasjidInfo => ({
   scheduleUpdatedAt: r.schedule_updated_at,
   isDemo: !!r.is_demo,
   sandbox: r.sandbox_user !== null,
+  lastYear: lastYearFor(r.source_ref),
 })
 
 export const rowToInfo = toInfo
