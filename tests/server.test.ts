@@ -279,3 +279,22 @@ describe('estimated rakaat', () => {
     expect(cards['Islamic Centre of England'].rakaatEstimate).toBeNull()
   })
 })
+
+describe('pruning listings', () => {
+  it('removes unclaimed listings dropped from the file, but keeps claimed ones and demo rows', async () => {
+    const { importDirectory, pruneDirectory } = await import('../src/server/directory.server')
+    const a = { osm: 'node/1', name: 'Kept Masjid', address: '', postcode: '', lat: 51.5, lng: -0.1, website: '' }
+    const b = { osm: 'node/2', name: 'Small Prayer Room', address: '', postcode: '', lat: 51.5, lng: -0.1, website: '' }
+    const c = { osm: 'node/3', name: 'Claimed Masjid', address: '', postcode: '', lat: 51.5, lng: -0.1, website: '' }
+    importDirectory(d, [a, b, c])
+    seedDemo(d)
+    const user = Number(d.prepare(`INSERT INTO users (email, name, password_hash) VALUES ('admin@x.org', 'A', 'x')`).run().lastInsertRowid)
+    const claimed = (d.prepare(`SELECT id FROM masjids WHERE source_ref = 'node/3'`).get() as { id: number }).id
+    d.prepare(`INSERT INTO masjid_members (masjid_id, user_id, role) VALUES (?, ?, 'admin')`).run(claimed, user)
+    expect(pruneDirectory(d, [a])).toBe(1)
+    expect(pruneDirectory(d, [])).toBe(0) // a missing file never wipes listings
+    const names = (d.prepare('SELECT name FROM masjids WHERE is_demo = 0').all() as { name: string }[]).map((r) => r.name).sort()
+    expect(names).toEqual(['Claimed Masjid', 'Kept Masjid'])
+    expect(d.prepare('SELECT COUNT(*) AS n FROM masjids WHERE is_demo = 1').get()).toEqual({ n: 13 })
+  })
+})

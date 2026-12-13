@@ -53,9 +53,31 @@ export function importDirectory(d: Database.Database = db(), rows: OsmListing[] 
   return added
 }
 
+/**
+ * Removes unclaimed OpenStreetMap listings that are no longer in the listings file (e.g. small prayer rooms we decided
+ * not to list). Never touches a claimed masjid, one with members, or anything when the file is missing or empty.
+ */
+export function pruneDirectory(d: Database.Database = db(), rows: OsmListing[] = loadListings()): number {
+  if (!rows.length) return 0
+  const keep = new Set(rows.map((r) => r.osm))
+  const candidates = d
+    .prepare(
+      `SELECT id, source_ref FROM masjids WHERE source = 'osm' AND listing = 'directory' AND is_demo = 0
+         AND id NOT IN (SELECT masjid_id FROM masjid_members)`,
+    )
+    .all() as { id: number; source_ref: string }[]
+  const del = d.prepare('DELETE FROM masjids WHERE id = ?')
+  let removed = 0
+  d.transaction(() => {
+    for (const c of candidates) if (!keep.has(c.source_ref)) removed += del.run(c.id).changes
+  })()
+  return removed
+}
+
 let done = false
 export function ensureDirectory(d: Database.Database = db()) {
   if (done) return
   done = true
+  pruneDirectory(d)
   importDirectory(d)
 }
