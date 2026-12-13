@@ -22,6 +22,13 @@ function About() {
           credentials never reach your browser. Content is cached after the first request. If Quran Foundation cannot be reached, the reader shows only the
           Arabic text from an offline copy and says so on the page. We never write or alter Quran text, translations or tafsir.
         </p>
+        <p className="mt-2 text-sm text-stone-700">
+          Taraweeh Tracker is a doorway into the wider Quran Foundation ecosystem rather than a replacement for it: every verse links to{' '}
+          <a href="https://quran.com" className="text-brand underline">Quran.com</a> for deeper study and to its reflections page, where{' '}
+          <a href="https://quranreflect.com" className="text-brand underline">QuranReflect</a> posts from the community appear. What we add is the
+          congregational side: which portion each masjid recites, and how those nights add up for you. Bookmarks and reading you record here are saved in
+          your Taraweeh Tracker account only; they are not synced with a Quran.com account (Quran ID sign-in is not connected yet).
+        </p>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-stone-50 p-4 text-sm">
           <dt className="text-stone-500">Connection</dt>
           <dd className="font-semibold">{!s.configured ? 'Not configured on this server' : s.live?.ok ? `Live (${s.env})` : `Configured (${s.env}), but the last check failed`}</dd>
