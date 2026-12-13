@@ -4,10 +4,11 @@ import { getAdminData, getMasjidView } from '../fns/masjid.functions'
 import { RecordNight } from '../components/admin/RecordNight'
 import { ScheduleEditor } from '../components/admin/ScheduleEditor'
 import { AnnouncementsPanel, HistoryPanel, NotesPanel, SettingsPanel, TeamPanel } from '../components/admin/Panels'
+import { EyeIcon } from '../components/icons'
 import { Badge, cx } from '../components/ui'
 
 const TABS = [
-  ['record', 'Record a night'],
+  ['record', 'Tonight'],
   ['schedule', 'Schedule'],
   ['notes', 'Imam notes'],
   ['announcements', 'Announcements'],
@@ -35,20 +36,25 @@ function AdminMasjid() {
   const { tab = 'record' } = Route.useSearch()
   const isAdmin = admin.role === 'admin'
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-5 md:px-8 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{view.masjid.name}</h1>
+          <div className="text-xs font-semibold tracking-widest text-stone-500 uppercase">Admin</div>
+          <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{view.masjid.name}</h1>
           <p className="text-sm text-stone-600">
             Ramadan {view.masjid.ramadanYear} · {view.masjid.rakaat} rakaat · <Badge tone={isAdmin ? 'emerald' : 'sky'}>{admin.role}</Badge>
           </p>
         </div>
-        <Link to="/m/$slug" params={{ slug: view.masjid.slug }} className="text-sm font-medium text-emerald-700 hover:underline">
-          View public page →
+        <Link
+          to="/m/$slug"
+          params={{ slug: view.masjid.slug }}
+          className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-surface px-4 text-sm font-semibold text-stone-800 hover:border-emerald-500"
+        >
+          <EyeIcon size={18} /> Preview
         </Link>
       </div>
 
-      <nav className="mt-6 flex gap-1 overflow-x-auto border-b border-stone-200">
+      <nav className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" aria-label="Admin sections">
         {TABS.map(([id, label]) => (
           <Link
             key={id}
@@ -56,8 +62,8 @@ function AdminMasjid() {
             params={{ slug: view.masjid.slug }}
             search={{ tab: id }}
             className={cx(
-              '-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm',
-              tab === id ? 'border-emerald-600 font-medium text-emerald-800' : 'border-transparent text-stone-600 hover:text-stone-900',
+              'flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition',
+              tab === id ? 'bg-emerald-700 text-white' : 'bg-stone-100 text-stone-600 hover:text-stone-900',
             )}
           >
             {label}

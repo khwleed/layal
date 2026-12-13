@@ -13,11 +13,11 @@ export function Button({
     <button
       {...props}
       className={cx(
-        'inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'primary' && 'bg-emerald-700 text-white hover:bg-emerald-800',
-        variant === 'secondary' && 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-100',
+        variant === 'secondary' && 'border border-stone-300 bg-surface text-stone-800 hover:bg-stone-100',
         variant === 'ghost' && 'text-stone-600 hover:bg-stone-100',
-        variant === 'danger' && 'border border-red-200 bg-white text-red-700 hover:bg-red-50',
+        variant === 'danger' && 'border border-red-200 bg-surface text-red-700 hover:bg-red-50',
         className,
       )}
     />
@@ -25,7 +25,7 @@ export function Button({
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx('rounded-xl border border-stone-200 bg-white p-5 shadow-sm', className)}>{children}</section>
+  return <section className={cx('rounded-2xl border border-stone-200 bg-surface p-5', className)}>{children}</section>
 }
 
 // Links a Field's label to the first control inside it.
@@ -52,7 +52,7 @@ function useFieldId(props: { id?: string; 'aria-label'?: string }) {
 }
 
 const inputClass =
-  'rounded-md border border-stone-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20'
+  'rounded-xl border border-stone-300 bg-surface px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20'
 
 export const Input = (props: InputHTMLAttributes<HTMLInputElement>) => (
   <input {...props} id={useFieldId(props)} className={controlClass(props.className)} />
@@ -86,7 +86,7 @@ export function Badge({ children, tone = 'stone' }: { children: ReactNode; tone?
       className={cx(
         'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
         tone === 'stone' && 'bg-stone-100 text-stone-700',
-        tone === 'emerald' && 'bg-emerald-100 text-emerald-800',
+        tone === 'emerald' && 'bg-emerald-100 text-brand-strong',
         tone === 'amber' && 'bg-amber-100 text-amber-800',
         tone === 'red' && 'bg-red-100 text-red-700',
         tone === 'sky' && 'bg-sky-100 text-sky-800',
@@ -125,4 +125,50 @@ export function errorMessage(e: unknown): string {
     if (Array.isArray(parsed) && parsed[0]?.message) return parsed.map((i: { message: string }) => i.message).join('. ')
   } catch {}
   return msg
+}
+
+/** A circular progress ring with the percentage in the middle. */
+export function Ring({
+  value,
+  size = 76,
+  stroke = 8,
+  label,
+  className,
+  trackClass = 'stroke-emerald-200',
+  barClass = 'stroke-emerald-600',
+  showValue = true,
+}: {
+  value: number
+  size?: number
+  stroke?: number
+  label: string
+  className?: string
+  trackClass?: string
+  barClass?: string
+  showValue?: boolean
+}) {
+  const pct = Math.max(0, Math.min(1, value))
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className={cx('shrink-0', className)}>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className={trackClass} />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={`${c * pct} ${c}`}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        className={cx(barClass, 'transition-all')}
+      />
+      {showValue && (
+        <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-current font-bold" style={{ fontSize: size * 0.22 }}>
+          {Math.round(pct * 100)}%
+        </text>
+      )}
+    </svg>
+  )
 }

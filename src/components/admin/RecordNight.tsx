@@ -8,6 +8,7 @@ import type { MasjidView } from '../../lib/types'
 import { buildNights, toNights } from '../../lib/view'
 import { AyahPicker } from '../AyahPicker'
 import { juzLabel } from '../NightBits'
+import { CheckCircleIcon } from '../icons'
 import { Button, Card, ErrorText, Field, Select, cx, useAction } from '../ui'
 import { SchedulePreview } from './SchedulePreview'
 
@@ -86,6 +87,38 @@ export function RecordNight({ view }: { view: MasjidView }) {
         { kind: 'none', label: 'Make it up on the next night', detail: 'Leave the plan as it is. The next night is longer.' },
       ]
 
+  const laterPlan = base.filter((x) => x.n > n).map((x) => ({ n: x.n, plannedEnd: x.plannedEnd }))
+  const [undo, setUndo] = useState<{ n: number; actualEnd: number | null; cancelled: boolean } | null>(null)
+
+  /** One tap: record the night as read to plan, leaving later nights untouched. */
+  const quickSave = () =>
+    run(async () => {
+      if (plannedEnd === null) return
+      const prev = { n, actualEnd: night.actualEnd, cancelled: night.cancelled }
+      await recordNight({
+        data: { slug: masjid.slug, n, actualEnd: plannedEnd, cancelled: false, plan: laterPlan, summary: `Recorded night ${n} as read as planned` },
+      })
+      setUndo(prev)
+      setSaved(null)
+      await router.invalidate()
+    })
+
+  const undoQuick = () =>
+    run(async () => {
+      if (!undo) return
+      await recordNight({
+        data: { slug: masjid.slug, n: undo.n, actualEnd: undo.actualEnd, cancelled: undo.cancelled, plan: laterPlan, summary: `Undid the record for night ${undo.n}` },
+      })
+      setUndo(null)
+      await router.invalidate()
+    })
+
+  useEffect(() => {
+    if (!undo) return
+    const t = setTimeout(() => setUndo(null), 10000)
+    return () => clearTimeout(t)
+  }, [undo])
+
   const save = () =>
     run(async () => {
       const what =
@@ -117,55 +150,83 @@ export function RecordNight({ view }: { view: MasjidView }) {
       await router.invalidate()
     })
 
+  const recorded = night.actualEnd !== null || night.cancelled
+
   return (
     <div className="space-y-4">
-      <Card>
-        <div className="flex flex-wrap items-end gap-4">
-          <Field label="Night">
-            <Select value={n} onChange={(e) => setN(Number(e.target.value))} className="w-56">
-              {all.map((x) => (
-                <option key={x.n} value={x.n}>
-                  Night {x.n} · {formatDate(x.date)}
-                  {x.n === view.todayNight ? ' (tonight)' : ''}
-                  {x.actualEnd !== null ? ' ✓' : x.cancelled ? ' ✕' : ''}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <div className="pb-2 text-sm text-stone-600">
-            Planned:{' '}
-            <strong className="text-stone-900">{plannedEnd !== null ? formatRange(night.start, plannedEnd) : 'nothing planned'}</strong>
-            {plannedEnd !== null && <> · {juzLabel(night.start, plannedEnd)}</>}
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-xs font-semibold tracking-widest text-stone-500 uppercase">
+              Planned{n === view.todayNight ? ' tonight' : ''} · {formatDate(night.date)}
+            </div>
+            <div className="mt-1 text-xl font-bold md:text-2xl">{plannedEnd !== null ? formatRange(night.start, plannedEnd) : 'Nothing planned'}</div>
+            {plannedEnd !== null && (
+              <div className="mt-0.5 text-sm text-stone-500">
+                {juzLabel(night.start, plannedEnd)} · {night.rakaat} rakaat{night.imamName && ` · ${night.imamName}`}
+              </div>
+            )}
           </div>
+          <Select value={n} onChange={(e) => setN(Number(e.target.value))} className="w-48" aria-label="Night">
+            {all.map((x) => (
+              <option key={x.n} value={x.n}>
+                Night {x.n}
+                {x.n === view.todayNight ? ' (tonight)' : ''}
+                {x.actualEnd !== null ? ' ✓' : x.cancelled ? ' ✕' : ''}
+              </option>
+            ))}
+          </Select>
         </div>
 
-        <fieldset className="mt-5 space-y-2">
-          <legend className="mb-2 text-sm font-medium text-stone-700">What happened?</legend>
+        {recorded && (
+          <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-brand-strong">
+            {night.cancelled ? 'Recorded as cancelled.' : `Recorded: stopped at ${formatRef(night.actualEnd!)}.`} You can change it below.
+          </p>
+        )}
+
+        <button
+          onClick={quickSave}
+          disabled={pending || plannedEnd === null}
+          className="flex h-24 w-full items-center justify-center gap-3 rounded-2xl bg-emerald-700 text-xl font-extrabold text-white shadow-lg shadow-emerald-700/25 transition hover:bg-emerald-800 disabled:opacity-50"
+        >
+          <CheckCircleIcon size={32} />
+          Followed the plan
+        </button>
+
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Something else happened">
           {(
             [
-              ['as-planned', 'Read as planned', plannedEnd !== null],
-              ['different', 'The imam stopped somewhere else', true],
-              ['cancelled', 'No recitation this night (cancelled)', true],
+              ['different', 'Stopped elsewhere'],
+              ['cancelled', 'No recitation'],
             ] as const
-          ).map(([value, label, enabled]) =>
-            enabled ? (
-              <label key={value} className={cx('flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2', outcome === value ? 'border-emerald-600 bg-emerald-50' : 'border-stone-200')}>
-                <input type="radio" name="outcome" checked={outcome === value} onChange={() => setOutcome(value)} />
-                {label}
-              </label>
-            ) : null,
-          )}
-        </fieldset>
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              onClick={() => setOutcome(outcome === value ? 'as-planned' : value)}
+              aria-pressed={outcome === value}
+              className={cx(
+                'h-12 rounded-xl border text-sm font-semibold transition',
+                outcome === value ? 'border-2 border-emerald-500 bg-emerald-100 text-brand-strong' : 'border-stone-200 text-stone-700 hover:bg-stone-50',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
         {outcome === 'different' && (
-          <div className="mt-4 max-w-md">
-            <Field label="Where did the imam stop? (last ayah recited)">
+          <div className="rounded-2xl bg-stone-50 p-4">
+            <Field label="Last ayah recited">
               <AyahPicker value={stoppedAt} min={night.start} onChange={setStoppedAt} />
             </Field>
             {differs && (
-              <p className={cx('mt-2 text-sm font-medium', ahead ? 'text-emerald-700' : 'text-amber-700')}>
-                That’s {Math.abs(diffPages).toFixed(1)} pages {ahead ? 'more' : 'less'} than planned.
-              </p>
+              <div className={cx('mt-3 inline-flex items-baseline gap-2 rounded-xl px-3 py-2', ahead ? 'bg-gold-soft text-gold-ink' : 'bg-sky-50 text-sky-800')}>
+                <span className="text-2xl font-extrabold">
+                  {ahead ? '+' : '−'}
+                  {Math.abs(diffPages).toFixed(1)}
+                </span>
+                <span className="text-sm font-medium">pages {ahead ? 'more' : 'less'} than planned</span>
+              </div>
             )}
           </div>
         )}
@@ -173,15 +234,21 @@ export function RecordNight({ view }: { view: MasjidView }) {
 
       {differs && (
         <Card>
-          <h3 className="font-semibold">How should the rest of the schedule change?</h3>
+          <h3 className="font-bold">What happens to the rest?</h3>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {options.map((o) => (
-              <label key={o.kind} className={cx('cursor-pointer rounded-md border p-3', adjKind === o.kind ? 'border-emerald-600 bg-emerald-50' : 'border-stone-200')}>
-                <div className="flex items-center gap-2">
-                  <input type="radio" name="adj" checked={adjKind === o.kind} onChange={() => setAdjKind(o.kind)} />
-                  <span className="font-medium">{o.label}</span>
-                </div>
-                <p className="ml-5 mt-0.5 text-xs text-stone-600">{o.detail}</p>
+              <label
+                key={o.kind}
+                className={cx(
+                  'flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border p-3 transition',
+                  adjKind === o.kind ? 'border-2 border-emerald-600 bg-emerald-50' : 'border-stone-200 hover:bg-stone-50',
+                )}
+              >
+                <input type="radio" name="adj" className="mt-1 accent-emerald-600" checked={adjKind === o.kind} onChange={() => setAdjKind(o.kind)} />
+                <span>
+                  <span className="block font-semibold">{o.label}</span>
+                  <span className="block text-xs text-stone-500">{o.detail}</span>
+                </span>
               </label>
             ))}
           </div>
@@ -213,24 +280,37 @@ export function RecordNight({ view }: { view: MasjidView }) {
 
       {outcome !== 'as-planned' && (
         <Card>
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-semibold">Preview of changes</h3>
-            <span className="text-sm text-stone-600">
-              Khatm: night {oldFinish ?? '—'} → <strong>night {newFinishNight ?? '—'}</strong>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold">Before → after</h3>
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-brand-strong">
+              Khatm: night {oldFinish ?? '—'} → {newFinishNight ?? '—'}
             </span>
           </div>
-          {resultWarnings.map((w) => <p key={w} className="mb-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">{w}</p>)}
+          {resultWarnings.map((w) => <p key={w} className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{w}</p>)}
           <SchedulePreview nights={result} before={base} firstNightDate={masjid.firstNightDate} startAyah={masjid.startAyah} onlyChanged />
+          <ErrorText error={error} />
+          {saved && <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-brand-strong">{saved}</p>}
+          <div className="mt-4 flex justify-end">
+            <Button onClick={save} disabled={pending} className="h-12 px-6 text-base">
+              {pending ? 'Saving…' : `Save night ${n}`}
+            </Button>
+          </div>
         </Card>
       )}
 
-      <ErrorText error={error} />
-      {saved && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saved}</p>}
-      <div className="flex justify-end">
-        <Button onClick={save} disabled={pending || (outcome === 'as-planned' && plannedEnd === null)}>
-          {pending ? 'Saving…' : `Save night ${n}`}
-        </Button>
-      </div>
+      {outcome === 'as-planned' && <ErrorText error={error} />}
+
+      {undo && (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-md items-center justify-between rounded-2xl bg-[#1c1826] py-2 pr-2 pl-4 text-white shadow-2xl ring-1 ring-white/10 md:bottom-8"
+        >
+          <span className="text-sm font-semibold">Night {undo.n} saved · on plan</span>
+          <button onClick={undoQuick} disabled={pending} className="h-10 rounded-xl px-4 text-sm font-bold text-[#fbbf24] hover:bg-white/10">
+            Undo
+          </button>
+        </div>
+      )}
     </div>
   )
 }

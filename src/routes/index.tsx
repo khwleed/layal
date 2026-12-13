@@ -17,13 +17,10 @@ function Home() {
   const navigate = useNavigate({ from: '/' })
   const [text, setText] = useState(q)
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <section className="text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">Follow the Quran through Taraweeh</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-stone-600">
-          See which surahs and ayat your masjid recites each night of Ramadan, how far through the khatm they are, and a short
-          summary of what was read. No sign-up needed.
-        </p>
+    <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
+      <section className="rounded-3xl bg-hero px-5 py-8 text-center text-hero-ink md:px-10 md:py-14">
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">Follow the Quran through Taraweeh</h1>
+        <p className="mx-auto mt-3 max-w-xl text-hero-soft">Tonight’s portion, the month’s progress and the text to read along. No sign-up.</p>
         <form
           className="mx-auto mt-6 flex max-w-lg gap-2"
           onSubmit={(e) => {
@@ -31,8 +28,8 @@ function Home() {
             navigate({ search: { q: text || undefined } })
           }}
         >
-          <Input placeholder="Search by masjid name or city" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search masajid" />
-          <Button type="submit">Search</Button>
+          <Input className="h-12 !bg-surface text-base text-stone-900" placeholder="Masjid name or city" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search masajid" />
+          <Button type="submit" className="h-12 !bg-gold px-5 !text-on-gold">Search</Button>
         </form>
       </section>
 
@@ -44,9 +41,14 @@ function Home() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((m) => (
               <Link key={m.slug} to="/m/$slug" params={{ slug: m.slug }}>
-                <Card className="h-full transition hover:border-emerald-500">
-                  <div className="font-semibold">{m.name}</div>
-                  <div className="text-sm text-stone-500">{m.city || '—'} · Ramadan {m.ramadanYear}</div>
+                <Card className="flex h-full items-center gap-3 transition hover:border-emerald-500">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-lg font-bold text-brand-strong">
+                    {m.name.replace(/^(masjid|the)\s+/i, '').replace(/^a[a-z]-/i, '').charAt(0).toUpperCase()}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{m.name}</span>
+                    <span className="block text-sm text-stone-500">{m.city || '—'} · Ramadan {m.ramadanYear}</span>
+                  </span>
                 </Card>
               </Link>
             ))}
@@ -68,7 +70,7 @@ function Home() {
             Choose a pace — one juz a night, finish on the 27th, one ruku per rakat and more — then update each night in a tap.
             The schedule adjusts if the imam reads more or less.
           </p>
-          <Link to="/admin/new" className="mt-3 inline-block text-sm font-medium text-emerald-700 underline">Set up your masjid →</Link>
+          <Link to="/admin/new" className="mt-3 inline-block text-sm font-medium text-brand underline">Set up your masjid →</Link>
         </Card>
       </section>
     </div>

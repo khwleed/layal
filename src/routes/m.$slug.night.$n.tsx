@@ -2,10 +2,11 @@ import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-rout
 import { useEffect, useState } from 'react'
 import { getAyahs, getMasjidView, setAttendance } from '../fns/masjid.functions'
 import { formatDate } from '../lib/dates'
-import { fromAyahId, surahs } from '../lib/quran'
+import { formatRef, fromAyahId, surahs } from '../lib/quran'
 import { buildNights } from '../lib/view'
-import { NightSummary, StateBadge, juzLabel, pageLabel, rangeLabel } from '../components/NightBits'
-import { Button, Card, cx, useAction } from '../components/ui'
+import { NightSummary, juzLabel, pageLabel } from '../components/NightBits'
+import { ArrowRightIcon, CheckCircleIcon, ChevronRightIcon } from '../components/icons'
+import { Card, cx, useAction } from '../components/ui'
 
 export const Route = createFileRoute('/m/$slug/night/$n')({
   loader: async ({ params }) => {
@@ -28,39 +29,56 @@ function NightPage() {
   const attended = viewer.attended.includes(n)
   const { pending, run } = useAction()
   const diff = night.actualEnd !== null && night.plannedPages > 0 ? night.pages - night.plannedPages : 0
+  const [tab, setTab] = useState<'read' | 'summary'>('read')
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-      <nav className="flex items-center justify-between text-sm">
-        <Link to="/m/$slug" params={{ slug: masjid.slug }} className="text-emerald-700 hover:underline">← {masjid.name}</Link>
-        <div className="flex gap-3">
-          {n > 1 && <Link to="/m/$slug/night/$n" params={{ slug: masjid.slug, n: String(n - 1) }} className="hover:underline">‹ Night {n - 1}</Link>}
-          {n < 30 && <Link to="/m/$slug/night/$n" params={{ slug: masjid.slug, n: String(n + 1) }} className="hover:underline">Night {n + 1} ›</Link>}
+    <div className="mx-auto max-w-6xl px-4 py-5 md:px-8 md:py-8">
+      <nav className="flex items-center justify-between gap-2">
+        <Link to="/m/$slug" params={{ slug: masjid.slug }} className="flex h-11 items-center gap-1 rounded-xl pr-3 text-sm font-medium text-brand">
+          <ChevronRightIcon size={18} className="rotate-180" /> {masjid.name}
+        </Link>
+        <div className="flex gap-2">
+          <NightNav slug={masjid.slug} n={n - 1} disabled={n <= 1} label="Previous night" flip />
+          <NightNav slug={masjid.slug} n={n + 1} disabled={n >= 30} label="Next night" />
         </div>
       </nav>
 
-      <Card>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
-          <span className="font-semibold text-stone-800">Night {n}</span> · {formatDate(night.date, { weekday: 'long', day: 'numeric', month: 'long' })}
-          <StateBadge state={night.state} />
+      <header className="mt-3 rounded-3xl bg-hero p-5 text-hero-ink md:p-7">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-widest text-hero-soft uppercase">
+          Night {n} · {formatDate(night.date, { weekday: 'short', day: 'numeric', month: 'short' })}
+          {night.state === 'tonight' && <span className="rounded-full bg-gold px-2 py-0.5 text-on-gold">Tonight</span>}
         </div>
-        <h1 className="mt-1 text-2xl font-bold">{night.cancelled ? 'Cancelled' : rangeLabel(night)}</h1>
-        {night.end !== null && (
-          <p className="mt-1 text-stone-600">
-            {juzLabel(night.start, night.end)} · {pageLabel(night.start, night.end)} · about {night.pages.toFixed(1)} pages · {night.rakaat} rakaat
-            {night.imamName && <> · led by {night.imamName}</>}
-          </p>
-        )}
-        {Math.abs(diff) >= 0.5 && (
-          <p className={cx('mt-1 text-sm', diff > 0 ? 'text-emerald-700' : 'text-amber-700')}>
-            The imam read {Math.abs(diff).toFixed(1)} pages {diff > 0 ? 'more' : 'less'} than planned.
-          </p>
+        {night.cancelled || night.end === null ? (
+          <h1 className="mt-2 text-3xl font-bold">{night.cancelled ? 'Cancelled' : 'No recitation'}</h1>
+        ) : (
+          <>
+            <h1 className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-bold leading-tight md:text-4xl">
+              <span>{formatRef(night.start)}</span>
+              <ArrowRightIcon size={24} className="text-hero-soft" />
+              <span>{formatRef(night.end)}</span>
+            </h1>
+            <div className="mt-4 flex flex-wrap gap-2 text-sm font-medium">
+              <span className="rounded-full bg-white/15 px-3 py-1">{juzLabel(night.start, night.end)}</span>
+              <span className="rounded-full bg-white/15 px-3 py-1">{pageLabel(night.start, night.end)}</span>
+              <span className="rounded-full bg-white/15 px-3 py-1">{night.rakaat} rakaat</span>
+              {night.imamName && <span className="rounded-full bg-white/15 px-3 py-1">{night.imamName}</span>}
+              {Math.abs(diff) >= 0.5 && (
+                <span className={cx('rounded-full px-3 py-1 font-bold text-on-gold', diff > 0 ? 'bg-gold' : 'bg-sky-400')}>
+                  {diff > 0 ? '+' : '−'}
+                  {Math.abs(diff).toFixed(1)} pages vs plan
+                </span>
+              )}
+            </div>
+          </>
         )}
         {viewer.signedIn && n <= view.todayNight && night.end !== null && (
-          <Button
-            className="mt-3"
-            variant={attended ? 'secondary' : 'primary'}
+          <button
+            className={cx(
+              'mt-5 inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition disabled:opacity-60',
+              attended ? 'bg-white/15 text-white' : 'bg-gold text-on-gold hover:brightness-105',
+            )}
             disabled={pending}
+            aria-pressed={attended}
             onClick={() =>
               run(async () => {
                 await setAttendance({ data: { slug: masjid.slug, n, attended: !attended } })
@@ -68,18 +86,55 @@ function NightPage() {
               })
             }
           >
-            {attended ? 'Attended ✓' : 'I attended this night'}
-          </Button>
+            <CheckCircleIcon size={20} />
+            {attended ? 'Attended' : 'I was there'}
+          </button>
         )}
-      </Card>
+      </header>
 
-      <Card>
-        <h2 className="mb-4 text-lg font-semibold">Summary</h2>
-        <NightSummary night={night} />
-      </Card>
+      {night.end !== null && (
+        <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl bg-stone-100 p-1 lg:hidden" role="tablist" aria-label="View">
+          {(['read', 'summary'] as const).map((t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={cx('h-11 rounded-xl text-sm font-semibold', tab === t ? 'bg-surface text-stone-900 shadow-sm' : 'text-stone-500')}
+            >
+              {t === 'read' ? 'Read along' : 'Summary'}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {night.end !== null && <ReadAlong start={night.start} end={night.end} />}
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start">
+        <Card className={cx('lg:sticky lg:top-6', night.end !== null && tab !== 'summary' && 'hidden lg:block')}>
+          <h2 className="mb-4 text-lg font-bold">Summary</h2>
+          <NightSummary night={night} />
+        </Card>
+        {night.end !== null && (
+          <div className={cx(tab !== 'read' && 'hidden lg:block')}>
+            <ReadAlong start={night.start} end={night.end} />
+          </div>
+        )}
+      </div>
     </div>
+  )
+}
+
+function NightNav({ slug, n, disabled, label, flip }: { slug: string; n: number; disabled: boolean; label: string; flip?: boolean }) {
+  const cls = 'flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 bg-surface text-stone-700'
+  if (disabled)
+    return (
+      <span aria-hidden="true" className={cx(cls, 'opacity-40')}>
+        <ChevronRightIcon size={18} className={flip ? 'rotate-180' : undefined} />
+      </span>
+    )
+  return (
+    <Link to="/m/$slug/night/$n" params={{ slug, n: String(n) }} aria-label={label} className={cx(cls, 'hover:border-emerald-500')}>
+      <ChevronRightIcon size={18} className={flip ? 'rotate-180' : undefined} />
+    </Link>
   )
 }
 
@@ -87,7 +142,7 @@ type Lang = 'en' | 'ur' | 'none'
 
 function ReadAlong({ start, end }: { start: number; end: number }) {
   const [lang, setLang] = useState<Lang>('en')
-  const [open, setOpen] = useState(false)
+  const open = true
   const [verses, setVerses] = useState<{ id: number; text: string; translation: string }[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -106,27 +161,23 @@ function ReadAlong({ start, end }: { start: number; end: number }) {
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Read along</h2>
+        <h2 className="text-lg font-bold">Read along</h2>
         {open && (
-          <div className="flex gap-1 text-sm" role="group" aria-label="Translation">
+          <div className="flex gap-1 rounded-xl bg-stone-100 p-1 text-sm" role="group" aria-label="Translation">
             {(['en', 'ur', 'none'] as const).map((l) => (
               <button
                 key={l}
                 onClick={() => setLang(l)}
-                className={cx('rounded-md px-2.5 py-1', lang === l ? 'bg-emerald-700 text-white' : 'bg-stone-100 hover:bg-stone-200')}
+                aria-pressed={lang === l}
+                className={cx('h-9 rounded-lg px-3 font-medium', lang === l ? 'bg-emerald-700 text-white' : 'text-stone-600 hover:text-stone-900')}
               >
-                {l === 'en' ? 'English' : l === 'ur' ? 'اردو' : 'Arabic only'}
+                {l === 'en' ? 'EN' : l === 'ur' ? 'اردو' : 'Arabic'}
               </button>
             ))}
           </div>
         )}
       </div>
-      {!open ? (
-        <div className="mt-2">
-          <p className="mb-3 text-sm text-stone-600">Show the Arabic text of this night’s recitation, with an optional translation.</p>
-          <Button variant="secondary" onClick={() => setOpen(true)}>Show the text</Button>
-        </div>
-      ) : error ? (
+      {error ? (
         <p className="mt-3 text-red-700">{error}</p>
       ) : !verses ? (
         <p className="mt-3 text-stone-500">Loading…</p>
@@ -139,12 +190,12 @@ function ReadAlong({ start, end }: { start: number; end: number }) {
               <div key={v.id}>
                 {ref.ayah === 1 && (
                   <div className="mb-4 mt-6 rounded-lg bg-emerald-50 py-3 text-center">
-                    <div className="arabic text-2xl text-emerald-900">{s.name}</div>
-                    <div className="text-sm text-emerald-800">{s.n}. {s.translit} — {s.meaning}</div>
+                    <div className="arabic text-2xl text-brand-deep">{s.name}</div>
+                    <div className="text-sm text-brand-strong">{s.n}. {s.translit} — {s.meaning}</div>
                   </div>
                 )}
                 <p className="arabic text-right text-2xl text-stone-900">
-                  {v.text} <span className="mx-1 text-base text-emerald-700">﴿{ref.ayah.toLocaleString('ar-EG')}﴾</span>
+                  {v.text} <span className="mx-1 text-base text-brand">﴿{ref.ayah.toLocaleString('ar-EG')}﴾</span>
                 </p>
                 {lang !== 'none' && (
                   <p className={cx('mt-1 text-stone-700', lang === 'ur' && 'text-right')} dir={lang === 'ur' ? 'rtl' : 'ltr'}>

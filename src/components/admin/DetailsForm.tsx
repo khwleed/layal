@@ -68,7 +68,7 @@ export function DetailsForm({ value, onChange }: { value: Details; onChange: (v:
               type="button"
               key={r}
               onClick={() => set('rakaat', r)}
-              className={'flex-1 rounded-md border px-3 py-2 text-sm ' + (value.rakaat === r ? 'border-emerald-600 bg-emerald-50 font-medium' : 'border-stone-300 bg-white')}
+              className={'flex-1 rounded-md border px-3 py-2 text-sm ' + (value.rakaat === r ? 'border-emerald-600 bg-emerald-50 font-medium' : 'border-stone-300 bg-surface')}
             >
               {r}
             </button>

@@ -1,9 +1,9 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 import { getMyDashboard } from '../fns/masjid.functions'
-import { formatDate } from '../lib/dates'
 import { buildNights, personalProgress, recitedSoFar, streak } from '../lib/view'
 import { rangeLabel } from '../components/NightBits'
-import { Card, ProgressBar } from '../components/ui'
+import { ArrowRightIcon, ChevronRightIcon, FlameIcon } from '../components/icons'
+import { Card, Ring, cx } from '../components/ui'
 
 export const Route = createFileRoute('/me')({
   beforeLoad: ({ context }) => {
@@ -17,14 +17,17 @@ export const Route = createFileRoute('/me')({
 function Me() {
   const { user, masjids } = Route.useLoaderData()
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      <h1 className="text-2xl font-bold">Assalamu alaikum, {user.name}</h1>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 md:px-8 md:py-8">
+      <div>
+        <div className="text-xs font-semibold tracking-widest text-amber-700 uppercase">My Ramadan</div>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Assalamu alaikum, {user.name}</h1>
+      </div>
       {masjids.length === 0 && (
-        <Card>
-          <p className="text-stone-600">
-            You aren’t following any masajid yet. <Link to="/" className="text-emerald-700 underline">Find your masjid</Link> and tap
-            “Follow” or “I attended tonight”.
-          </p>
+        <Card className="flex flex-col items-start gap-3">
+          <p className="text-stone-600">You aren’t following a masjid yet.</p>
+          <Link to="/" className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white">
+            Find your masjid <ArrowRightIcon size={18} />
+          </Link>
         </Card>
       )}
       {masjids.map((view) => {
@@ -34,63 +37,100 @@ function Me() {
         const theirs = recitedSoFar(nights, view.todayNight)
         const s = streak(att, view.todayNight)
         const missed = nights.filter((x) => x.end !== null && x.n < view.todayNight && !att.includes(x.n))
+        const missedPages = missed.reduce((t, x) => t + x.pages, 0)
         return (
-          <Card key={view.masjid.slug}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <Link to="/m/$slug" params={{ slug: view.masjid.slug }} className="text-lg font-semibold hover:text-emerald-700">
-                {view.masjid.name}
-              </Link>
-              <span className="text-sm text-stone-500">{view.masjid.city}</span>
-            </div>
+          <section key={view.masjid.slug} className="space-y-4">
+            <Link to="/m/$slug" params={{ slug: view.masjid.slug }} className="inline-flex items-center gap-2 text-lg font-bold hover:text-brand">
+              {view.masjid.name} <ChevronRightIcon size={18} className="text-stone-400" />
+            </Link>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <Stat label="Nights attended" value={String(att.length)} />
-              <Stat label="Current streak" value={`${s.current} night${s.current === 1 ? '' : 's'}`} />
-              <Stat label="Best streak" value={`${s.best} night${s.best === 1 ? '' : 's'}`} />
-            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Card className="flex items-center gap-6">
+                <div className="relative">
+                  <Ring value={theirs} size={128} stroke={11} label={`Masjid has recited ${Math.round(theirs * 100)}%`} showValue={false} />
+                  <Ring
+                    value={mine}
+                    size={92}
+                    stroke={11}
+                    label={`You have heard ${Math.round(mine * 100)}%`}
+                    showValue={false}
+                    trackClass="stroke-amber-100"
+                    barClass="stroke-gold"
+                    className="absolute top-[18px] left-[18px]"
+                  />
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <div className="text-3xl font-extrabold text-amber-700">{Math.round(mine * 100)}%</div>
+                    <div className="text-sm text-stone-500">you heard</div>
+                  </div>
+                  <div>
+                    <div className="text-3xl font-extrabold text-brand">{Math.round(theirs * 100)}%</div>
+                    <div className="text-sm text-stone-500">masjid recited</div>
+                  </div>
+                </div>
+              </Card>
 
-            <div className="mt-4 space-y-3">
-              <div>
-                <div className="flex justify-between text-sm"><span>You’ve heard</span><span>{Math.round(mine * 100)}%</span></div>
-                <ProgressBar value={mine} label="Your progress" className="mt-1" />
-              </div>
-              <div>
-                <div className="flex justify-between text-sm text-stone-500"><span>Masjid has recited</span><span>{Math.round(theirs * 100)}%</span></div>
-                <ProgressBar value={theirs} label="Masjid progress" className="mt-1 opacity-60" />
-              </div>
+              <Card className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <FlameIcon size={26} className="text-amber-700" />
+                    <span className="text-3xl font-extrabold">{s.current}</span>
+                    <span className="text-stone-500">night streak</span>
+                  </div>
+                  <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">Best {s.best}</span>
+                </div>
+                <AttendanceStrip attended={att} todayNight={view.todayNight} />
+                <div className="grid grid-cols-3 gap-2">
+                  <Milestone n={10} done={att.length >= 10} />
+                  <Milestone n={20} done={att.length >= 20} />
+                  <Milestone n={30} done={att.length >= 30} />
+                </div>
+              </Card>
             </div>
-
-            <AttendanceStrip attended={att} todayNight={view.todayNight} />
 
             {missed.length > 0 && (
-              <div className="mt-5">
-                <h3 className="font-medium">Portions to catch up on</h3>
-                <ul className="mt-2 divide-y divide-stone-100 text-sm">
+              <Card>
+                <div className="mb-3 flex items-baseline justify-between">
+                  <h3 className="font-bold">Catch up</h3>
+                  <span className="text-sm text-stone-500">
+                    {missed.length} night{missed.length === 1 ? '' : 's'} · {Math.round(missedPages)} pages
+                  </span>
+                </div>
+                <ul className="grid gap-2 md:grid-cols-2">
                   {missed.map((x) => (
-                    <li key={x.n} className="flex items-center justify-between py-1.5">
-                      <span>
-                        <span className="text-stone-500">Night {x.n} · {formatDate(x.date)} ·</span> {rangeLabel(x)}
-                      </span>
-                      <Link to="/m/$slug/night/$n" params={{ slug: view.masjid.slug, n: String(x.n) }} className="text-emerald-700 hover:underline">
-                        Read
+                    <li key={x.n}>
+                      <Link
+                        to="/m/$slug/night/$n"
+                        params={{ slug: view.masjid.slug, n: String(x.n) }}
+                        className="flex min-h-14 items-center gap-3 rounded-xl border border-stone-200 px-4 transition hover:border-emerald-500"
+                      >
+                        <span className="w-9 text-sm font-bold text-stone-500">N{x.n}</span>
+                        <span className="flex-1 text-sm font-medium">{rangeLabel(x)}</span>
+                        <ChevronRightIcon size={18} className="text-brand" />
                       </Link>
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Card>
             )}
-          </Card>
+          </section>
         )
       })}
     </div>
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Milestone({ n, done }: { n: number; done: boolean }) {
   return (
-    <div className="rounded-lg bg-stone-50 p-3">
-      <div className="text-xs text-stone-500">{label}</div>
-      <div className="text-xl font-semibold">{value}</div>
+    <div
+      className={cx(
+        'rounded-xl px-2 py-2 text-center',
+        done ? 'bg-emerald-700 text-white' : 'border border-dashed border-stone-300 text-stone-500',
+      )}
+    >
+      <div className="text-lg font-extrabold">{n}</div>
+      <div className="text-[11px] font-medium">nights</div>
     </div>
   )
 }
@@ -98,15 +138,21 @@ function Stat({ label, value }: { label: string; value: string }) {
 function AttendanceStrip({ attended, todayNight }: { attended: number[]; todayNight: number }) {
   const set = new Set(attended)
   return (
-    <div className="mt-4 flex flex-wrap gap-1" aria-label="Nights attended">
+    <div className="grid grid-cols-10 gap-1.5" aria-label={`Attended ${attended.length} of 30 nights`}>
       {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
         <span
           key={n}
           title={`Night ${n}${set.has(n) ? ' — attended' : ''}`}
-          className={
-            'flex h-6 w-6 items-center justify-center rounded text-[10px] ' +
-            (set.has(n) ? 'bg-emerald-600 text-white' : n < todayNight ? 'bg-stone-200 text-stone-500' : n === todayNight ? 'border border-sky-400 text-sky-700' : 'bg-stone-100 text-stone-400')
-          }
+          className={cx(
+            'flex aspect-square items-center justify-center rounded-lg text-[11px] font-semibold',
+            set.has(n)
+              ? 'bg-emerald-700 text-white'
+              : n < todayNight
+                ? 'bg-stone-200 text-stone-500'
+                : n === todayNight
+                  ? 'border-2 border-gold text-amber-700'
+                  : 'bg-stone-100 text-stone-400',
+          )}
         >
           {n}
         </span>

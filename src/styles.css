@@ -1,16 +1,200 @@
 @import 'tailwindcss';
 
-@theme {
+/* Dark mode is the default: <html class="dark">. Light mode removes the class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * The app's components use Tailwind's stone / emerald / amber / red / sky names.
+ * They are remapped here to a purple theme whose shades switch with the mode, so
+ * every screen follows the theme without per-component dark: classes.
+ * "emerald" is the brand purple. Brand-coloured TEXT uses text-brand*, because the
+ * same shade can't be both a button fill and readable text in both modes.
+ */
+@theme inline {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-arabic: 'Amiri Quran', 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+
+  --color-page: var(--t-page);
+  --color-surface: var(--t-surface);
+  --color-surface-raised: var(--t-surface-raised);
+  --color-brand: var(--t-brand-text);
+  --color-brand-strong: var(--t-brand-text-strong);
+  --color-brand-deep: var(--t-brand-text-deep);
+  --color-hero: var(--t-hero);
+  --color-hero-ink: var(--t-hero-ink);
+  --color-hero-soft: var(--t-hero-soft);
+  --color-gold: var(--t-gold);
+  --color-gold-soft: var(--t-gold-soft);
+  --color-gold-ink: var(--t-gold-ink);
+  --color-on-gold: #1c1826;
+
+  --color-stone-50: var(--t-stone-50);
+  --color-stone-100: var(--t-stone-100);
+  --color-stone-200: var(--t-stone-200);
+  --color-stone-300: var(--t-stone-300);
+  --color-stone-400: var(--t-stone-400);
+  --color-stone-500: var(--t-stone-500);
+  --color-stone-600: var(--t-stone-600);
+  --color-stone-700: var(--t-stone-700);
+  --color-stone-800: var(--t-stone-800);
+  --color-stone-900: var(--t-stone-900);
+
+  --color-emerald-50: var(--t-brand-50);
+  --color-emerald-100: var(--t-brand-100);
+  --color-emerald-200: var(--t-brand-200);
+  --color-emerald-300: var(--t-brand-300);
+  --color-emerald-500: var(--t-brand-500);
+  --color-emerald-600: var(--t-brand-600);
+  --color-emerald-700: var(--t-brand-700);
+  --color-emerald-800: var(--t-brand-800);
+
+  --color-amber-50: var(--t-amber-50);
+  --color-amber-100: var(--t-amber-100);
+  --color-amber-200: var(--t-amber-200);
+  --color-amber-700: var(--t-amber-700);
+  --color-amber-800: var(--t-amber-800);
+  --color-amber-900: var(--t-amber-900);
+
+  --color-red-50: var(--t-red-50);
+  --color-red-100: var(--t-red-100);
+  --color-red-200: var(--t-red-200);
+  --color-red-700: var(--t-red-700);
+
+  --color-sky-50: var(--t-sky-50);
+  --color-sky-100: var(--t-sky-100);
+  --color-sky-200: var(--t-sky-200);
+  --color-sky-400: var(--t-sky-400);
+  --color-sky-700: var(--t-sky-700);
+  --color-sky-800: var(--t-sky-800);
+  --color-sky-900: var(--t-sky-900);
+}
+
+:root {
+  color-scheme: light;
+  --t-page: #f7f6fa;
+  --t-surface: #ffffff;
+  --t-surface-raised: #ffffff;
+  --t-brand-text: #6d28d9;
+  --t-brand-text-strong: #5b21b6;
+  --t-brand-text-deep: #4c1d95;
+  --t-hero: #5b21b6;
+  --t-hero-ink: #ffffff;
+  --t-hero-soft: #ddd6fe;
+  --t-gold: #f59e0b;
+  --t-gold-soft: #fef3c7;
+  --t-gold-ink: #78350f;
+
+  --t-stone-50: #f7f6fa;
+  --t-stone-100: #efedf4;
+  --t-stone-200: #e3e0ea;
+  --t-stone-300: #cfcad9;
+  --t-stone-400: #8e87a0;
+  --t-stone-500: #6b6480;
+  --t-stone-600: #565068;
+  --t-stone-700: #433d52;
+  --t-stone-800: #2d2838;
+  --t-stone-900: #1c1826;
+
+  --t-brand-50: #f5f3ff;
+  --t-brand-100: #ede9fe;
+  --t-brand-200: #ddd6fe;
+  --t-brand-300: #c4b5fd;
+  --t-brand-500: #8b5cf6;
+  --t-brand-600: #7c3aed;
+  --t-brand-700: #6d28d9;
+  --t-brand-800: #5b21b6;
+
+  --t-amber-50: #fffbeb;
+  --t-amber-100: #fef3c7;
+  --t-amber-200: #fde68a;
+  --t-amber-700: #b45309;
+  --t-amber-800: #92400e;
+  --t-amber-900: #78350f;
+
+  --t-red-50: #fef2f2;
+  --t-red-100: #fee2e2;
+  --t-red-200: #fecaca;
+  --t-red-700: #b91c1c;
+
+  --t-sky-50: #f0f9ff;
+  --t-sky-100: #e0f2fe;
+  --t-sky-200: #bae6fd;
+  --t-sky-400: #38bdf8;
+  --t-sky-700: #0369a1;
+  --t-sky-800: #075985;
+  --t-sky-900: #0c4a6e;
+}
+
+.dark {
+  color-scheme: dark;
+  --t-page: #0e0a17;
+  --t-surface: #19132a;
+  --t-surface-raised: #221a37;
+  --t-brand-text: #c4b5fd;
+  --t-brand-text-strong: #ddd6fe;
+  --t-brand-text-deep: #ede9fe;
+  --t-hero: #4c1d95;
+  --t-hero-ink: #ffffff;
+  --t-hero-soft: #d8ccff;
+  --t-gold: #fbbf24;
+  --t-gold-soft: #3a2a0e;
+  --t-gold-ink: #fde68a;
+
+  --t-stone-50: #130e20;
+  --t-stone-100: #241c38;
+  --t-stone-200: #2f2745;
+  --t-stone-300: #42385d;
+  --t-stone-400: #8a81a2;
+  --t-stone-500: #a39bb8;
+  --t-stone-600: #b9b2cb;
+  --t-stone-700: #cec8dc;
+  --t-stone-800: #e2deea;
+  --t-stone-900: #f3f1f8;
+
+  --t-brand-50: #1f1638;
+  --t-brand-100: #2b1e4d;
+  --t-brand-200: #3d2b6b;
+  --t-brand-300: #5b3fa0;
+  --t-brand-500: #9a7cf5;
+  --t-brand-600: #8b5cf6;
+  --t-brand-700: #7c3aed;
+  --t-brand-800: #6d28d9;
+
+  --t-amber-50: #2a1e0b;
+  --t-amber-100: #3a2a0e;
+  --t-amber-200: #5c4313;
+  --t-amber-700: #fbbf24;
+  --t-amber-800: #fcd34d;
+  --t-amber-900: #fde68a;
+
+  --t-red-50: #2d1216;
+  --t-red-100: #3f161c;
+  --t-red-200: #6b2430;
+  --t-red-700: #fca5a5;
+
+  --t-sky-50: #0c2233;
+  --t-sky-100: #0f2e45;
+  --t-sky-200: #1c4a6b;
+  --t-sky-400: #38bdf8;
+  --t-sky-700: #7dd3fc;
+  --t-sky-800: #bae6fd;
+  --t-sky-900: #e0f2fe;
 }
 
 body {
-  @apply bg-stone-50 text-stone-900 antialiased;
+  @apply bg-page text-stone-900 antialiased;
 }
 
 .arabic {
   font-family: var(--font-arabic);
   direction: rtl;
   line-height: 2.4;
+}
+
+/* Horizontally scrolling chip rows: keep the swipe, hide the bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

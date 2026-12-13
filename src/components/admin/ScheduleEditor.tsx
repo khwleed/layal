@@ -74,7 +74,7 @@ export function ScheduleEditor({ view }: { view: MasjidView }) {
                         <StateBadge state={x.state} />
                         {x.end !== null && juzLabel(x.start, x.end)}
                         {x.actualEnd !== null && Math.abs(x.pages - x.plannedPages) >= 0.5 && x.plannedPages > 0 && (
-                          <span className={x.pages > x.plannedPages ? 'text-emerald-700' : 'text-amber-700'}>
+                          <span className={x.pages > x.plannedPages ? 'text-brand' : 'text-amber-700'}>
                             {x.pages > x.plannedPages ? '+' : '−'}
                             {Math.abs(x.pages - x.plannedPages).toFixed(1)} pages vs plan
                           </span>

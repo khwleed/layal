@@ -66,7 +66,7 @@ export function NotesPanel({ view }: { view: MasjidView }) {
           >
             {pending ? 'Saving…' : 'Save note'}
           </Button>
-          {saved && <span className="text-sm text-emerald-700">Saved</span>}
+          {saved && <span className="text-sm text-brand">Saved</span>}
         </div>
       </Card>
       <Card>
@@ -74,7 +74,7 @@ export function NotesPanel({ view }: { view: MasjidView }) {
         <ul className="space-y-1 text-sm">
           {nights.filter((x) => x.note).map((x) => (
             <li key={x.n}>
-              <button className="text-left text-emerald-700 hover:underline" onClick={() => setN(x.n)}>
+              <button className="text-left text-brand hover:underline" onClick={() => setN(x.n)}>
                 Night {x.n}
               </button>{' '}
               <span className="text-stone-500">by {x.noteAuthor}</span>
@@ -255,7 +255,7 @@ export function SettingsPanel({ view, canManage }: { view: MasjidView; canManage
             <ErrorText error={error} />
             <div className="mt-4 flex items-center gap-3">
               <Button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save details'}</Button>
-              {saved && <span className="text-sm text-emerald-700">Saved</span>}
+              {saved && <span className="text-sm text-brand">Saved</span>}
             </div>
           </form>
         ) : (
@@ -295,7 +295,7 @@ function SharePanel({ slug, name }: { slug: string; name: string }) {
           </Button>
         </div>
         {qr && (
-          <a href={qr} download={`${slug}-qr.png`} className="mt-2 inline-block text-sm text-emerald-700 underline">
+          <a href={qr} download={`${slug}-qr.png`} className="mt-2 inline-block text-sm text-brand underline">
             Download QR code
           </a>
         )}

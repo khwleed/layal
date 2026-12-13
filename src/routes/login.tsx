@@ -43,7 +43,7 @@ function Login() {
           <Button type="submit" disabled={pending} className="w-full">{pending ? 'Signing in…' : 'Sign in'}</Button>
         </form>
         <p className="mt-4 text-center text-sm text-stone-600">
-          New here? <Link to="/signup" search={{ redirect }} className="text-emerald-700 underline">Create an account</Link>
+          New here? <Link to="/signup" search={{ redirect }} className="text-brand underline">Create an account</Link>
         </p>
       </Card>
     </div>
