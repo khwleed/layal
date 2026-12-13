@@ -369,6 +369,8 @@ function TafsirDrawer({ id, lang, onClose }: { id: number; lang: 'en' | 'ur'; on
       live = false
     }
   }, [id, lang])
+  const [shown, setShown] = useState(12)
+  useEffect(() => setShown(12), [id, lang])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -400,7 +402,16 @@ function TafsirDrawer({ id, lang, onClose }: { id: number; lang: 'en' | 'ur'; on
           <p className="mt-4 text-sm text-stone-500">This tafsir has no separate commentary on this verse; it is usually explained together with nearby verses.</p>
         ) : (
           <div className={cx('mt-4 space-y-3 text-[15px] leading-7 text-stone-800', lang === 'ur' && 'urdu text-right')} dir={lang === 'ur' ? 'rtl' : 'ltr'}>
-            {state.tafsir.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+            {state.tafsir.paragraphs.slice(0, shown).map((p, i) => <p key={i}>{p}</p>)}
+            {state.tafsir.paragraphs.length > shown && (
+              <button
+                onClick={() => setShown((n) => n + 20)}
+                className="mt-2 rounded-xl border border-stone-200 px-4 py-2 text-sm font-medium hover:bg-stone-100"
+                dir="ltr"
+              >
+                Show more ({state.tafsir.paragraphs.length - shown} paragraphs left)
+              </button>
+            )}
           </div>
         )}
         <p className="mt-6 border-t border-stone-200 pt-3 text-xs text-stone-500">Source: Quran Foundation Content API. Shown as published, without changes.</p>

@@ -71,7 +71,7 @@ export class QfError extends Error {
 const USER_AGENT = 'taraweeh-tracker/1.0 (+https://github.com/khwleed/taraweeh-tracker)'
 
 /** Scopes to try, broadest first. Clients are granted different scope sets, so we fall back on invalid_scope. */
-const SCOPE_CANDIDATES = ['content', 'content.quran.read content.audio.read content.translation.read content.tafsir.read content.resources.read', 'content.quran.read content.audio.read', 'content.quran.read']
+const SCOPE_CANDIDATES = ['content', 'content.quran.read content.audio.read content.tafsirs.read content.translations.read', 'content.quran.read content.audio.read content.tafsirs.read', 'content.quran.read content.audio.read content.translation.read content.tafsir.read content.resources.read', 'content.quran.read content.audio.read', 'content.quran.read']
 let workingScope: string | null = null
 
 async function requestToken(scope: string): Promise<Response> {

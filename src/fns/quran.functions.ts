@@ -39,7 +39,7 @@ let tafsirBlocked = false
 export function scopeAllowsTafsir(scope: string | null): boolean {
   if (!scope) return true
   const parts = scope.split(/\s+/)
-  return parts.includes('content') || parts.includes('content.tafsir.read')
+  return parts.includes('content') || parts.includes('content.tafsir.read') || parts.includes('content.tafsirs.read')
 }
 
 /** Up to 50 verses for the reader: Quran Foundation first, labelled offline Arabic fallback otherwise. */

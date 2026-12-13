@@ -41,7 +41,7 @@ The `/about` page also performs a live check and shows the connection status, la
 | --- | --- | --- |
 | `QF_CLIENT_ID`, `QF_CLIENT_SECRET` | yes, for Quran content | Quran Foundation API client (from https://dev-console.quran.foundation/). Server only. |
 | `QF_ENV` | no | `production` or `prelive` (default). Prelive only holds a sample of surahs 1 and 2. |
-| `QF_SCOPE` | no | Force a scope; otherwise negotiated (`content` → `content.quran.read content.audio.read …`). Tafsir needs `content.tafsir.read`. |
+| `QF_SCOPE` | no | Force a scope; otherwise negotiated (`content` → `content.quran.read content.audio.read …`). Tafsir needs `content.tafsirs.read`. |
 | `QF_TRANSLATION_EN`, `QF_TRANSLATION_UR`, `QF_TAFSIR_EN`, `QF_TAFSIR_UR`, `QF_RECITATION` | no | Resource ids (defaults 20, 97, 169, 160, 7). |
 | `DATABASE_PATH` | no | SQLite file (default `data/taraweeh.db`). Must be on a persistent volume in production. |
 | `DEMO_MODE` | no | `1` creates the simulated demo on first use and enables the guest demo. Only `is_demo` rows are ever written. |

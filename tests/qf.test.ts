@@ -158,6 +158,7 @@ describe('scopeAllowsTafsir', () => {
   it('hides tafsir when the granted scope lacks it', () => {
     expect(scopeAllowsTafsir('content.quran.read content.audio.read')).toBe(false)
     expect(scopeAllowsTafsir('content.quran.read content.tafsir.read')).toBe(true)
+    expect(scopeAllowsTafsir('content.quran.read content.audio.read content.tafsirs.read')).toBe(true)
     expect(scopeAllowsTafsir('content')).toBe(true)
     expect(scopeAllowsTafsir(null)).toBe(true)
   })

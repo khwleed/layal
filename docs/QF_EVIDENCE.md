@@ -39,4 +39,11 @@ What this shows:
 
 - `/m/masjid-an-noor/night/15` rendered Taha 20:90 onwards in Uthmani script from Quran Foundation with Saheeh International below each verse, plus Listen (recitation id 7) and Quran.com links.
 - `/about` reported "Live (production)", `/chapters` returned 114 chapters, and responses were cached.
-- Tafsir is not offered while the granted scope lacks `content.tafsir.read`.
+- Tafsir is not offered while the granted scope lacks tafsir.
+
+## Tafsir scope (13 Dec 2026, production)
+
+- Scope names are plural. `content.quran.read content.audio.read content.tafsirs.read content.translations.read` is granted; `content.resources.read` and `content` are refused (400 invalid_scope).
+- `/tafsirs/169/by_ayah/1:1` returned 200, "Ibn Kathir (Abridged)". `/tafsirs/160/by_ayah/1:1` returned 200, Urdu Ibn Kathir.
+- `/resources/tafsirs` returned 200 (25 tafsirs); `/resources/translations` returned 200 (147) with `content.translations.read`.
+- The app requests that scope set first, strips tafsir HTML to plain paragraphs, and pages long commentary.

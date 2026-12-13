@@ -26,7 +26,7 @@ All ten preliminary findings were confirmed. We also found:
 
 ## Remaining blockers and limitations
 
-1. **Tafsir scope.** Ask Quran Foundation to grant `content.tafsir.read` (and `content.resources.read`) to the production client. No code change is needed; the Tafsir button appears automatically once it works.
+1. **Tafsir scope.** Resolved on 13 Dec: `content.tafsirs.read` and `content.translations.read` are granted and requested by the app.
 2. **Quran ID / User APIs** (bookmarks and reading progress sync) are not implemented. Bookmarks and reading are stored locally in the app, ready to sync.
 3. **Map tiles** use CARTO's free basemap; production traffic needs a paid plan or self-hosted tiles.
 4. **Hosting**: needs a Node 22 host with a persistent volume for SQLite, plus `QF_*` secrets and `DEMO_MODE=1` for the public demo.
