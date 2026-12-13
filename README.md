@@ -13,6 +13,7 @@ Built for the LaunchGood BuildGood hackathon (Quran track).
 | **Home and Discover** (`/`) | For someone who follows a masjid: a Tonight panel (where, when, tonight's portion, planned or confirmed, verses new to them, the imam's latest schedule notice, journey progress) with **Prepare for tonight**. For first-time visitors: a three-line explanation and **Explore the demo**. Then the Leaflet map synced with the result list, geolocation (with permission, rounded, never stored), postcode/town search via postcodes.io, search by Quran portion ("Maryam", "Juz 16", "2:255"), filters (rakaat, sisters' space, step-free, parking, start time, length, congregation size from the masjid's own figures, distance, verified, khatm by 27, new to me), sorts (nearest, earliest start, shortest, earliest khatm, most new to me), compare up to 3. Distances are labelled straight-line |
 | **Tonight's Quran** (`/m/:slug/night/:n`) | Planned vs confirmed vs estimated status, reading/listening estimates, Quran Foundation Arabic + English/Urdu translation, tafsir (Ibn Kathir in English and Urdu), reciter choice, one persistent audio player (verse highlight, previous/next, progress) with continuous play, surah index, focus mode, adjustable Arabic size, Quran.com and reflection links, private full or partial attendance (partial by rakaat, marked estimated, or by exact last verse), bookmarks saved in this app |
 | **My Quran** (`/me`) | Cross-masjid interval union (overlaps count once): confirmed heard, estimated heard, personally read, upcoming and missing. Whole-mushaf ribbon, a radial 30-juz atlas (each wedge's bands are its real confirmed / estimated / read / upcoming / missing shares; newly heard juz glow once) with an accessible grid view and surah drill-down, actions on any gap (find masajid reciting it, read, listen, save, mark read), recommendations filtered by the person's own saved area, travel radius, rakaat, sisters' space, step-free access and maximum length before ranking by unheard verses |
+| **Planner** | Plan the next four nights across your masajid: each choice shows new verses vs repeats, using the same coverage engine; "Suggest the most new Quran" picks greedily. Saved only on the device. |
 | **Schedule engine** | Existing adjustment strategies (keep khatm night, shift, absorb, new khatm, none) now visualised: animated before/after plan chart, ±page/±ruku quick adjust, one-tap "Followed the plan" with undo, a one-sentence consequence (stopping verse, new nightly average, khatm kept or moved), public schedule notices |
 | **Trust** | Verified / pending / unverified profiles, unclaimed directory listings showing "Unknown" rather than guesses, correction and claim requests, reviewer queue (`/review`, role granted only from the server console), sourced congregation figures, last-updated timestamps, QR entrance poster, printable schedule |
 | **Demo** | 13 fictional Birmingham masajid on a fixed date (21 Feb 2027, night 15), one-click guest demo with a private writable copy of a masjid. Enabled only by `DEMO_MODE=1` in production; shared demo logins are disabled there; guest sessions are rate-limited |
@@ -81,7 +82,7 @@ Schema changes are additive and run automatically on start (`migrate()` in `src/
 ## Tests
 
 ```bash
-npm test           # 146 tests
+npm test           # 147 tests
 npm run typecheck
 npm run build
 ```

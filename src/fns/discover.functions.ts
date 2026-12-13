@@ -149,3 +149,41 @@ export const getHome = createServerFn({ method: 'GET' }).handler(async () => {
     },
   }
 })
+
+/**
+ * The next four nights at masajid that suit the person: their followed masajid plus any within their travel radius
+ * (default 25 km) of their saved area. Each option is that masjid's planned (or recorded) range on that date.
+ */
+export const getPlanner = createServerFn({ method: 'GET' }).handler(async () => {
+  const user = currentUser()
+  if (!user) return null
+  const prefs = loadPrefs(user.id)
+  const followedIds = new Set((db().prepare('SELECT masjid_id FROM follows WHERE user_id = ?').all(user.id) as { masjid_id: number }[]).map((r) => r.masjid_id))
+  const origin = prefs.lat !== null && prefs.lng !== null ? { lat: prefs.lat, lng: prefs.lng } : null
+  const radius = prefs.radiusKm ?? 25
+  const rows = visibleMasjidRows(user.id).filter((r) => {
+    if (r.listing !== 'participating') return false
+    if (followedIds.has(r.id)) return true
+    return !!origin && r.lat !== null && r.lng !== null && distanceKm(origin, { lat: r.lat, lng: r.lng }) <= radius
+  })
+  let today: string | null = null
+  const days = new Map<string, { date: string; options: { slug: string; name: string; n: number; start: number; end: number; confirmed: boolean; startTime: string }[] }>()
+  for (const r of rows) {
+    const info = rowToInfo(r)
+    const card = buildCard(info, null, null)
+    const resolved = resolve(card.schedule.nights, info.startAyah)
+    for (let k = 0; k < 4; k++) {
+      const n = card.todayNight + k
+      if (n < 1 || n > resolved.length) continue
+      const x = resolved[n - 1]
+      if (x.cancelled || x.end === null) continue
+      const date = nightDate(info.firstNightDate, n)
+      if (k === 0 && (!today || date < today)) today = date
+      if (!days.has(date)) days.set(date, { date, options: [] })
+      days.get(date)!.options.push({ slug: info.slug, name: info.name, n, start: x.start, end: x.end, confirmed: x.actualEnd !== null, startTime: info.startTime })
+    }
+  }
+  const out = [...days.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4)
+  for (const d of out) d.options.sort((a, b) => a.name.localeCompare(b.name))
+  return { days: out, today }
+})

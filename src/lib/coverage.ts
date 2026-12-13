@@ -218,3 +218,32 @@ export function recommend(cov: Coverage, candidates: Candidate[], target?: Range
   }
   return out.sort((a, b) => b.unheard - a.unheard || (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9))
 }
+
+export type PlannedPick = { key: string; range: Range | null }
+export type PlanOutcome = { key: string; fresh: number; repeat: number; overlapWithPlan: number; total: number }
+
+/**
+ * A few nights planned ahead: for each pick, how many verses would be new (never heard), how many repeat what the
+ * person has already heard, and how many repeat an earlier pick in the same plan. Earlier picks count first.
+ */
+export function evaluatePlan(cov: Coverage, picks: PlannedPick[]): { picks: PlanOutcome[]; fresh: number; repeat: number } {
+  const planned = new Uint8Array(TOTAL_AYAHS + 1)
+  const out: PlanOutcome[] = []
+  for (const p of picks) {
+    if (!p.range) {
+      out.push({ key: p.key, fresh: 0, repeat: 0, overlapWithPlan: 0, total: 0 })
+      continue
+    }
+    let fresh = 0
+    let repeat = 0
+    let overlap = 0
+    for (let id = p.range.start; id <= p.range.end; id++) {
+      if (planned[id]) overlap++
+      else if (cov[id] & (HEARD_CONFIRMED | HEARD_ESTIMATED)) repeat++
+      else fresh++
+      planned[id] = 1
+    }
+    out.push({ key: p.key, fresh, repeat, overlapWithPlan: overlap, total: p.range.end - p.range.start + 1 })
+  }
+  return { picks: out, fresh: out.reduce((t, x) => t + x.fresh, 0), repeat: out.reduce((t, x) => t + x.repeat + x.overlapWithPlan, 0) }
+}

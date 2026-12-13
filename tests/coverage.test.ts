@@ -141,3 +141,20 @@ describe('geography', () => {
     expect(distanceKm(brum, { lat: b.maxLat, lng: brum.lng })).toBeCloseTo(10, 0)
   })
 })
+
+import { evaluatePlan } from '../src/lib/coverage'
+describe('evaluatePlan', () => {
+  it('counts new verses once, separating repeats of heard verses and overlaps within the plan', () => {
+    const cov = buildCoverage({ heard: [{ start: 1, end: 10, masjid: 'a', n: 1, confirmed: true, partial: false }], read: [], upcoming: [] })
+    const r = evaluatePlan(cov, [
+      { key: 'd1', range: { start: 5, end: 20 } }, // 6 heard already, 10 new
+      { key: 'd2', range: { start: 15, end: 25 } }, // 6 overlap with d1, 5 new
+      { key: 'd3', range: null },
+    ])
+    expect(r.picks[0]).toMatchObject({ fresh: 10, repeat: 6, overlapWithPlan: 0, total: 16 })
+    expect(r.picks[1]).toMatchObject({ fresh: 5, repeat: 0, overlapWithPlan: 6, total: 11 })
+    expect(r.picks[2].total).toBe(0)
+    expect(r.fresh).toBe(15)
+    expect(r.repeat).toBe(12)
+  })
+})

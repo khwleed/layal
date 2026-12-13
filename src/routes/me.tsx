@@ -5,6 +5,7 @@ import { addReading, deleteReading, deleteSaved, savePortion } from '../fns/me.f
 import { fits, type Prefs } from '../lib/prefs'
 import { AreaPrefs } from '../components/AreaPrefs'
 import { RadialAtlas } from '../components/RadialAtlas'
+import { TaraweehPlanner } from '../components/Planner'
 import { formatRange, juzOf, surahs } from '../lib/quran'
 import { buildCoverage, juzRange, recommend, runs, surahRange, surahsInJuz, tally, type Range, type Status } from '../lib/coverage'
 import { BookIcon, BookmarkIcon, HeadphonesIcon, MapPinIcon, SparkIcon, XIcon } from '../components/icons'
@@ -183,6 +184,10 @@ function MyQuran() {
             .
           </p>
         )}
+      </section>
+
+      <section>
+        <TaraweehPlanner cov={cov} />
       </section>
 
 
