@@ -56,20 +56,18 @@ function MasjidPage() {
               <Button variant="secondary">Manage</Button>
             </Link>
           )}
-          {viewer.signedIn && (
-            <Button
-              variant={viewer.following ? 'secondary' : 'primary'}
-              disabled={pending}
-              onClick={() =>
-                run(async () => {
-                  await setFollow({ data: { slug: masjid.slug, follow: !viewer.following } })
-                  await router.invalidate()
-                })
-              }
-            >
-              {viewer.following ? 'Following' : 'Follow'}
-            </Button>
-          )}
+          <Button
+            variant={viewer.following ? 'secondary' : 'primary'}
+            disabled={pending}
+            onClick={() =>
+              run(async () => {
+                await setFollow({ data: { slug: masjid.slug, follow: !viewer.following } })
+                await router.invalidate()
+              })
+            }
+          >
+            {viewer.following ? 'Following' : 'Follow'}
+          </Button>
         </div>
       </header>
 
@@ -125,8 +123,8 @@ function MasjidPage() {
                   </button>
                 ) : (
                   <Link
-                    to="/join"
-                    search={{ masjid: masjid.slug }}
+                    to="/signup"
+                    search={{ redirect: `/m/${masjid.slug}` }}
                     className="flex h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-gold bg-gold-soft text-sm font-bold text-gold-ink"
                   >
                     <CheckCircleIcon size={24} />
@@ -166,8 +164,8 @@ function MasjidPage() {
               </Link>
             ) : (
               <Link
-                to="/join"
-                search={{ masjid: masjid.slug }}
+                to="/signup"
+                search={{ redirect: `/m/${masjid.slug}` }}
                 className="flex items-center justify-between rounded-xl bg-stone-100 px-4 py-3 text-sm font-medium text-stone-700 hover:bg-stone-200"
               >
                 Track your nights and streak

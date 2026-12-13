@@ -10,7 +10,7 @@ export const Route = createFileRoute('/')({
 
 /** Public landing page: no app chrome, just what the app is and the two ways in. */
 function Landing() {
-  const { viewer } = Route.useRouteContext()
+  const { viewer, follows } = Route.useRouteContext()
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-8">
@@ -19,6 +19,10 @@ function Landing() {
           <ThemeToggle />
           {viewer ? (
             <Link to="/me" className="ml-1 inline-flex h-10 items-center rounded-xl bg-stone-100 px-4 text-sm font-semibold text-stone-800 hover:bg-stone-200">
+              Open app
+            </Link>
+          ) : follows[0] ? (
+            <Link to="/m/$slug" params={{ slug: follows[0] }} className="ml-1 inline-flex h-10 items-center rounded-xl bg-stone-100 px-4 text-sm font-semibold text-stone-800 hover:bg-stone-200">
               Open app
             </Link>
           ) : (

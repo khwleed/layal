@@ -1,9 +1,12 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { currentUser, endSession, hashPassword, startSession, verifyPassword } from '../server/auth.server'
+import { claimGuestFollows, currentUser, endSession, hashPassword, myFollowSlugs, startSession, verifyPassword } from '../server/auth.server'
 import { db } from '../server/db.server'
 
 export const getViewer = createServerFn({ method: 'GET' }).handler(async () => currentUser())
+
+/** Masajid the visitor follows: from their account, or from the guest cookie. */
+export const getMyFollows = createServerFn({ method: 'GET' }).handler(async () => myFollowSlugs())
 
 export const signup = createServerFn({ method: 'POST' })
   .validator(
@@ -20,6 +23,7 @@ export const signup = createServerFn({ method: 'POST' })
       .prepare('INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)')
       .run(data.email, data.name, hashPassword(data.password))
     startSession(Number(res.lastInsertRowid))
+    claimGuestFollows(Number(res.lastInsertRowid))
     return { ok: true }
   })
 
@@ -31,6 +35,7 @@ export const login = createServerFn({ method: 'POST' })
       | undefined
     if (!row || !verifyPassword(data.password, row.password_hash)) throw new Error('Email or password is incorrect.')
     startSession(row.id)
+    claimGuestFollows(row.id)
     return { ok: true }
   })
 

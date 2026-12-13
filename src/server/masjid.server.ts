@@ -1,5 +1,5 @@
 import { db } from './db.server'
-import { currentUser, roleIn } from './auth.server'
+import { currentUser, guestFollows, roleIn } from './auth.server'
 import { nightOn, todayIn } from '../lib/dates'
 import type { Announcement, Change, MasjidInfo, MasjidView, NightRow } from '../lib/types'
 import { TOTAL_AYAHS } from '../lib/quran'
@@ -84,7 +84,7 @@ export function loadView(slug: string): MasjidView {
       role: user ? roleIn(masjid.id, user.id) : null,
       following: user
         ? !!db().prepare('SELECT 1 FROM follows WHERE user_id = ? AND masjid_id = ?').get(user.id, masjid.id)
-        : false,
+        : guestFollows().includes(masjid.slug),
       attended: user
         ? (db().prepare('SELECT n FROM attendance WHERE user_id = ? AND masjid_id = ? ORDER BY n').all(user.id, masjid.id) as { n: number }[]).map(
             (r) => r.n,

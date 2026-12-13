@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { requireRole, requireUser } from '../server/auth.server'
+import { currentUser, guestFollows, requireRole, requireUser, setGuestFollows } from '../server/auth.server'
 import { db } from '../server/db.server'
 import { findMasjid, loadView, logChange, savePlannedEnds, slugify } from '../server/masjid.server'
 import { ayahText } from '../server/quran-text.server'
@@ -273,13 +273,28 @@ export const getMyMasjids = createServerFn({ method: 'GET' }).handler(async () =
 // Followers
 // ------------------------------------------------------------------------------------------
 
+/** Follow or unfollow. Works without an account: a guest's follows live in a cookie. */
 export const setFollow = createServerFn({ method: 'POST' })
   .validator(z.object({ slug: z.string(), follow: z.boolean() }))
   .handler(async ({ data }) => {
-    const user = requireUser()
     const m = findMasjid(data.slug)
-    if (data.follow) db().prepare('INSERT OR IGNORE INTO follows (user_id, masjid_id) VALUES (?, ?)').run(user.id, m.id)
+    const user = currentUser()
+    if (!user) {
+      const rest = guestFollows().filter((s) => s !== m.slug)
+      setGuestFollows(data.follow ? [m.slug, ...rest] : rest)
+    } else if (data.follow) db().prepare('INSERT OR IGNORE INTO follows (user_id, masjid_id) VALUES (?, ?)').run(user.id, m.id)
     else db().prepare('DELETE FROM follows WHERE user_id = ? AND masjid_id = ?').run(user.id, m.id)
+    return { ok: true }
+  })
+
+/** Follow several masajid at once (the end of the join flow), with or without an account. */
+export const followMasjids = createServerFn({ method: 'POST' })
+  .validator(z.object({ slugs: z.array(z.string()).min(1).max(20) }))
+  .handler(async ({ data }) => {
+    const found = data.slugs.map((s) => findMasjid(s))
+    const user = currentUser()
+    if (!user) setGuestFollows([...found.map((m) => m.slug), ...guestFollows()])
+    else for (const m of found) db().prepare('INSERT OR IGNORE INTO follows (user_id, masjid_id) VALUES (?, ?)').run(user.id, m.id)
     return { ok: true }
   })
 

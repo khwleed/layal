@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouter, useRouterState } from '@tanstack/react-router'
 import type { ComponentType, ReactNode } from 'react'
-import { getViewer, logout } from '../fns/auth.functions'
-import { LogInIcon, LogOutIcon, LogoMark, MasjidIcon, SearchIcon, UserIcon } from '../components/icons'
+import { getMyFollows, getViewer, logout } from '../fns/auth.functions'
+import { HomeIcon, LogInIcon, LogOutIcon, LogoMark, MasjidIcon, SearchIcon, UserIcon } from '../components/icons'
 import { THEME_SCRIPT, ThemeToggle } from '../components/ThemeToggle'
 import appCss from '../styles.css?url'
 
@@ -21,7 +21,10 @@ export const Route = createRootRoute({
       { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Inter:wght@400;500;600;700;800&display=swap' },
     ],
   }),
-  beforeLoad: async () => ({ viewer: await getViewer() }),
+  beforeLoad: async () => {
+    const [viewer, follows] = await Promise.all([getViewer(), getMyFollows()])
+    return { viewer, follows }
+  },
   component: RootComponent,
   errorComponent: ({ error }) => (
     <RootDocument>
@@ -34,10 +37,21 @@ export const Route = createRootRoute({
   ),
 })
 
-type NavItem = { to: '/me' | '/masajid' | '/admin' | '/login'; label: string; short: string; icon: ComponentType<{ size?: number }>; exact?: boolean }
+type NavItem = {
+  to: '/me' | '/masajid' | '/admin' | '/login' | '/m/$slug'
+  params?: { slug: string }
+  label: string
+  short: string
+  icon: ComponentType<{ size?: number }>
+  exact?: boolean
+}
 
 function useNavItems(): NavItem[] {
-  const { viewer } = Route.useRouteContext()
+  const { viewer, follows } = Route.useRouteContext()
+  // Guests have no "My Ramadan" page, so their first tab is the masjid they follow.
+  const mine: NavItem[] = !viewer && follows[0]
+    ? [{ to: '/m/$slug', params: { slug: follows[0] }, label: 'My masjid', short: 'My masjid', icon: HomeIcon }]
+    : []
   return viewer
     ? [
         { to: '/me', label: 'My Ramadan', short: 'Me', icon: UserIcon },
@@ -45,6 +59,7 @@ function useNavItems(): NavItem[] {
         { to: '/admin', label: 'Masjid admin', short: 'Admin', icon: MasjidIcon },
       ]
     : [
+        ...mine,
         { to: '/masajid', label: 'Masajid', short: 'Masajid', icon: SearchIcon },
         { to: '/login', label: 'Sign in', short: 'Sign in', icon: LogInIcon },
       ]
@@ -120,6 +135,7 @@ function Sidebar() {
           <Link
             key={it.to}
             to={it.to}
+            params={it.params as never}
             activeOptions={{ exact: it.exact }}
             className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
             activeProps={{ className: '!bg-emerald-100 !text-brand-strong' }}
@@ -179,6 +195,7 @@ function MobileTabBar() {
         <Link
           key={it.to}
           to={it.to}
+          params={it.params as never}
           activeOptions={{ exact: it.exact }}
           className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium text-stone-500"
           activeProps={{ className: '!text-brand font-semibold' }}
