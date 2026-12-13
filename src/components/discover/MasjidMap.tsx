@@ -129,7 +129,8 @@ export function MasjidMap({
     }
     if (origin) {
       Lf.circleMarker([origin.lat, origin.lng], { radius: 8, color: '#fffdf9', weight: 3, fillColor: '#3b82f6', fillOpacity: 1 })
-        .bindTooltip(origin.label ?? 'You', { direction: 'top' })
+        // The label can come from the page address (?place=), and Leaflet renders tooltips as HTML.
+        .bindTooltip(escapeHtml(origin.label ?? 'You'), { direction: 'top' })
         .addTo(layer.current)
       pts.push([origin.lat, origin.lng])
     }
