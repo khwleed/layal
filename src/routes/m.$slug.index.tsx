@@ -3,7 +3,13 @@ import { useState, type ReactNode } from 'react'
 import { getMasjidView, setAttendance, setFollow } from '../fns/masjid.functions'
 import { formatDate } from '../lib/dates'
 import { buildNights, khatmNight, personalProgress, recitedSoFar } from '../lib/view'
-import { MonthStrip, NightCalendar, juzLabel } from '../components/NightBits'
+import { RecitationStatus } from '../components/RecitationStatus'
+import { NightCalendar, juzLabel } from '../components/NightBits'
+import { PlanChart } from '../components/PlanChart'
+import { MasjidFacts } from '../components/MasjidFacts'
+import { nowFor } from '../components/discover/MasjidCard'
+import { freshness } from '../lib/format'
+import { toNights } from '../lib/view'
 import { ArrowRightIcon, BookIcon, CheckCircleIcon, ShareIcon } from '../components/icons'
 import { Button, Card, Ring, cx, useAction } from '../components/ui'
 import { formatRef } from '../lib/quran'
@@ -44,7 +50,7 @@ function MasjidPage() {
             {masjid.name.replace(/^(masjid|the)\s+/i, '').replace(/^a[a-z]-/i, '').charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold md:text-2xl">{masjid.name}</h1>
+            <h1 className="font-display truncate text-xl md:text-3xl">{masjid.name}</h1>
             <p className="truncate text-sm text-stone-500">
               {[masjid.city, masjid.taraweehTime && `Taraweeh ${masjid.taraweehTime}`, `${masjid.rakaat} rakaat`].filter(Boolean).join(' · ')}
             </p>
@@ -177,14 +183,14 @@ function MasjidPage() {
           </Card>
 
           <Card>
-            <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="font-semibold">Ramadan</h2>
-              <a href="#calendar" className="text-sm font-medium text-brand">
-                {khatm ? `Khatm · night ${khatm}` : 'Full calendar'}
-              </a>
+            <div className="mb-4 flex items-baseline justify-between">
+              <h2 className="font-semibold">Ramadan plan</h2>
+              <span className="text-xs text-stone-500">{freshness(masjid.scheduleUpdatedAt, nowFor(masjid))}</span>
             </div>
-            <MonthStrip nights={nights} khatm={khatm} />
+            <PlanChart nights={toNights(view.nights)} startAyah={masjid.startAyah} todayNight={todayNight} firstNightDate={masjid.firstNightDate} slug={masjid.slug} height={130} />
           </Card>
+
+          <MasjidFacts masjid={masjid} />
 
           {view.announcements.length > 0 && (
             <Card>
@@ -217,9 +223,12 @@ function TonightCard({ night, recited, slug }: { night: Night; recited: boolean;
     <Link
       to="/m/$slug/night/$n"
       params={{ slug, n: String(night.n) }}
-      className="block rounded-3xl bg-hero p-5 text-hero-ink shadow-lg shadow-emerald-700/20 transition hover:brightness-110 md:p-6"
+      className="hero-pattern block overflow-hidden rounded-3xl bg-hero p-5 text-hero-ink shadow-lg shadow-black/20 transition hover:brightness-110 md:p-6"
     >
-      <div className="text-xs font-semibold tracking-widest text-hero-soft uppercase">{recited ? 'Recited tonight' : 'Tonight'}</div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold tracking-widest text-hero-soft uppercase">{recited ? 'Recited tonight' : 'Tonight'}</span>
+        <RecitationStatus night={night} onHero />
+      </div>
       {night.cancelled || night.end === null ? (
         <div className="mt-2 text-2xl font-bold">No recitation tonight</div>
       ) : (

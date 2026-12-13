@@ -16,11 +16,15 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MyMasjidRouteImport } from './routes/my-masjid'
 import { Route as ReadRouteImport } from './routes/read'
+import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSlugRouteImport } from './routes/admin.$slug'
 import { Route as AdminNewRouteImport } from './routes/admin.new'
 import { Route as MSlugIndexRouteImport } from './routes/m.$slug.index'
+import { Route as MSlugCorrectRouteImport } from './routes/m.$slug.correct'
+import { Route as MSlugPosterRouteImport } from './routes/m.$slug.poster'
+import { Route as MSlugPrintRouteImport } from './routes/m.$slug.print'
 import { Route as MSlugNightNRouteImport } from './routes/m.$slug.night.$n'
 
 const IndexRoute = IndexRouteImport.update({
@@ -58,6 +62,11 @@ const ReadRoute = ReadRouteImport.update({
   path: '/read',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewRoute = ReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
@@ -83,6 +92,21 @@ const MSlugIndexRoute = MSlugIndexRouteImport.update({
   path: '/m/$slug/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MSlugCorrectRoute = MSlugCorrectRouteImport.update({
+  id: '/m/$slug/correct',
+  path: '/m/$slug/correct',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MSlugPosterRoute = MSlugPosterRouteImport.update({
+  id: '/m/$slug/poster',
+  path: '/m/$slug/poster',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MSlugPrintRoute = MSlugPrintRouteImport.update({
+  id: '/m/$slug/print',
+  path: '/m/$slug/print',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MSlugNightNRoute = MSlugNightNRouteImport.update({
   id: '/m/$slug/night/$n',
   path: '/m/$slug/night/$n',
@@ -97,10 +121,14 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRoute
   '/my-masjid': typeof MyMasjidRoute
   '/read': typeof ReadRoute
+  '/review': typeof ReviewRoute
   '/signup': typeof SignupRoute
   '/admin/$slug': typeof AdminSlugRoute
   '/admin/new': typeof AdminNewRoute
   '/admin/': typeof AdminIndexRoute
+  '/m/$slug/correct': typeof MSlugCorrectRoute
+  '/m/$slug/poster': typeof MSlugPosterRoute
+  '/m/$slug/print': typeof MSlugPrintRoute
   '/m/$slug/': typeof MSlugIndexRoute
   '/m/$slug/night/$n': typeof MSlugNightNRoute
 }
@@ -112,10 +140,14 @@ export interface FileRoutesByTo {
   '/me': typeof MeRoute
   '/my-masjid': typeof MyMasjidRoute
   '/read': typeof ReadRoute
+  '/review': typeof ReviewRoute
   '/signup': typeof SignupRoute
   '/admin/$slug': typeof AdminSlugRoute
   '/admin/new': typeof AdminNewRoute
   '/admin': typeof AdminIndexRoute
+  '/m/$slug/correct': typeof MSlugCorrectRoute
+  '/m/$slug/poster': typeof MSlugPosterRoute
+  '/m/$slug/print': typeof MSlugPrintRoute
   '/m/$slug': typeof MSlugIndexRoute
   '/m/$slug/night/$n': typeof MSlugNightNRoute
 }
@@ -128,10 +160,14 @@ export interface FileRoutesById {
   '/me': typeof MeRoute
   '/my-masjid': typeof MyMasjidRoute
   '/read': typeof ReadRoute
+  '/review': typeof ReviewRoute
   '/signup': typeof SignupRoute
   '/admin/$slug': typeof AdminSlugRoute
   '/admin/new': typeof AdminNewRoute
   '/admin/': typeof AdminIndexRoute
+  '/m/$slug/correct': typeof MSlugCorrectRoute
+  '/m/$slug/poster': typeof MSlugPosterRoute
+  '/m/$slug/print': typeof MSlugPrintRoute
   '/m/$slug/': typeof MSlugIndexRoute
   '/m/$slug/night/$n': typeof MSlugNightNRoute
 }
@@ -145,10 +181,14 @@ export interface FileRouteTypes {
     | '/me'
     | '/my-masjid'
     | '/read'
+    | '/review'
     | '/signup'
     | '/admin/$slug'
     | '/admin/new'
     | '/admin/'
+    | '/m/$slug/correct'
+    | '/m/$slug/poster'
+    | '/m/$slug/print'
     | '/m/$slug/'
     | '/m/$slug/night/$n'
   fileRoutesByTo: FileRoutesByTo
@@ -160,10 +200,14 @@ export interface FileRouteTypes {
     | '/me'
     | '/my-masjid'
     | '/read'
+    | '/review'
     | '/signup'
     | '/admin/$slug'
     | '/admin/new'
     | '/admin'
+    | '/m/$slug/correct'
+    | '/m/$slug/poster'
+    | '/m/$slug/print'
     | '/m/$slug'
     | '/m/$slug/night/$n'
   id:
@@ -175,10 +219,14 @@ export interface FileRouteTypes {
     | '/me'
     | '/my-masjid'
     | '/read'
+    | '/review'
     | '/signup'
     | '/admin/$slug'
     | '/admin/new'
     | '/admin/'
+    | '/m/$slug/correct'
+    | '/m/$slug/poster'
+    | '/m/$slug/print'
     | '/m/$slug/'
     | '/m/$slug/night/$n'
   fileRoutesById: FileRoutesById
@@ -191,10 +239,14 @@ export interface RootRouteChildren {
   MeRoute: typeof MeRoute
   MyMasjidRoute: typeof MyMasjidRoute
   ReadRoute: typeof ReadRoute
+  ReviewRoute: typeof ReviewRoute
   SignupRoute: typeof SignupRoute
   AdminSlugRoute: typeof AdminSlugRoute
   AdminNewRoute: typeof AdminNewRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  MSlugCorrectRoute: typeof MSlugCorrectRoute
+  MSlugPosterRoute: typeof MSlugPosterRoute
+  MSlugPrintRoute: typeof MSlugPrintRoute
   MSlugIndexRoute: typeof MSlugIndexRoute
   MSlugNightNRoute: typeof MSlugNightNRoute
 }
@@ -250,6 +302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/review': {
+      id: '/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof ReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup': {
       id: '/signup'
       path: '/signup'
@@ -285,6 +344,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/m/$slug/correct': {
+      id: '/m/$slug/correct'
+      path: '/m/$slug/correct'
+      fullPath: '/m/$slug/correct'
+      preLoaderRoute: typeof MSlugCorrectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/m/$slug/poster': {
+      id: '/m/$slug/poster'
+      path: '/m/$slug/poster'
+      fullPath: '/m/$slug/poster'
+      preLoaderRoute: typeof MSlugPosterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/m/$slug/print': {
+      id: '/m/$slug/print'
+      path: '/m/$slug/print'
+      fullPath: '/m/$slug/print'
+      preLoaderRoute: typeof MSlugPrintRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/m/$slug/night/$n': {
       id: '/m/$slug/night/$n'
       path: '/m/$slug/night/$n'
@@ -303,10 +383,14 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRoute,
   MyMasjidRoute: MyMasjidRoute,
   ReadRoute: ReadRoute,
+  ReviewRoute: ReviewRoute,
   SignupRoute: SignupRoute,
   AdminSlugRoute: AdminSlugRoute,
   AdminNewRoute: AdminNewRoute,
   AdminIndexRoute: AdminIndexRoute,
+  MSlugCorrectRoute: MSlugCorrectRoute,
+  MSlugPosterRoute: MSlugPosterRoute,
+  MSlugPrintRoute: MSlugPrintRoute,
   MSlugIndexRoute: MSlugIndexRoute,
   MSlugNightNRoute: MSlugNightNRoute,
 }

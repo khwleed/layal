@@ -11,8 +11,13 @@ import { juzLabel } from '../NightBits'
 import { CheckCircleIcon } from '../icons'
 import { Button, Card, ErrorText, Field, Select, cx, useAction } from '../ui'
 import { SchedulePreview } from './SchedulePreview'
+import { PlanChart } from '../PlanChart'
+import { pageEnds, rukuEnds } from '../../lib/quran'
 
 type Outcome = 'as-planned' | 'different' | 'cancelled'
+
+const nextBoundary = (ends: number[], at: number) => ends.find((e) => e > at) ?? TOTAL_AYAHS
+const prevBoundary = (ends: number[], at: number) => [...ends].reverse().find((e) => e < at) ?? 1
 type AdjKind = Adjustment['kind']
 
 /** Record what was actually recited on a night and decide how the rest of the plan reacts. */
@@ -178,6 +183,11 @@ export function RecordNight({ view }: { view: MasjidView }) {
           </Select>
         </div>
 
+        {outcome === 'as-planned' && (
+          <div className="rounded-2xl bg-stone-50 p-3">
+            <PlanChart nights={base} startAyah={masjid.startAyah} todayNight={view.todayNight} firstNightDate={masjid.firstNightDate} highlight={n} height={110} />
+          </div>
+        )}
         {recorded && (
           <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-brand-strong">
             {night.cancelled ? 'Recorded as cancelled.' : `Recorded: stopped at ${formatRef(night.actualEnd!)}.`} You can change it below.
@@ -219,6 +229,20 @@ export function RecordNight({ view }: { view: MasjidView }) {
             <Field label="Last ayah recited">
               <AyahPicker value={stoppedAt} min={night.start} onChange={setStoppedAt} />
             </Field>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Quick adjust">
+              {(
+                [
+                  ['− 1 page', () => prevBoundary(pageEnds, stoppedAt)],
+                  ['− 1 ruku', () => prevBoundary(rukuEnds, stoppedAt)],
+                  ['+ 1 ruku', () => nextBoundary(rukuEnds, stoppedAt)],
+                  ['+ 1 page', () => nextBoundary(pageEnds, stoppedAt)],
+                ] as const
+              ).map(([label, fn]) => (
+                <button key={label} type="button" onClick={() => setStoppedAt(Math.max(night.start, fn()))} className="h-9 rounded-lg border border-stone-200 bg-surface px-3 text-sm font-medium hover:bg-stone-100">
+                  {label}
+                </button>
+              ))}
+            </div>
             {differs && (
               <div className={cx('mt-3 inline-flex items-baseline gap-2 rounded-xl px-3 py-2', ahead ? 'bg-gold-soft text-gold-ink' : 'bg-sky-50 text-sky-800')}>
                 <span className="text-2xl font-extrabold">
@@ -287,6 +311,10 @@ export function RecordNight({ view }: { view: MasjidView }) {
             </span>
           </div>
           {resultWarnings.map((w) => <p key={w} className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{w}</p>)}
+          <div className="mb-4 rounded-2xl bg-stone-50 p-3">
+            <PlanChart nights={result} before={base} startAyah={masjid.startAyah} todayNight={view.todayNight} firstNightDate={masjid.firstNightDate} highlight={n} height={150} />
+          </div>
+          <p className="mb-2 text-xs text-stone-500">Every later night starts exactly where the previous one stops, so no ayah is skipped or repeated.</p>
           <SchedulePreview nights={result} before={base} firstNightDate={masjid.firstNightDate} startAyah={masjid.startAyah} onlyChanged />
           <ErrorText error={error} />
           {saved && <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-brand-strong">{saved}</p>}
