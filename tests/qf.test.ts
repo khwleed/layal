@@ -1,3 +1,4 @@
+import { scopeAllowsTafsir } from '../src/fns/quran.functions'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDb, setDbForTesting } from '../src/server/db.server'
 import { audioUrl, cleanTranslation, idOfKey, keyOf, qfGet, setQfFetch, tafsirFor, tafsirParagraphs, versesInRange } from '../src/server/qf.server'
@@ -150,5 +151,14 @@ describe('Quran Foundation client', () => {
     expect(audioUrl('//mirrors.quranicaudio.com/x.mp3')).toBe('https://mirrors.quranicaudio.com/x.mp3')
     expect(audioUrl(null)).toBeNull()
     expect(cleanTranslation('In the name<sup foot_note=2>2</sup> of &quot;Allah&quot;')).toBe('In the name of "Allah"')
+  })
+})
+
+describe('scopeAllowsTafsir', () => {
+  it('hides tafsir when the granted scope lacks it', () => {
+    expect(scopeAllowsTafsir('content.quran.read content.audio.read')).toBe(false)
+    expect(scopeAllowsTafsir('content.quran.read content.tafsir.read')).toBe(true)
+    expect(scopeAllowsTafsir('content')).toBe(true)
+    expect(scopeAllowsTafsir(null)).toBe(true)
   })
 })

@@ -35,6 +35,13 @@ export type ReaderChunk = {
 
 let tafsirBlocked = false
 
+/** Tafsir is offered only when the granted token scope can include it (or before any token is known). */
+export function scopeAllowsTafsir(scope: string | null): boolean {
+  if (!scope) return true
+  const parts = scope.split(/\s+/)
+  return parts.includes('content') || parts.includes('content.tafsir.read')
+}
+
 /** Up to 50 verses for the reader: Quran Foundation first, labelled offline Arabic fallback otherwise. */
 export const getQuranChunk = createServerFn({ method: 'GET' })
   .validator(z.object({ start: ayah, end: ayah, translation: z.enum(['en', 'en-2', 'ur', 'none']) }))
@@ -45,7 +52,7 @@ export const getQuranChunk = createServerFn({ method: 'GET' })
     if (qfConfigured()) {
       try {
         const p = await versesInRange(data.start, end, trId)
-        return { source: 'quran-foundation', verses: p.verses, translationName: p.translationName, notice: null, env: p.env, recitationName: await recitationName(), tafsirAvailable: !tafsirBlocked }
+        return { source: 'quran-foundation', verses: p.verses, translationName: p.translationName, notice: null, env: p.env, recitationName: await recitationName(), tafsirAvailable: !tafsirBlocked && scopeAllowsTafsir(status.scope) }
       } catch (e) {
         console.error('[quran-foundation]', (e as Error).message)
         return fallback(data.start, end, 'Quran Foundation could not be reached just now, so only the Arabic text is shown from an offline copy.')
