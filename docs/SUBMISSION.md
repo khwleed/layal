@@ -43,7 +43,7 @@ All ten preliminary findings were confirmed. We also found:
 2. **Quran ID / User APIs** are not integrated: user scopes (`bookmark`, `reading_session`) and redirect URIs need an approval request from Quran Foundation. Bookmarks and reading are stored in this app and never presented as synced.
 3. **Map tiles** come from OpenStreetMap's standard tile server (CARTO's free basemaps now need an API key on public domains). That suits a demo under OSM's usage policy; real traffic needs a tile provider or self-hosted tiles.
 4. **Hosting**: Railway (free plan) with a `/data` volume via the included Dockerfile, plus `QF_*` secrets and `DEMO_MODE=1`. Free services sleep when idle, so the first visit can take a few seconds.
-5. **Demo data**: the demo uses real central London masajid from OpenStreetMap, but their 2027 schedules are simulated and labelled "Demo schedule". Outside the demo, the 63 real listings show unknown times and facilities until a masjid claims its listing.
+5. **Demo data**: the demo uses real central London masajid from OpenStreetMap, but their 2027 schedules are simulated and labelled "Demo schedule". Outside the demo, the 62 real listings show unknown times and facilities until a masjid claims its listing.
 
 ## Highest-value next steps
 
