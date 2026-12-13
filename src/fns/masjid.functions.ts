@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { requireRole, requireUser } from '../server/auth.server'
 import { db } from '../server/db.server'
 import { findMasjid, loadView, logChange, savePlannedEnds, slugify } from '../server/masjid.server'
-import { ayahText } from '../server/quran-text.server'
-import { generatePlan, MAX_NIGHTS } from '../lib/schedule'
+import { generatePlan, MAX_NIGHTS, resolve } from '../lib/schedule'
+import { toNights } from '../lib/view'
+import { partialEndByRakaat } from '../lib/coverage'
 import { TOTAL_AYAHS } from '../lib/quran'
 import type { Change, MasjidSummary } from '../lib/types'
 
@@ -33,13 +34,6 @@ export const searchMasjids = createServerFn({ method: 'GET' })
 export const getMasjidView = createServerFn({ method: 'GET' })
   .validator(z.object({ slug: z.string() }))
   .handler(async ({ data }) => loadView(data.slug))
-
-export const getAyahs = createServerFn({ method: 'GET' })
-  .validator(z.object({ start: ayah, end: ayah, lang: z.enum(['en', 'ur']) }))
-  .handler(async ({ data }) => {
-    if (data.end < data.start || data.end - data.start > 1500) throw new Error('Invalid range')
-    return ayahText(data.start, data.end, data.lang)
-  })
 
 // ------------------------------------------------------------------------------------------
 // Admin: create and configure
@@ -284,12 +278,34 @@ export const setFollow = createServerFn({ method: 'POST' })
   })
 
 export const setAttendance = createServerFn({ method: 'POST' })
-  .validator(z.object({ slug: z.string(), n: night, attended: z.boolean() }))
+  .validator(
+    z.object({
+      slug: z.string(),
+      n: night,
+      attended: z.boolean(),
+      /** Partial attendance: rakaat prayed (of the night's total). Omit for the whole night. */
+      heardRakaat: z.number().int().min(1).max(40).nullable().optional(),
+    }),
+  )
   .handler(async ({ data }) => {
     const user = requireUser()
     const m = findMasjid(data.slug)
     if (data.attended) {
-      db().prepare('INSERT OR IGNORE INTO attendance (user_id, masjid_id, n) VALUES (?, ?, ?)').run(user.id, m.id, data.n)
+      const view = loadView(data.slug)
+      if (data.n > view.todayNight) throw new Error('You can only record nights that have started.')
+      let heardEnd: number | null = null
+      const row = view.nights.find((x) => x.n === data.n)
+      const total = row?.rakaat ?? m.rakaat
+      if (data.heardRakaat && data.heardRakaat < total) {
+        const r = resolve(toNights(view.nights), m.startAyah)[data.n - 1]
+        if (r.end !== null) heardEnd = partialEndByRakaat(r.start, r.end, data.heardRakaat, total)
+      }
+      db()
+        .prepare(
+          `INSERT INTO attendance (user_id, masjid_id, n, heard_end, heard_rakaat, created_at) VALUES (?, ?, ?, ?, ?, datetime('now'))
+           ON CONFLICT (user_id, masjid_id, n) DO UPDATE SET heard_end = excluded.heard_end, heard_rakaat = excluded.heard_rakaat`,
+        )
+        .run(user.id, m.id, data.n, heardEnd, heardEnd === null ? null : data.heardRakaat)
       db().prepare('INSERT OR IGNORE INTO follows (user_id, masjid_id) VALUES (?, ?)').run(user.id, m.id)
     } else db().prepare('DELETE FROM attendance WHERE user_id = ? AND masjid_id = ? AND n = ?').run(user.id, m.id, data.n)
     return { ok: true }

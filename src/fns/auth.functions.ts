@@ -38,3 +38,11 @@ export const logout = createServerFn({ method: 'POST' }).handler(async () => {
   endSession()
   return { ok: true }
 })
+
+/** "Explore the demo": a throwaway guest account with a private, writable copy of one simulated masjid. */
+export const startDemo = createServerFn({ method: 'POST' }).handler(async () => {
+  const { createGuest } = await import('../server/demo.server')
+  const { userId, sandboxSlug } = createGuest()
+  startSession(userId)
+  return { sandboxSlug }
+})

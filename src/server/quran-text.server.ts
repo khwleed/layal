@@ -1,24 +1,25 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
-// Text: Uthmani script via the quran-json package (CC BY-SA 4.0), sourced from the Noble Qur'an Encyclopedia.
-export type Lang = 'en' | 'ur'
-type Chapter = { id: number; verses: { id: number; text: string; translation: string }[] }
+// OFFLINE FALLBACK ONLY. The Quran Foundation Content API (src/server/qf.server.ts) is the primary source.
+// When it is not configured or cannot be reached, the reader can still show the Arabic (Uthmani) text from the
+// bundled quran-json package (sourced from the Noble Qur'an Encyclopedia, CC BY-SA 4.0), clearly labelled as such.
+// Translations are not served from this fallback.
+type Chapter = { id: number; verses: { id: number; text: string }[] }
 
 const require = createRequire(import.meta.url)
-const cache = new Map<Lang, { text: string; translation: string }[]>()
+let flat: string[] | undefined
 
-function load(lang: Lang) {
-  let flat = cache.get(lang)
+function load() {
   if (!flat) {
-    const chapters = JSON.parse(readFileSync(require.resolve(`quran-json/dist/quran_${lang}.json`), 'utf8')) as Chapter[]
-    flat = chapters.flatMap((c) => c.verses.map((v) => ({ text: v.text, translation: v.translation })))
-    cache.set(lang, flat)
+    const chapters = JSON.parse(readFileSync(require.resolve('quran-json/dist/quran.json'), 'utf8')) as Chapter[]
+    flat = chapters.flatMap((c) => c.verses.map((v) => v.text))
   }
   return flat
 }
 
-export function ayahText(start: number, end: number, lang: Lang) {
-  const all = load(lang)
-  return all.slice(start - 1, end).map((v, i) => ({ id: start + i, ...v }))
+export function fallbackArabic(start: number, end: number) {
+  return load()
+    .slice(start - 1, end)
+    .map((text, i) => ({ id: start + i, text }))
 }

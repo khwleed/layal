@@ -17,6 +17,39 @@ export type MasjidInfo = {
   preset: PresetId
   snap: SnapUnit
   startAyah: number
+  lat: number | null
+  lng: number | null
+  postcode: string
+  /** HH:MM, 24h. Empty when unknown. */
+  startTime: string
+  durationMin: number | null
+  sisters: Tri
+  sistersNote: string
+  wheelchair: Tri
+  parking: Tri
+  capacity: number | null
+  typicalAttendance: number | null
+  attendanceBasis: AttendanceBasis
+  attendanceNote: string
+  attendanceUpdatedAt: string | null
+  website: string
+  affiliation: string
+  listing: 'participating' | 'directory'
+  verification: 'unverified' | 'pending' | 'verified'
+  verifiedAt: string | null
+  infoUpdatedAt: string | null
+  scheduleUpdatedAt: string | null
+  isDemo: boolean
+  sandbox: boolean
+}
+
+export type Tri = 'yes' | 'no' | 'unknown'
+export type AttendanceBasis = '' | 'masjid-estimate' | 'headcount' | 'historical'
+export const ATTENDANCE_BASIS_LABEL: Record<AttendanceBasis, string> = {
+  '': 'Source not given',
+  'masjid-estimate': 'Estimate provided by the masjid',
+  headcount: 'Headcount reported by the masjid',
+  historical: 'Typical attendance in previous years, reported by the masjid',
 }
 
 export type NightRow = {
@@ -48,6 +81,8 @@ export type MasjidView = {
     role: 'admin' | 'imam' | null
     following: boolean
     attended: number[]
+    /** Partial attendance: night -> last ayah heard. */
+    partial: Record<number, number>
   }
 }
 

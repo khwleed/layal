@@ -1,0 +1,44 @@
+import { createServerFn } from '@tanstack/react-start'
+import { z } from 'zod'
+import { requireUser } from '../server/auth.server'
+import { db } from '../server/db.server'
+import { TOTAL_AYAHS } from '../lib/quran'
+
+const range = z
+  .object({ start: z.number().int().min(1).max(TOTAL_AYAHS), end: z.number().int().min(1).max(TOTAL_AYAHS) })
+  .refine((r) => r.end >= r.start, 'The end must come after the start')
+
+/** Personal reading, kept separate from Taraweeh attendance. */
+export const addReading = createServerFn({ method: 'POST' })
+  .validator(range)
+  .handler(async ({ data }) => {
+    const user = requireUser()
+    db().prepare('INSERT INTO reading_log (user_id, start_ayah, end_ayah) VALUES (?, ?, ?)').run(user.id, data.start, data.end)
+    return { ok: true }
+  })
+
+export const deleteReading = createServerFn({ method: 'POST' })
+  .validator(z.object({ id: z.number().int() }))
+  .handler(async ({ data }) => {
+    const user = requireUser()
+    db().prepare('DELETE FROM reading_log WHERE id = ? AND user_id = ?').run(data.id, user.id)
+    return { ok: true }
+  })
+
+export const savePortion = createServerFn({ method: 'POST' })
+  .validator(z.object({ start: z.number().int().min(1).max(TOTAL_AYAHS), end: z.number().int().min(1).max(TOTAL_AYAHS), label: z.string().trim().max(120) }))
+  .handler(async ({ data }) => {
+    const user = requireUser()
+    if (data.end < data.start) throw new Error('Invalid range')
+    const exists = db().prepare('SELECT 1 FROM saved_portions WHERE user_id = ? AND start_ayah = ? AND end_ayah = ?').get(user.id, data.start, data.end)
+    if (!exists) db().prepare('INSERT INTO saved_portions (user_id, start_ayah, end_ayah, label) VALUES (?, ?, ?, ?)').run(user.id, data.start, data.end, data.label)
+    return { ok: true }
+  })
+
+export const deleteSaved = createServerFn({ method: 'POST' })
+  .validator(z.object({ id: z.number().int() }))
+  .handler(async ({ data }) => {
+    const user = requireUser()
+    db().prepare('DELETE FROM saved_portions WHERE id = ? AND user_id = ?').run(data.id, user.id)
+    return { ok: true }
+  })

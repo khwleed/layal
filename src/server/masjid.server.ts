@@ -1,7 +1,8 @@
 import { db } from './db.server'
 import { currentUser, roleIn } from './auth.server'
 import { nightOn, todayIn } from '../lib/dates'
-import type { Announcement, Change, MasjidInfo, MasjidView, NightRow } from '../lib/types'
+import type { Announcement, AttendanceBasis, Change, MasjidInfo, MasjidView, NightRow, Tri } from '../lib/types'
+import { DEMO_TODAY } from '../lib/demo'
 import { TOTAL_AYAHS } from '../lib/quran'
 import { MAX_NIGHTS } from '../lib/schedule'
 
@@ -20,6 +21,29 @@ type MasjidRow = {
   preset: string
   snap: string
   start_ayah: number
+  lat: number | null
+  lng: number | null
+  postcode: string
+  start_time: string
+  duration_min: number | null
+  sisters: string
+  sisters_note: string
+  wheelchair: string
+  parking: string
+  capacity: number | null
+  typical_attendance: number | null
+  attendance_basis: string
+  attendance_note: string
+  attendance_updated_at: string | null
+  website: string
+  affiliation: string
+  listing: string
+  verification: string
+  verified_at: string | null
+  info_updated_at: string | null
+  schedule_updated_at: string | null
+  is_demo: number
+  sandbox_user: number | null
 }
 
 const toInfo = (r: MasjidRow): MasjidInfo => ({
@@ -37,11 +61,51 @@ const toInfo = (r: MasjidRow): MasjidInfo => ({
   preset: r.preset as MasjidInfo['preset'],
   snap: r.snap as MasjidInfo['snap'],
   startAyah: r.start_ayah,
+  lat: r.lat,
+  lng: r.lng,
+  postcode: r.postcode,
+  startTime: r.start_time,
+  durationMin: r.duration_min,
+  sisters: r.sisters as Tri,
+  sistersNote: r.sisters_note,
+  wheelchair: r.wheelchair as Tri,
+  parking: r.parking as Tri,
+  capacity: r.capacity,
+  typicalAttendance: r.typical_attendance,
+  attendanceBasis: r.attendance_basis as AttendanceBasis,
+  attendanceNote: r.attendance_note,
+  attendanceUpdatedAt: r.attendance_updated_at,
+  website: r.website,
+  affiliation: r.affiliation,
+  listing: r.listing as MasjidInfo['listing'],
+  verification: r.verification as MasjidInfo['verification'],
+  verifiedAt: r.verified_at,
+  infoUpdatedAt: r.info_updated_at,
+  scheduleUpdatedAt: r.schedule_updated_at,
+  isDemo: !!r.is_demo,
+  sandbox: r.sandbox_user !== null,
 })
+
+export const rowToInfo = toInfo
+export type { MasjidRow }
+
+/** "Today" for a masjid: the fixed demo date for demo masajid, the real date in its timezone otherwise. */
+export function todayFor(m: Pick<MasjidInfo, 'isDemo' | 'timezone'>): string {
+  return m.isDemo ? DEMO_TODAY : todayIn(m.timezone)
+}
+
+export function todayNightFor(m: MasjidInfo): number {
+  return nightOn(m.firstNightDate, todayFor(m))
+}
+
+/** Hide other guests' private demo copies. */
+export function canSee(row: { sandbox_user: number | null }, userId: number | undefined) {
+  return row.sandbox_user === null || row.sandbox_user === userId
+}
 
 export function findMasjid(slug: string): MasjidInfo {
   const row = db().prepare('SELECT * FROM masjids WHERE slug = ?').get(slug) as MasjidRow | undefined
-  if (!row) throw new Error('Masjid not found')
+  if (!row || !canSee(row, currentUser()?.id)) throw new Error('Masjid not found')
   return toInfo(row)
 }
 
@@ -78,18 +142,14 @@ export function loadView(slug: string): MasjidView {
     nights: loadNights(masjid.id),
     announcements,
     updates,
-    todayNight: nightOn(masjid.firstNightDate, todayIn(masjid.timezone)),
+    todayNight: todayNightFor(masjid),
     viewer: {
       signedIn: !!user,
       role: user ? roleIn(masjid.id, user.id) : null,
       following: user
         ? !!db().prepare('SELECT 1 FROM follows WHERE user_id = ? AND masjid_id = ?').get(user.id, masjid.id)
         : false,
-      attended: user
-        ? (db().prepare('SELECT n FROM attendance WHERE user_id = ? AND masjid_id = ? ORDER BY n').all(user.id, masjid.id) as { n: number }[]).map(
-            (r) => r.n,
-          )
-        : [],
+      ...attendanceFor(user?.id, masjid.id),
     },
   }
 }
@@ -113,6 +173,7 @@ export function savePlannedEnds(masjidId: number, plan: PlannedEnds) {
         throw new Error(`Invalid ayah for night ${n}`)
       stmt.run(masjidId, n, plannedEnd)
     }
+    touchSchedule(masjidId)
   })
   tx()
 }
@@ -128,4 +189,19 @@ export function slugify(name: string): string {
   let slug = base
   for (let i = 2; db().prepare('SELECT 1 FROM masjids WHERE slug = ?').get(slug); i++) slug = `${base}-${i}`
   return slug
+}
+
+function attendanceFor(userId: number | undefined, masjidId: number) {
+  if (!userId) return { attended: [], partial: {} }
+  const rows = db().prepare('SELECT n, heard_end FROM attendance WHERE user_id = ? AND masjid_id = ? ORDER BY n').all(userId, masjidId) as {
+    n: number
+    heard_end: number | null
+  }[]
+  const partial: Record<number, number> = {}
+  for (const r of rows) if (r.heard_end !== null) partial[r.n] = r.heard_end
+  return { attended: rows.map((r) => r.n), partial }
+}
+
+export function touchSchedule(masjidId: number) {
+  db().prepare("UPDATE masjids SET schedule_updated_at = datetime('now') WHERE id = ?").run(masjidId)
 }
