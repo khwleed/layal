@@ -33,7 +33,7 @@ What this shows:
 - OAuth2 client-credentials token obtained server-side; scope negotiated automatically (`content` refused, `content.quran.read content.audio.read` granted).
 - Verified Uthmani text, English (Saheeh International) and Urdu (Maududi) translations with footnote markup stripped, and Mishari al-Afasy verse audio.
 - Global ayah ids map correctly to verse keys across a surah boundary (1:7 → 2:1) and at the very end of the mushaf (114:6).
-- Tafsir is refused (403 `insufficient_scope`) because this client has not been granted `content.tafsir.read`; the reader hides the Tafsir button until it is.
+- *Superseded below:* at this first run tafsir returned 403 because the client requested the singular `content.tafsir.read`, which does not exist. The correct, granted scope is `content.tafsirs.read` (see "Tafsir scope").
 
 ## In-browser check (13 Dec 2026, production keys, local dev server)
 

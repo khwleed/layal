@@ -10,19 +10,21 @@ Built for the LaunchGood BuildGood hackathon (Quran track).
 
 | Area | Highlights |
 | --- | --- |
-| **Discover** (`/`) | Leaflet map synced with the result list, geolocation (with permission, rounded, never stored), postcode/town search via postcodes.io, search by Quran portion ("Maryam", "Juz 16", "2:255"), filters (rakaat, sisters' space, step-free, parking, start time, distance, verified, khatm by 27, new to me), compare up to 3 |
-| **Tonight's Quran** (`/m/:slug/night/:n`) | Planned vs confirmed vs estimated status, reading/listening estimates, Quran Foundation Arabic + English/Urdu translation, verse audio with continuous play, surah index, focus mode, adjustable Arabic size, Quran.com and reflection links, private full or partial attendance, save for later |
-| **My Quran** (`/me`) | Cross-masjid interval union (overlaps count once): confirmed heard, estimated heard, personally read, upcoming and missing. Whole-mushaf ribbon, 30-juz atlas with surah drill-down, actions on any gap (find masajid reciting it, read, listen, save, mark read), deterministic recommendations ("Tonight's recitation includes 45 verses you haven't heard yet") |
-| **Schedule engine** | Existing adjustment strategies (keep khatm night, shift, absorb, new khatm, none) now visualised: animated before/after plan chart, ±page/±ruku quick adjust, one-tap "Followed the plan" with undo, public schedule notices |
-| **Trust** | Verified / pending / unverified profiles, unclaimed directory listings showing "Unknown" rather than guesses, correction and claim requests, reviewer queue (`/review`, `SITE_ADMIN_EMAILS`), sourced congregation figures, last-updated timestamps, QR entrance poster, printable schedule |
-| **Demo** | 13 fictional Birmingham masajid on a fixed date (21 Feb 2027, night 15), one-click guest demo with a private writable copy of a masjid |
+| **Home and Discover** (`/`) | For someone who follows a masjid: a Tonight panel (where, when, tonight's portion, planned or confirmed, verses new to them, the imam's latest schedule notice, journey progress) with **Prepare for tonight**. For first-time visitors: a three-line explanation and **Explore the demo**. Then the Leaflet map synced with the result list, geolocation (with permission, rounded, never stored), postcode/town search via postcodes.io, search by Quran portion ("Maryam", "Juz 16", "2:255"), filters (rakaat, sisters' space, step-free, parking, start time, length, congregation size from the masjid's own figures, distance, verified, khatm by 27, new to me), sorts (nearest, earliest start, shortest, earliest khatm, most new to me), compare up to 3. Distances are labelled straight-line |
+| **Tonight's Quran** (`/m/:slug/night/:n`) | Planned vs confirmed vs estimated status, reading/listening estimates, Quran Foundation Arabic + English/Urdu translation, tafsir (Ibn Kathir in English and Urdu), reciter choice, one persistent audio player (verse highlight, previous/next, progress) with continuous play, surah index, focus mode, adjustable Arabic size, Quran.com and reflection links, private full or partial attendance (partial by rakaat, marked estimated, or by exact last verse), bookmarks saved in this app |
+| **My Quran** (`/me`) | Cross-masjid interval union (overlaps count once): confirmed heard, estimated heard, personally read, upcoming and missing. Whole-mushaf ribbon, a radial 30-juz atlas (each wedge's bands are its real confirmed / estimated / read / upcoming / missing shares; newly heard juz glow once) with an accessible grid view and surah drill-down, actions on any gap (find masajid reciting it, read, listen, save, mark read), recommendations filtered by the person's own saved area, travel radius, rakaat, sisters' space, step-free access and maximum length before ranking by unheard verses |
+| **Schedule engine** | Existing adjustment strategies (keep khatm night, shift, absorb, new khatm, none) now visualised: animated before/after plan chart, ±page/±ruku quick adjust, one-tap "Followed the plan" with undo, a one-sentence consequence (stopping verse, new nightly average, khatm kept or moved), public schedule notices |
+| **Trust** | Verified / pending / unverified profiles, unclaimed directory listings showing "Unknown" rather than guesses, correction and claim requests, reviewer queue (`/review`, role granted only from the server console), sourced congregation figures, last-updated timestamps, QR entrance poster, printable schedule |
+| **Demo** | 13 fictional Birmingham masajid on a fixed date (21 Feb 2027, night 15), one-click guest demo with a private writable copy of a masjid. Enabled only by `DEMO_MODE=1` in production; shared demo logins are disabled there; guest sessions are rate-limited |
 
 ## Quran Foundation integration
 
 `src/server/qf.server.ts` implements the Content API v4 on the server:
 
 - OAuth2 client credentials, token reuse until expiry and refresh on 401, automatic scope negotiation, `User-Agent` header (required by QF's edge).
-- `verses/by_range` (falling back to `verses/by_chapter` paging), with `text_uthmani`, inline translations (`translation_fields=resource_name`) and ayah audio; tafsir by ayah; recitation names from `/resources/recitations`.
+- `verses/by_range` (falling back to `verses/by_chapter` paging), with `text_uthmani`, inline translations (`translation_fields=resource_name`) and ayah audio; tafsir by ayah; reciter names from `/resources/recitations`.
+- Granted production scopes: `content.quran.read content.audio.read content.tafsirs.read content.translations.read` (the plural names matter). `content.resources.read` is not granted, and the client never requests it in the same token.
+- **Not integrated: Quran ID and the User APIs.** They need user scopes (`bookmark`, `reading_session`) and registered redirect URIs that require an approval request from Quran Foundation, which wasn't possible before the deadline. Bookmarks and reading progress are therefore stored in this app's own database and labelled that way; nothing is presented as synced to Quran.com.
 - Every response is validated against the requested global ayah ids so verses can never drift; translation footnote markup and tafsir HTML are reduced to plain text.
 - SQLite cache (`qf_cache`), so content read once keeps working through short outages.
 - If QF is not configured or unreachable, the reader shows **only** Arabic text from the bundled offline copy and says so; translations are never served from the fallback.
@@ -41,12 +43,11 @@ The `/about` page also performs a live check and shows the connection status, la
 | --- | --- | --- |
 | `QF_CLIENT_ID`, `QF_CLIENT_SECRET` | yes, for Quran content | Quran Foundation API client (from https://dev-console.quran.foundation/). Server only. |
 | `QF_ENV` | no | `production` or `prelive` (default). Prelive only holds a sample of surahs 1 and 2. |
-| `QF_SCOPE` | no | Force a scope; otherwise negotiated (`content` → `content.quran.read content.audio.read …`). Tafsir needs `content.tafsirs.read`. |
+| `QF_SCOPE` | no | Force a scope; otherwise negotiated, widest first (`content.quran.read content.audio.read content.tafsirs.read content.translations.read`, then narrower sets). |
 | `QF_TRANSLATION_EN`, `QF_TRANSLATION_UR`, `QF_TAFSIR_EN`, `QF_TAFSIR_UR`, `QF_RECITATION` | no | Resource ids (defaults 20, 97, 169, 160, 7). |
 | `DATABASE_PATH` | no | SQLite file (default `data/taraweeh.db`). Must be on a persistent volume in production. |
 | `DEMO_MODE` | no | `1` creates the simulated demo on first use and enables the guest demo. Only `is_demo` rows are ever written. |
 | `ALLOW_DEMO_SEED` | no | `1` lets `npm run seed:demo` run with `NODE_ENV=production`. |
-| `SITE_ADMIN_EMAILS` | no | Comma-separated reviewer emails for `/review` (verification and correction requests). |
 | `PORT` | no | Default 3000. |
 
 Put local values in `.env.local` (git-ignored) and start with `node --env-file=.env.local …`, or set them in your host's secret manager. Never commit credentials.
@@ -69,30 +70,27 @@ DATABASE_PATH=/data/taraweeh.db DEMO_MODE=1 node --env-file=.env.local node_modu
 # or: npm start, with the variables set in the environment
 ```
 
-Deploy anywhere that runs Node 22 with a persistent disk for SQLite (Fly.io volume, Railway volume, Render disk, a VPS). `better-sqlite3` is a native module, so allow its install script (`npm ci` on the target platform). Serve over HTTPS; session cookies are `Secure` in production.
+Deploy anywhere that runs Node 22 with a persistent disk for SQLite. A `Dockerfile` is included (database at `/data/taraweeh.db`).
+
+**Railway (free plan works):** create a service from this repo (or `railway up` from a checkout), add a volume mounted at `/data`, set `QF_CLIENT_ID`, `QF_CLIENT_SECRET`, `QF_ENV=production`, `DEMO_MODE=1`, `DATABASE_PATH=/data/taraweeh.db`, and generate a domain. Serve over HTTPS; session cookies are `Secure` in production.
+
+Reviewers (verification and correction queue at `/review`) are granted from the server console: `npx tsx scripts/grant-reviewer.ts someone@example.org` (`--revoke` to remove). Signup doesn't verify email ownership, so reviewer rights are never derived from an email address.
 
 Schema changes are additive and run automatically on start (`migrate()` in `src/server/db.server.ts`): new tables and defaulted columns only, so existing data is preserved.
 
 ## Tests
 
 ```bash
-npm test           # 131 tests
+npm test           # 146 tests
 npm run typecheck
 npm run build
 ```
 
-Covered: Quran range conversion at surah boundaries and the first/last ayat, QF auth/caching/scope fallback/incomplete ranges (mocked HTTP), cross-masjid interval union, confirmed vs estimated coverage, cancelled and partially attended nights, portion matching and recommendations, schedule continuity for every preset × adjustment × over/under-read, geographic filtering, migrations on an old schema, demo isolation and production guard, and role permissions.
+Covered: Quran range conversion at surah boundaries and the first/last ayat, QF auth/caching/scope fallback/incomplete ranges (mocked HTTP), cross-masjid interval union, confirmed vs estimated coverage, cancelled and partially attended nights, portion matching and recommendations, schedule continuity for every preset × adjustment × over/under-read, geographic filtering, migrations on an old schema, demo isolation and production guard, and role permissions; plus regression tests for reviewer privileges, sandbox visibility in every listing, demo-off configuration, demo accounts' read-only access, guest rate limiting, attendance validation (before Ramadan, future, cancelled and unplanned nights), exact stopping verses, history snapshots when a masjid re-plans, and practical preferences.
 
-## Demo script (about 3 minutes)
+## Demo script (under 4 minutes)
 
-1. **Discover.** Open `/`. Point out the simulated Birmingham banner, the map and list moving together, and a card's tonight range, pace, khatm night and sourced congregation. Type **Maryam**: the list narrows to masajid reciting Surah Maryam from tonight, with the night they reach it.
-2. **Explore the demo.** Click **Start the demo**. You land on **My Quran**: 14 nights at 5 masajid, with overlapping nights counted once. Point out confirmed (solid) vs estimated (hatched) vs read yourself (gold). Tap **Juz 10** (missing), then a gap: see which nearby masjid recites it tonight, then Read or Listen.
-3. **Recommendation.** "Tonight, near Birmingham" explains each match in verses: "Tonight's recitation includes 302 verses you haven't heard yet."
-4. **Tonight's Quran.** Open a recommended masjid's night. Read & listen: Quran Foundation Arabic, Saheeh International / Urdu, al-Afasy audio playing verse by verse, focus mode. Show the "Quran Foundation" attribution and `/about` live status.
-5. **Attend.** Tap **I prayed here** (or **Only part of it**, 8 of 20 rakaat). Back on **My Quran**, the new portion appears without double counting.
-6. **The imam.** Go to **Masjid management → Al-Furqan Community Masjid** (your private copy). Tap **Stopped elsewhere**, then **+1 page** three times. The plan chart animates: the previous plan shows as a ghost, later nights shrink, and the khatm stays on its night. Save.
-7. **The congregation sees it.** Open the masjid's public page: the schedule update notice, the redrawn plan and tomorrow's new range are there immediately.
-8. **Trust & adoption.** Show Practical information (Unknown where unknown), the QR entrance poster, the printable schedule, and **Claim this masjid** on an unclaimed listing.
+See [docs/DEMO.md](docs/DEMO.md) for the rehearsable sequence with timings.
 
 ## How it's built
 

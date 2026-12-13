@@ -15,26 +15,39 @@ All ten preliminary findings were confirmed. We also found:
 - Handwritten surah overviews and key passages carried no disclaimer.
 - There was no way to correct or claim a listing, and no notion of unknown information.
 
+## Second audit (finalist round) and fixes
+
+| Finding | Fix | Regression test |
+| --- | --- | --- |
+| Reviewer rights came from `SITE_ADMIN_EMAILS`, but signup doesn't verify email ownership | Role stored on the user row, granted only from the server console; demo accounts can never review | `server.test.ts` "grants reviewer rights only from the database role" |
+| `searchMasjids` bypassed sandbox visibility | One `canSee` rule used by Discover, search and every slug lookup | "never shows one guest's private copy to anyone else" |
+| Demo always on; shared demo accounts writable by anyone with the published password | Demo only with `DEMO_MODE=1` in production (rows hidden otherwise); shared demo logins refused in production; demo users can only write their own sandbox, can't create listings or add team members; `@demo.test` signups refused; guest sessions rate-limited per network and overall | "hides every demo masjid when the demo is off", permissions test, rate-limit test |
+| My Quran used hard-coded Birmingham for recommendations | Saved area (rounded to ~1 km, private), travel radius, rakaat, sisters' space, step-free and maximum length; demo area lives only on demo accounts | "practical preferences", "gives genuine accounts no area" |
+| Partial attendance by rakaat looked exact | Optional exact last verse; rakaat stays "estimated"; exact + masjid-confirmed counts as confirmed | "attendance validation", "exact stopping verse" |
+| Attendance accepted cancelled, unplanned and pre-Ramadan nights | Server rejects them with a clear message | "rejects nights before Ramadan, future, cancelled…" |
+| Later re-plans rewrote personal history | Unconfirmed nights snapshot their expected range when recorded; only the masjid's own confirmation replaces it | "personal history stability" |
+| Tafsir scope contradictions across docs | All docs now state the granted plural scopes | n/a |
+
 ## Rubric self-assessment
 
 | Criterion (weight) | Evidence | Self-score |
 | --- | --- | --- |
 | **Community impact** (30%) | Solves fragmented UK Taraweeh information. A QR entrance poster lets one masjid onboard its whole congregation without an app install. Printable schedule for elderly members. Privacy-first attendance. Sourced congregation figures, no ranking by merit, Unknown instead of guesses, claim/correction workflow and verification. Partial attendance for people who leave early (carers, shift workers). | Strong |
-| **Use of Quran Foundation APIs** (25%) | Content API is the primary source for Arabic text, English/Urdu translations and verse audio, with server-side OAuth2, caching and validation, verified live on production (`docs/QF_EVIDENCE.md`, `/about` live check). Quran.com verse and reflection links. Gaps: tafsir is wired but blocked by scope; Quran ID and User APIs are not implemented. | Good; strong once tafsir scope is granted |
-| **Product quality** (25%) | 131 tests including schedule continuity across every preset × adjustment, migrations, permissions and demo isolation. Additive migrations. Production build and server smoke-tested. Desktop and mobile, dark and light checked in a browser. Graceful handling of denied location, missing tiles, QF outages and missing credentials. | Strong |
-| **Innovation** (20%) | Cross-masjid ayah-level coverage, so overlaps count once. Search masajid by Quran portion. Deterministic "verses you haven't heard" recommendations. The animated plan chart shows how one night ripples through the month. | Strong |
+| **Use of Quran Foundation APIs** (25%) | Content API is the primary source for Arabic text, English/Urdu translations, tafsir (Ibn Kathir EN/UR), verse audio with reciter choice named by the API, with server-side OAuth2, scope negotiation, caching and validation, verified live on production (`docs/QF_EVIDENCE.md`, `/about` live check). Quran.com verse and QuranReflect links. Gap: Quran ID and the User APIs need an approval request we couldn't complete before the deadline, so bookmarks and reading stay in-app and are labelled that way. | Strong |
+| **Product quality** (25%) | 146 tests, including regression tests for every audit finding above, including schedule continuity across every preset × adjustment, migrations, permissions and demo isolation. Additive migrations. Production build and server smoke-tested. Desktop and mobile, dark and light checked in a browser. Graceful handling of denied location, missing tiles, QF outages and missing credentials. | Strong |
+| **Innovation** (20%) | Cross-masjid ayah-level coverage, so overlaps count once, drawn as a radial juz rosette from the real bitmask. Search masajid by Quran portion. Deterministic "verses you haven't heard" recommendations. The animated plan chart shows how one night ripples through the month. | Strong |
 
 ## Remaining blockers and limitations
 
 1. **Tafsir scope.** Resolved on 13 Dec: `content.tafsirs.read` and `content.translations.read` are granted and requested by the app.
-2. **Quran ID / User APIs** (bookmarks and reading progress sync) are not implemented. Bookmarks and reading are stored locally in the app, ready to sync.
+2. **Quran ID / User APIs** are not integrated: user scopes (`bookmark`, `reading_session`) and redirect URIs need an approval request from Quran Foundation. Bookmarks and reading are stored in this app and never presented as synced.
 3. **Map tiles** use CARTO's free basemap; production traffic needs a paid plan or self-hosted tiles.
-4. **Hosting**: needs a Node 22 host with a persistent volume for SQLite, plus `QF_*` secrets and `DEMO_MODE=1` for the public demo.
+4. **Hosting**: Railway (free plan) with a `/data` volume via the included Dockerfile, plus `QF_*` secrets and `DEMO_MODE=1`. Free services sleep when idle, so the first visit can take a few seconds.
 5. **Demo data** is fictional and labelled throughout. Real masajid need the onboarding and verification flow.
 
 ## Highest-value next steps
 
-1. Get the tafsir scope, then add Quran ID sign-in so bookmarks and reading sync with Quran.com.
-2. Deploy (Fly.io or Railway with a volume) and record the demo against the live URL.
+1. Request Quran ID user scopes and add sign-in so bookmarks and reading sync with Quran.com.
+2. A lightweight multi-night planner using the same coverage engine.
 3. Add a "Tonight" push or WhatsApp-friendly daily card per masjid.
 4. Hold a pilot with two or three real masajid for Ramadan 2027 using the verification flow.
