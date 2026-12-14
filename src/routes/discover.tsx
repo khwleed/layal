@@ -3,13 +3,13 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
 import { discover, getHome, type DiscoverCard } from '../fns/discover.functions'
 import { TonightPanel } from '../components/home/TonightPanel'
-import { startDemo } from '../fns/auth.functions'
 import { MasjidCard } from '../components/discover/MasjidCard'
 import { interpret, parsePortion } from '../lib/search'
 import { useCompareList } from '../lib/compare'
 import { formatRange, TOTAL_AYAHS } from '../lib/quran'
 import { ColumnsIcon, ListIcon, LocateIcon, MapIcon, SearchIcon, SlidersIcon, SparkIcon, XIcon } from '../components/icons'
 import { cx } from '../components/ui'
+import { PUBLIC_DEMO_SLUG } from '../lib/demo'
 
 const MasjidMap = lazy(() => import('../components/discover/MasjidMap').then((m) => ({ default: m.MasjidMap })))
 
@@ -180,7 +180,8 @@ function Discover() {
     document.getElementById(`card-${slug}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
-  const allDemo = data.cards.some((c) => c.isDemo)
+  // A demo session (simulated schedules on real masajid). Al Demo Masjid alone does not count: everyone sees it.
+  const allDemo = data.cards.some((c) => c.isDemo && c.slug !== PUBLIC_DEMO_SLUG)
 
   return (
     <div className="lg:grid lg:h-[100dvh] lg:grid-cols-[minmax(380px,460px)_minmax(0,1fr)]">
@@ -267,7 +268,7 @@ function Discover() {
             </label>
           )}
           {data.home && !portion && <TonightPanel home={data.home} />}
-          {!allDemo && data.cards.length > 0 && !data.cards.some((c) => c.listing === 'participating') && !portion && (
+          {!allDemo && data.cards.length > 0 && !data.cards.some((c) => c.listing === 'participating' && !c.isDemo) && !portion && (
             <div className="rounded-2xl border border-stone-200 bg-surface p-4 text-sm text-stone-600">
               <p className="font-semibold text-stone-900">These are real masajid near you, from OpenStreetMap.</p>
               <p className="mt-1">
@@ -280,7 +281,6 @@ function Discover() {
               </p>
             </div>
           )}
-          {!data.signedIn && <DemoInvite />}
           {results.length === 0 ? (
             <Empty portion={!!portion} filters={activeFilterCount(filters) > 0} reset={() => setFilters(DEFAULT_FILTERS)} />
           ) : (
@@ -335,41 +335,6 @@ function Discover() {
     </div>
   )
 
-  function DemoInvite() {
-    const [busy, setBusy] = useState(false)
-    const [err, setErr] = useState<string | null>(null)
-    return (
-      <div className="hero-pattern overflow-hidden rounded-2xl bg-hero p-5 text-hero-ink">
-        <p className="font-display text-xl leading-snug">Every masjid’s Taraweeh, one Quran journey.</p>
-        <ol className="mt-3 space-y-1.5 text-sm text-hero-soft">
-          <li><span className="text-gold">1</span>&ensp;See which part of the Quran each masjid near you recites tonight.</li>
-          <li><span className="text-gold">2</span>&ensp;Prepare with the Arabic, a translation, recitation and tafsir.</li>
-          <li><span className="text-gold">3</span>&ensp;Watch your own journey through the Quran fill in, across every masjid you pray at.</li>
-        </ol>
-        <p className="mt-3 text-xs text-hero-soft">Try it in a simulated Ramadan, already at night 15. No sign-up, and your changes stay private.</p>
-        <button
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true)
-            setErr(null)
-            try {
-              await startDemo()
-              await router.invalidate()
-              window.scrollTo({ top: 0 })
-            } catch (e) {
-              setErr((e as Error).message)
-            } finally {
-              setBusy(false)
-            }
-          }}
-          className="mt-3 h-10 rounded-xl bg-gold px-4 text-sm font-bold text-on-gold disabled:opacity-60"
-        >
-          {busy ? 'Setting up…' : 'Explore the demo'}
-        </button>
-        {err && <p className="mt-2 text-xs text-amber-200">{err}</p>}
-      </div>
-    )
-  }
 }
 
 function FilterPanel({ f, set, signedIn, portion }: { f: Filters; set: (f: Filters) => void; signedIn: boolean; portion: boolean }) {

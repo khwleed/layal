@@ -1,6 +1,5 @@
-import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
-import { useState, type ReactNode } from 'react'
-import { startDemo } from '../fns/auth.functions'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { BrandMark } from '../components/Onboarding'
 import { ArrowRightIcon, SettingsIcon, BookIcon, CalendarIcon, CheckCircleIcon, FlameIcon, MasjidIcon, SearchIcon } from '../components/icons'
 
@@ -49,7 +48,6 @@ function Landing() {
                 Register your masjid
               </CtaLink>
             </div>
-            {!viewer && <DemoLink />}
           </div>
           <TonightPreview />
         </section>
@@ -85,37 +83,6 @@ function Landing() {
         <a className="underline" href="https://quranenc.com" target="_blank" rel="noreferrer">Noble Qur’an Encyclopedia</a> via{' '}
         <a className="underline" href="https://github.com/risan/quran-json" target="_blank" rel="noreferrer">quran-json</a> (CC BY-SA 4.0).
       </footer>
-    </div>
-  )
-}
-
-/** A throwaway demo account with a private copy of a simulated masjid, so visitors can try everything first. */
-function DemoLink() {
-  const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  return (
-    <div className="mt-4 text-sm text-stone-500">
-      Just looking?{' '}
-      <button
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true)
-          setErr(null)
-          try {
-            await startDemo()
-            await router.invalidate()
-            await router.navigate({ to: '/me' })
-          } catch (e) {
-            setErr((e as Error).message)
-            setBusy(false)
-          }
-        }}
-        className="font-semibold text-brand underline-offset-4 hover:underline disabled:opacity-60"
-      >
-        {busy ? 'Setting up your demo…' : 'Explore the demo'}
-      </button>
-      {err && <p className="mt-1 text-amber-700">{err}</p>}
     </div>
   )
 }

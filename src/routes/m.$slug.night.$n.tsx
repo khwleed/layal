@@ -187,7 +187,7 @@ function AfterTaraweeh({ view, n, night, nextLabel, nextN }: { view: ReturnType<
           <Link to="/signup" search={{ redirect: `/m/${masjid.slug}/night/${n}` }} className="font-semibold text-brand underline">
             Create a free account
           </Link>{' '}
-          or explore the demo to record the nights you pray. Your attendance is private and is never shown to the masjid or anyone else.
+          to record the nights you pray. Your attendance is private and is never shown to the masjid or anyone else.
         </p>
       ) : !started ? (
         <p className="mt-2 text-sm text-stone-600">You can record this night once it begins.</p>

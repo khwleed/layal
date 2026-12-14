@@ -6,7 +6,7 @@ import { rowToInfo, type MasjidRow } from '../server/masjid.server'
 import { buildCard, userHeard, visibleMasjidRows } from '../server/discover.server'
 import { loadPrefs } from '../server/prefs.server'
 import { demoEnabled } from '../server/auth.server'
-import { DEFAULT_AREA, DEMO_AREA } from '../lib/demo'
+import { DEFAULT_AREA, DEMO_AREA, PUBLIC_DEMO_SLUG } from '../lib/demo'
 import { nightDate } from '../lib/dates'
 import { distanceKm } from '../lib/geo'
 import { tally } from '../lib/coverage'
@@ -55,7 +55,8 @@ export const discover = createServerFn({ method: 'GET' })
       }
     }
     cards.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) || a.name.localeCompare(b.name))
-    if (!origin && demoOn && cards.some((c) => c.isDemo)) {
+    // Inside a demo session (simulated schedules on real masajid), measure from the pinned demo area.
+    if (!origin && demoOn && cards.some((c) => c.isDemo && c.slug !== PUBLIC_DEMO_SLUG)) {
       origin = { lat: DEMO_AREA.lat, lng: DEMO_AREA.lng }
       originLabel = DEMO_AREA.name
       for (const c of cards) c.distanceKm = c.lat !== null && c.lng !== null ? distanceKm(origin, { lat: c.lat, lng: c.lng }) : null

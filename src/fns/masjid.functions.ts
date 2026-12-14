@@ -26,6 +26,9 @@ export const searchMasjids = createServerFn({ method: 'GET' })
   .validator(z.object({ q: z.string().max(100) }))
   .handler(async ({ data }): Promise<MasjidSummary[]> => {
     // Same visibility rule as Discover: never another guest's sandbox, never demo rows when the demo is off.
+    // Creates Al Demo Masjid on first use, so it can be followed from /join like any other masjid.
+    const { ensureDemo } = await import('../server/demo.server')
+    ensureDemo()
     const q = data.q.trim().toLowerCase()
     return visibleMasjidRows(currentUser()?.id)
       .filter((r) => !q || r.name.toLowerCase().includes(q) || r.city.toLowerCase().includes(q) || r.address.toLowerCase().includes(q))
@@ -36,7 +39,11 @@ export const searchMasjids = createServerFn({ method: 'GET' })
 
 export const getMasjidView = createServerFn({ method: 'GET' })
   .validator(z.object({ slug: z.string() }))
-  .handler(async ({ data }) => loadView(data.slug))
+  .handler(async ({ data }) => {
+    const { ensureDemo } = await import('../server/demo.server')
+    ensureDemo()
+    return loadView(data.slug)
+  })
 
 // ------------------------------------------------------------------------------------------
 // Admin: create and configure
