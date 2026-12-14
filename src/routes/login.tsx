@@ -1,6 +1,7 @@
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { z } from 'zod'
+import { safePath } from '../lib/safepath'
 import { login } from '../fns/auth.functions'
 import { Button, ErrorText, Field, Input, useAction } from '../components/ui'
 import { OnboardingLayout } from '../components/Onboarding'
@@ -13,9 +14,8 @@ export const Route = createFileRoute('/login')({
   component: Login,
 })
 
-export function safeRedirect(r?: string) {
-  return r && r.startsWith('/') && !r.startsWith('//') ? r : '/me'
-}
+/** Where to go after signing in: a same-site path only (see safePath), else My Quran. */
+export const safeRedirect = (r?: string) => safePath(r, '/me')
 
 function Login() {
   const { redirect, quranid } = Route.useSearch()

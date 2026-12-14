@@ -274,3 +274,12 @@ function fakeQfKeepCalls(calls: Call[], statuses: number[]) {
     return new Response('{}', { status: s.shift() ?? 200 })
   }) as typeof fetch)
 }
+
+describe('safe redirects for ?redirect= and ?next=', () => {
+  it('only ever allows same-site paths, including after the browser normalises them', async () => {
+    const { safePath } = await import('../src/lib/safepath')
+    expect(safePath('/m/x?quranid=welcome', '/me')).toBe('/m/x?quranid=welcome')
+    for (const bad of ['/\\evil.com', '//evil.com', '/.//evil.com', '/\t/evil.com', 'https://evil.com', 'javascript:alert(1)', undefined])
+      expect(safePath(bad, '/me')).toBe('/me')
+  })
+})

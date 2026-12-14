@@ -17,6 +17,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEq
 import { db } from './db.server'
 import { QF_USER_AGENT, qfConfig, qfConfigured, qfFetch } from './qf.server'
 import { fromAyahId } from '../lib/quran'
+import { safePath } from '../lib/safepath'
 
 export const QID_COOKIE = 'tt_qid'
 export const CALLBACK_PATH = '/auth/quran-id/callback'
@@ -45,16 +46,7 @@ export function pkcePair() {
 }
 
 /** Only same-site relative paths, so the callback can never be turned into an open redirect. */
-export function safeReturnTo(r: string | null | undefined, fallback = '/'): string {
-  // Browsers drop tabs and newlines inside URLs, so "/\t/evil.com" would become "//evil.com": refuse all control characters.
-  if (!r || /[\x00-\x1f\x7f\\]/.test(r) || !r.startsWith('/') || r.startsWith('//')) return fallback
-  const u = new URL(r, 'http://same-origin.invalid')
-  if (u.origin !== 'http://same-origin.invalid') return fallback
-  // Check the normalised result too: "/.//evil.com" and "/a/..//evil.com" both come out as "//evil.com".
-  const out = u.pathname + u.search + u.hash
-  if (!out.startsWith('/') || out.startsWith('//') || out.startsWith('/\\')) return fallback
-  return out
-}
+export const safeReturnTo = safePath
 
 // ---------------------------------------------------------------------------------------------
 // Token encryption at rest (AES-256-GCM). The key is derived from a server secret; without it the stored tokens are useless.
