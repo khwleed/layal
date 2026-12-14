@@ -277,9 +277,11 @@ function Discover() {
   const filterCount = activeFilterCount(filters, sort, s.night)
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 lg:px-8">
+    // On large screens the page is exactly one window tall: the header sits at the top, the list scrolls in its own
+    // column and the map fills the rest, so the whole map is always in view.
+    <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 lg:flex lg:h-[100dvh] lg:min-h-[560px] lg:flex-col lg:px-8">
       {/* Open, minimal Discover header — no enclosing container */}
-      <header className="space-y-4">
+      <header className="space-y-4 lg:shrink-0">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="font-display text-2xl tracking-tight text-stone-900 md:text-3xl">Discover</h1>
           <p className="text-xs text-stone-500" aria-live="polite">
@@ -438,10 +440,10 @@ function Discover() {
       <div
         ref={splitContainerRef}
         className={cx(
-          'mt-6 transition-[gap] duration-200',
+          'mt-6 transition-[gap] duration-200 lg:min-h-0 lg:flex-1',
           layout === 'balanced'
-            ? 'lg:flex lg:items-start lg:gap-0'
-            : 'lg:grid lg:grid-cols-[minmax(300px,34%)_minmax(0,1fr)] lg:items-start lg:gap-5',
+            ? 'lg:flex lg:items-stretch lg:gap-0'
+            : 'lg:grid lg:grid-cols-[minmax(300px,34%)_minmax(0,1fr)] lg:items-stretch lg:gap-5',
         )}
       >
         {/* Results column */}
@@ -449,7 +451,7 @@ function Discover() {
           aria-label="Masjid results"
           style={layout === 'balanced' ? { flexBasis: `${listPct}%` } : undefined}
           className={cx(
-            'min-w-0 space-y-3',
+            'min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:overscroll-contain',
             layout === 'balanced' && 'lg:shrink-0 lg:pr-2',
             mobileMapOpen && 'hidden lg:block',
           )}
@@ -548,7 +550,7 @@ function Discover() {
               if (e.key === 'ArrowRight') updateSplit(listPct + 4)
             }}
             title="Drag to resize map width"
-            className="group hidden w-4 shrink-0 cursor-col-resize items-center justify-center focus:outline-none lg:sticky lg:top-4 lg:flex lg:h-[calc(100dvh-2rem)]"
+            className="group hidden w-4 shrink-0 cursor-col-resize items-center justify-center focus:outline-none lg:flex lg:self-stretch"
           >
             <span className="h-12 w-1 rounded-full bg-stone-300/70 transition group-hover:h-20 group-hover:bg-gold group-focus-visible:bg-gold" />
           </div>
@@ -558,11 +560,11 @@ function Discover() {
         <aside
           aria-label="Masjid map"
           className={cx(
-            'hidden min-w-0 lg:sticky lg:top-4 lg:block lg:self-start',
+            'hidden min-w-0 lg:block lg:h-full',
             layout === 'balanced' && 'flex-1 pl-1',
           )}
         >
-          <div className="h-[calc(100dvh-2rem)] min-h-[480px] overflow-hidden rounded-2xl border border-stone-200/80 bg-surface shadow-lg transition-all duration-200">
+          <div className="h-full overflow-hidden rounded-2xl border border-stone-200/80 bg-surface shadow-lg transition-all duration-200">
             {mounted && (
               <Suspense
                 fallback={
