@@ -24,10 +24,16 @@ export function TonightPanel({ home }: { home: Home }) {
   return (
     <section aria-labelledby="tonight-h" className="hero-pattern overflow-hidden rounded-2xl bg-hero text-hero-ink">
       <div className="p-5">
-        <div className="text-[11px] font-semibold tracking-[0.18em] text-hero-soft uppercase">
-          Tonight{p.todayNight >= 1 ? ` · Night ${p.todayNight}` : ''}
-          {p.date ? ` · ${formatDate(p.date)}` : ''}
-          {p.isDemo ? ' · simulated demo schedule' : ''}
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.18em] text-hero-soft uppercase">
+          <span>
+            Tonight{p.todayNight >= 1 ? ` · Night ${p.todayNight}` : ''}
+            {p.date ? ` · ${formatDate(p.date)}` : ''}
+          </span>
+          {p.isDemo && (
+            <span className="rounded-full border border-gold/45 bg-gold/15 px-2 py-0.5 text-[10px] tracking-normal text-gold normal-case">
+              Sample schedule
+            </span>
+          )}
         </div>
         <h2 id="tonight-h" className="font-display mt-1 text-2xl leading-tight">
           {p.name}

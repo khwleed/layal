@@ -230,8 +230,8 @@ function insertMasjid(d: Database.Database, m: DemoMasjid, users: { imam: number
   d.prepare('INSERT INTO announcements (masjid_id, body, author, created_at) VALUES (?, ?, ?, ?)').run(
     id,
     m.osm
-      ? `Demo only: ${m.name} is a real masjid (location from OpenStreetMap), but this Ramadan 2027 schedule, the imams and these notes are simulated for the Taraweeh Tracker demo. They are not published by the masjid.`
-      : `Demo only: ${m.name} is not a real masjid. Its Ramadan 2027 schedule, imams and notes are simulated so you can try Taraweeh Tracker. Follow it like any other masjid.`,
+      ? `Demo only: ${m.name} is a real masjid (location from OpenStreetMap), but this Ramadan 2027 schedule, the imams and these notes are simulated for Layal’s demo. They are not published by the masjid.`
+      : `Demo only: ${m.name} is not a real masjid. Its Ramadan 2027 schedule, imams and notes are simulated so you can try Layal. Follow it like any other masjid.`,
     DEMO_USERS.imam.name,
     '2027-02-01 12:00:00',
   )

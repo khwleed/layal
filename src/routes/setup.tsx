@@ -10,7 +10,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from '../components/icons'
 import { Button, ErrorText, Field, Input, Select, cx, useAction } from '../components/ui'
 
 export const Route = createFileRoute('/setup')({
-  head: () => ({ meta: [{ title: 'Register your masjid · Taraweeh Tracker' }] }),
+  head: () => ({ meta: [{ title: 'Register your masjid · Layal' }] }),
   component: Setup,
 })
 

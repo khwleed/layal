@@ -143,7 +143,7 @@ export function NightSummary({ night }: { night: NightView }) {
       )}
       <div>
         <h3 className="mb-1 font-semibold">Surahs recited</h3>
-        <p className="mb-2 text-xs text-stone-500">Short theme overviews written by the Taraweeh Tracker team as a reading aid, not as tafsir.</p>
+        <p className="mb-2 text-xs text-stone-500">Short theme overviews written by the Layal team as a reading aid, not as tafsir.</p>
         <ul className="space-y-3">
           {coverage.map((c) => (
             <li key={c.surah.n} className="rounded-lg border border-stone-200 p-3">
@@ -169,7 +169,7 @@ export function NightSummary({ night }: { night: NightView }) {
       {passages.length > 0 && (
         <div>
           <h3 className="mb-1 font-semibold">Key passages and stories</h3>
-          <p className="mb-2 text-xs text-stone-500">Signposts to help you follow along, prepared by the Taraweeh Tracker team. Not reviewed by scholars; use the tafsir for explanation.</p>
+          <p className="mb-2 text-xs text-stone-500">Signposts to help you follow along, prepared by the Layal team. Not reviewed by scholars; use the tafsir for explanation.</p>
           <ul className="space-y-1.5">
             {passages.map((p) => (
               <li key={p.ref} className="flex gap-3 text-sm">

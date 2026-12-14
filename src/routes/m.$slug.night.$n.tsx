@@ -8,7 +8,9 @@ import { formatRange, formatRef, fromAyahId, surahs } from '../lib/quran'
 import { buildNights } from '../lib/view'
 import { NightSummary, juzLabel, pageLabel } from '../components/NightBits'
 import { Reader } from '../components/quran/Reader'
-import { ArrowRightIcon, BookIcon, BookmarkIcon, ShareIcon, CheckCircleIcon, ChevronRightIcon, ClockIcon, ExternalIcon, HeadphonesIcon } from '../components/icons'
+import { LayalMark } from '../components/Brand'
+import { downloadIcs } from '../lib/ics'
+import { ArrowRightIcon, BookIcon, BookmarkIcon, CalendarIcon, ShareIcon, CheckCircleIcon, ChevronRightIcon, ClockIcon, ExternalIcon, HeadphonesIcon, XIcon } from '../components/icons'
 import { Card, ErrorText, cx, useAction } from '../components/ui'
 import { RecitationStatus } from '../components/RecitationStatus'
 
@@ -19,7 +21,7 @@ export const Route = createFileRoute('/m/$slug/night/$n')({
     return { view: await getMasjidView({ data: { slug: params.slug } }), n }
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `Night ${loaderData.n} · ${loaderData.view.masjid.name}` : 'Taraweeh Tracker' }],
+    meta: [{ title: loaderData ? `Night ${loaderData.n} · ${loaderData.view.masjid.name}` : 'Layal' }],
   }),
   component: NightPage,
 })
@@ -287,7 +289,35 @@ function AfterTaraweeh({ view, n, night, nextLabel, nextN }: { view: ReturnType<
             <BookmarkIcon size={16} fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved' : 'Save for later'}
           </button>
         )}
-        <ShareNight text={`Night ${n} at ${masjid.name}: ${formatRange(night.start, night.end!)}`} />
+        <ShareNight
+          masjidName={masjid.name}
+          n={n}
+          date={night.date}
+          portion={formatRange(night.start, night.end!)}
+          juz={juzLabel(night.start, night.end!)}
+          rakaat={night.rakaat}
+          isDemo={masjid.isDemo}
+          text={`Night ${n} at ${masjid.name}: ${formatRange(night.start, night.end!)}`}
+        />
+        <button
+          type="button"
+          onClick={() =>
+            downloadIcs(`layal-${masjid.slug}-night-${n}.ics`, [
+              {
+                uid: `layal-${masjid.slug}-n${n}`,
+                title: `Taraweeh · ${masjid.name} (Night ${n})`,
+                description: `Recitation: ${formatRange(night.start, night.end!)} (Layal)`,
+                location: masjid.address || masjid.name,
+                date: night.date,
+                startTime: masjid.startTime,
+                durationMin: masjid.durationMin,
+              },
+            ])
+          }
+          className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+        >
+          <CalendarIcon size={15} /> Calendar
+        </button>
         {nextN && (
           <Link to="/m/$slug/night/$n" params={{ slug: masjid.slug, n: String(nextN) }} className="inline-flex h-10 min-w-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand hover:bg-stone-50">
             <span className="truncate">Next: {nextLabel}</span> <ArrowRightIcon size={16} />
@@ -313,25 +343,91 @@ function NightNav({ slug, n, disabled, label, flip }: { slug: string; n: number;
   )
 }
 
-/** Share tonight's portion as a short message (WhatsApp, Messages…) with a link to read along. */
-function ShareNight({ text }: { text: string }) {
+/** Share tonight's portion with a Layal-branded nightly share card preview and copy/share actions. */
+function ShareNight({
+  masjidName,
+  n,
+  date,
+  portion,
+  juz,
+  rakaat,
+  isDemo,
+  text,
+}: {
+  masjidName: string
+  n: number
+  date: string
+  portion: string
+  juz: string
+  rakaat: number
+  isDemo: boolean
+  text: string
+}) {
+  const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const shareText = async () => {
+    const url = window.location.href
+    try {
+      if (navigator.share) await navigator.share({ title: `Layal · Night ${n}`, text, url })
+      else {
+        await navigator.clipboard.writeText(`${text}\nRead along on Layal: ${url}`)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      }
+    } catch {}
+  }
   return (
-    <button
-      onClick={async () => {
-        const url = window.location.href
-        try {
-          if (navigator.share) await navigator.share({ title: 'Taraweeh tonight', text, url })
-          else {
-            await navigator.clipboard.writeText(`${text}\nRead along: ${url}`)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 2000)
-          }
-        } catch {}
-      }}
-      className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
-    >
-      <ShareIcon size={16} /> {copied ? 'Copied' : 'Share'}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+      >
+        <ShareIcon size={16} /> Share card
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share nightly Quran portion"
+            className="w-full max-w-md rounded-3xl border border-stone-200 bg-surface p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg text-stone-900">Share tonight’s portion</h3>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-xl hover:bg-stone-100">
+                <XIcon size={18} />
+              </button>
+            </div>
+            <div className="hero-pattern mt-4 overflow-hidden rounded-2xl border border-gold/30 bg-[#140d22] p-6 text-[#fbf7ee]">
+              <div className="flex items-center justify-between text-xs text-[#e3c172]">
+                <span className="inline-flex items-center gap-1.5 font-semibold tracking-wider uppercase">
+                  <LayalMark size={16} /> Layal · ليالٍ
+                </span>
+                <span>Night {n} · {formatDate(date)}</span>
+              </div>
+              <div className="mt-4 text-sm text-[#cabde2]">{masjidName}</div>
+              <div className="font-display mt-1 text-2xl leading-snug">{portion}</div>
+              <div className="mt-4 flex flex-wrap gap-2 text-xs text-[#cabde2]">
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5">{juz}</span>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5">{rakaat} rakaat</span>
+                {isDemo && <span className="rounded-full border border-gold/50 px-2.5 py-0.5 text-[#e3c172]">Sample schedule</span>}
+              </div>
+              <div className="mt-5 border-t border-white/10 pt-3 text-[11px] text-[#a299b1]">Every night, closer to the Quran.</div>
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={shareText}
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-gold px-5 text-sm font-bold text-on-gold hover:brightness-105"
+              >
+                <ShareIcon size={16} /> {copied ? 'Copied link & details' : 'Copy / Share'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }

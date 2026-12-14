@@ -7,16 +7,17 @@ import { RecitationStatus } from '../components/RecitationStatus'
 import { NightCalendar, juzLabel } from '../components/NightBits'
 import { PlanChart } from '../components/PlanChart'
 import { MasjidFacts } from '../components/MasjidFacts'
-import { nowFor } from '../components/discover/MasjidCard'
+import { nowFor, directionsUrl } from '../components/discover/MasjidCard'
+import { downloadIcs } from '../lib/ics'
 import { freshness } from '../lib/format'
 import { toNights } from '../lib/view'
-import { ArrowRightIcon, BookIcon, CheckCircleIcon, ShareIcon } from '../components/icons'
+import { ArrowRightIcon, BookIcon, CalendarIcon, CheckCircleIcon, ExternalIcon, ShareIcon } from '../components/icons'
 import { Button, Card, Ring, cx, useAction } from '../components/ui'
-import { formatRef } from '../lib/quran'
+import { formatRange, formatRef } from '../lib/quran'
 
 export const Route = createFileRoute('/m/$slug/')({
   loader: ({ params }) => getMasjidView({ data: { slug: params.slug } }),
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.masjid.name} · Taraweeh Tracker` : 'Taraweeh Tracker' }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.masjid.name} · Layal` : 'Layal' }] }),
   component: MasjidPage,
 })
 
@@ -130,6 +131,59 @@ function MasjidPage() {
               </div>
 
               <TonightCard night={featured} recited={featured.actualEnd !== null} slug={masjid.slug} />
+
+              {/* Quick Yesterday / Tonight / Tomorrow + Directions + Calendar */}
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {featuredN > 1 && (
+                  <Link
+                    to="/m/$slug/night/$n"
+                    params={{ slug: masjid.slug, n: String(featuredN - 1) }}
+                    className="rounded-xl border border-stone-200 bg-surface px-3 py-1.5 font-medium text-stone-600 hover:border-stone-300 hover:text-stone-900"
+                  >
+                    ← Night {featuredN - 1}
+                  </Link>
+                )}
+                {featuredN < 30 && (
+                  <Link
+                    to="/m/$slug/night/$n"
+                    params={{ slug: masjid.slug, n: String(featuredN + 1) }}
+                    className="rounded-xl border border-stone-200 bg-surface px-3 py-1.5 font-medium text-stone-600 hover:border-stone-300 hover:text-stone-900"
+                  >
+                    Tomorrow (Night {featuredN + 1}) →
+                  </Link>
+                )}
+                {masjid.lat !== null && masjid.lng !== null && (
+                  <a
+                    href={directionsUrl(masjid.lat, masjid.lng, masjid.name)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-surface px-3 py-1.5 font-medium text-stone-600 hover:border-stone-300 hover:text-stone-900"
+                  >
+                    Directions <ExternalIcon size={12} />
+                  </a>
+                )}
+                {featured.end !== null && !featured.cancelled && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadIcs(`layal-${masjid.slug}-night-${featuredN}.ics`, [
+                        {
+                          uid: `layal-${masjid.slug}-n${featuredN}`,
+                          title: `Taraweeh · ${masjid.name} (Night ${featuredN})`,
+                          description: `Recitation: ${formatRange(featured.start, featured.end!)} (Layal)`,
+                          location: masjid.address || masjid.name,
+                          date: featured.date,
+                          startTime: masjid.startTime,
+                          durationMin: masjid.durationMin,
+                        },
+                      ])
+                    }
+                    className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-surface px-3 py-1.5 font-medium text-stone-600 hover:border-stone-300 hover:text-stone-900"
+                  >
+                    <CalendarIcon size={12} /> Add to calendar
+                  </button>
+                )}
+              </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <Tile to={{ slug: masjid.slug, n: String(featuredN) }} icon={<BookIcon />} label="Read along" />

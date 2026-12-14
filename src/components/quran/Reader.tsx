@@ -252,7 +252,7 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
       )}
       {audioError && <p className="mt-3 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700">{audioError}</p>}
 
-      <div className="mt-4 divide-y divide-stone-200">
+      <div className="mt-5 divide-y divide-stone-200/80">
         {from > start && (
           <button className="w-full py-3 text-sm font-medium text-brand" onClick={() => setFrom(start)}>
             ↑ Start from the beginning of {label}
@@ -262,17 +262,17 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
           const ref = fromAyahId(v.id)
           const s = surahs[ref.surah - 1]
           return (
-            <article key={v.id} id={`v-${v.id}`} className={cx('scroll-mt-32 py-5 transition-colors', playing === v.id && 'bg-gold-soft/60 -mx-3 rounded-2xl px-3')}>
+            <article key={v.id} id={`v-${v.id}`} className={cx('scroll-mt-32 py-6 transition-colors', playing === v.id && 'bg-gold-soft/55 -mx-3 rounded-2xl px-4 ring-1 ring-gold/30')}>
               {ref.ayah === 1 && (
-                <header className="mb-5 flex flex-col items-center gap-1 rounded-2xl border border-stone-200 bg-stone-50 py-4">
+                <header className="mb-6 flex flex-col items-center gap-1 rounded-2xl border border-gold/25 bg-surface py-5 shadow-sm">
                   <span className="arabic text-3xl leading-tight text-stone-900">{s.name}</span>
-                  <span className="text-sm text-stone-500">
+                  <span className="text-xs font-medium tracking-wide text-stone-500">
                     {s.n}. {s.translit} · {s.meaning} · {s.ayahs} ayat
                   </span>
                 </header>
               )}
-              <div className="mb-2 flex items-center gap-1 text-stone-500">
-                <span className="mr-1 rounded-md bg-stone-100 px-2 py-0.5 font-mono text-xs text-stone-600">{v.key}</span>
+              <div className="mb-3 flex flex-wrap items-center gap-1 text-stone-500">
+                <span className="mr-1 rounded-lg bg-stone-100 px-2 py-0.5 font-mono text-xs font-medium text-stone-600">{v.key}</span>
                 {v.audioUrl && (
                   <IconBtn label={playing === v.id ? 'Pause' : `Play ${v.key}`} onClick={() => (playing === v.id ? stop() : play(v.id))}>
                     {playing === v.id ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
@@ -284,10 +284,10 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
                   </button>
                 )}
                 {signedIn && <SaveBtn id={v.id} />}
-                <a href={quranComUrl(ref.surah, ref.ayah)} target="_blank" rel="noreferrer" className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold hover:bg-stone-100 hover:text-stone-800">
+                <a href={quranComUrl(ref.surah, ref.ayah)} target="_blank" rel="noreferrer" className="ml-auto flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium hover:bg-stone-100 hover:text-stone-800">
                   Quran.com <ExternalIcon size={12} />
                 </a>
-                <a href={reflectionsUrl(v.key)} target="_blank" rel="noreferrer" className="hidden h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold hover:bg-stone-100 hover:text-stone-800 sm:flex">
+                <a href={reflectionsUrl(v.key)} target="_blank" rel="noreferrer" className="hidden h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium hover:bg-stone-100 hover:text-stone-800 sm:flex">
                   Reflections <ExternalIcon size={12} />
                 </a>
               </div>
@@ -298,7 +298,7 @@ export function Reader({ start, end, signedIn, label }: { start: number; end: nu
                 </span>
               </p>
               {v.translation && (
-                <p className={cx('mt-3 max-w-prose text-stone-700', tr === 'ur' ? 'urdu text-right text-lg' : 'text-[15px] leading-7')} dir={tr === 'ur' ? 'rtl' : 'ltr'} lang={tr === 'ur' ? 'ur' : 'en'}>
+                <p className={cx('mt-4 max-w-prose text-stone-700', tr === 'ur' ? 'urdu text-right text-lg' : 'text-[15.5px] leading-relaxed')} dir={tr === 'ur' ? 'rtl' : 'ltr'} lang={tr === 'ur' ? 'ur' : 'en'}>
                   {v.translation}
                 </p>
               )}

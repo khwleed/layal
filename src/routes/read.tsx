@@ -7,7 +7,7 @@ import { TOTAL_AYAHS, formatRange, juzOf } from '../lib/quran'
 
 export const Route = createFileRoute('/read')({
   validateSearch: z.object({ from: z.number().int().min(1).max(TOTAL_AYAHS), to: z.number().int().min(1).max(TOTAL_AYAHS) }),
-  head: () => ({ meta: [{ title: 'Read · Taraweeh Tracker' }] }),
+  head: () => ({ meta: [{ title: 'Read · Layal' }] }),
   component: ReadPage,
 })
 

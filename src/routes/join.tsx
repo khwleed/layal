@@ -37,7 +37,7 @@ export const Route = createFileRoute('/join')({
       },
     })
   },
-  head: () => ({ meta: [{ title: 'Follow your masjid · Taraweeh Tracker' }] }),
+  head: () => ({ meta: [{ title: 'Follow your masjid · Layal' }] }),
   component: Join,
 })
 
@@ -208,7 +208,7 @@ function Join() {
         <div className={cx('relative isolate min-h-0', view === 'list' && 'hidden lg:block')}>
           {mounted && (
             <Suspense fallback={<div className="flex h-full items-center justify-center bg-stone-100 text-sm text-stone-500">Loading map…</div>}>
-              <MasjidMap className="h-full w-full" cards={results} origin={origin} active={active} onSelect={select} picked={picked.map((x) => x.slug)} />
+              <MasjidMap className="h-full w-full" cards={results} origin={origin} active={active} onSelect={select} onClearSelection={() => setActive(null)} picked={picked.map((x) => x.slug)} onTogglePick={(slug) => toggle(slug, data.cards.find((c) => c.slug === slug)?.name ?? slug)} />
             </Suspense>
           )}
           {/* On a phone, tapping a marker shows the masjid with a Select button. */}
