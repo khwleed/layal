@@ -50,7 +50,10 @@ export function safeReturnTo(r: string | null | undefined, fallback = '/'): stri
   if (!r || /[\x00-\x1f\x7f\\]/.test(r) || !r.startsWith('/') || r.startsWith('//')) return fallback
   const u = new URL(r, 'http://same-origin.invalid')
   if (u.origin !== 'http://same-origin.invalid') return fallback
-  return u.pathname + u.search + u.hash
+  // Check the normalised result too: "/.//evil.com" and "/a/..//evil.com" both come out as "//evil.com".
+  const out = u.pathname + u.search + u.hash
+  if (!out.startsWith('/') || out.startsWith('//') || out.startsWith('/\\')) return fallback
+  return out
 }
 
 // ---------------------------------------------------------------------------------------------

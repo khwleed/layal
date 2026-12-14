@@ -94,7 +94,7 @@ describe('Quran ID: authorization request', () => {
     expect(challenge).toBe(createHash('sha256').update(verifier).digest('base64url'))
     expect(safeReturnTo('/me')).toBe('/me')
     expect(safeReturnTo('/m/x?quranid=welcome#top')).toBe('/m/x?quranid=welcome#top')
-    for (const bad of ['//evil.com', 'https://evil.com', '/\\evil.com', '/\t/evil.com', '/\n/evil.com', '/\x00/evil.com', '', undefined]) expect(safeReturnTo(bad)).toBe('/')
+    for (const bad of ['//evil.com', 'https://evil.com', '/\\evil.com', '/\t/evil.com', '/\n/evil.com', '/\x00/evil.com', '/.//evil.com', '/a/..//evil.com', '/%2e//evil.com', '', undefined]) expect(safeReturnTo(bad)).toBe('/')
   })
 })
 
