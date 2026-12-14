@@ -16,7 +16,7 @@ Taraweeh Tracker is a web app for Ramadan. It shows which part of the Quran each
 - **Styling:** Tailwind 4 (`src/styles.css`, dark and light themes).
 - **Database:** SQLite through better-sqlite3 (`src/server/db.server.ts`).
 - **Map:** Leaflet with OpenStreetMap tiles (CARTO tiles need an API key on public domains, so we don't use them).
-- **Tests:** vitest (`tests/`, 153 passing). Run `npx tsc --noEmit` too.
+- **Tests:** vitest (`tests/`, 168 passing). Run `npx tsc --noEmit` too.
 - **Import rule:** only server code may import `*.server.ts` modules. Client-reachable code must go through `src/fns/*.functions.ts`. The build enforces this.
 
 ## Commands
@@ -41,6 +41,7 @@ npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (
 | `QF_SCOPE` | Optional override. The default asks for `content.quran.read content.audio.read content.tafsirs.read content.translations.read`. The scope names are **plural**. `content.resources.read` and `content` are refused. |
 | `DATABASE_PATH` | SQLite file. On Railway: `/data/taraweeh.db` (persistent volume). |
 | `DEMO_MODE=1` | Enables the public guest demo in production. |
+| `QF_REDIRECT_URI`, `QF_USER_SCOPE`, `SESSION_SECRET` | Optional, for Quran ID. See `docs/QURAN_ID.md`. |
 | `DIRECTORY_FILE` | Optional override for the listings JSON. Default: `listings/london-masajid.json`. |
 
 ## Architecture map
@@ -52,6 +53,7 @@ npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (
 - `src/server/directory.server.ts`: imports the real masajid from `listings/london-masajid.json` on first request (`ensureDirectory`). It inserts only new rows and never overwrites. `pruneDirectory` removes unclaimed OSM rows that are no longer in the file. It never touches claimed masajid, masajid with members, demo rows, or anything at all when the file is empty.
 - `src/server/demo.server.ts`: the demo, fixed at **21 Feb 2027, night 15**. It runs simulated Taraweeh schedules on the **13 real masajid nearest UCL**, using slugs `demo-*`, `is_demo=1`, `source='demo'` and `source_ref`=the OSM id. "Explore the demo" creates a throwaway guest with a private, writable copy of `demo-kings-cross-mosque`. An older demo is replaced automatically (`demoIsCurrent`).
 - `src/server/qf.server.ts`: the Quran Foundation Content API v4 client. It handles OAuth2 client_credentials with token caching and scope negotiation, and sends a User-Agent (Cloudflare blocks requests without one). It covers verses, audio (recitations, `RECITATION_CHOICES`), translations 20 (EN) and 97 (UR), and tafsir 169 (EN) and 160 (UR).
+- `src/server/quranid.server.ts`: **Quran ID** (optional sign-in with a Quran Foundation account: OAuth2 Authorization Code + PKCE, OIDC). Server routes `src/routes/auth.quran-id.{start,callback}.ts`, the post-onboarding step `src/routes/connect.tsx`, and the card `src/components/QuranIdCard.tsx` (shown on `/settings`, which also holds the theme picker; the old light/dark button is gone from the app shell). Tokens are encrypted in `qf_connections`. It saves the latest position via `POST /auth/v1/reading-sessions`. Full write-up: `docs/QURAN_ID.md`. **Never make Quran ID required.**
 - `src/lib/coverage.ts`: the per-ayah coverage bitmask (heard confirmed, heard estimated, read, upcoming), plus `recommend` and `evaluatePlan`.
 - `src/lib/schedule.ts`: the presets, `generatePlan`, `resolve` and `adjust`. When an imam records "stopped elsewhere", this re-plans and can keep the khatm night.
 - `src/lib/attendance.ts`: validates "I prayed here" and snapshots the planned range for unconfirmed nights.
@@ -117,7 +119,7 @@ npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (
 
 ## Known limits and what could come next
 
-- **Quran ID / User APIs (bookmarks sync):** not connected, because the user scopes need QF approval. Bookmarks stay in the app and are labelled as not synced.
+- **Quran ID:** sign-in and reading-position sync are approved (`openid offline_access reading_session`) and verified live locally. The redirect URIs for Railway and localhost:3000 are registered. Bookmarks are not synced yet (`bookmark` scope).
 - **Self-declared manhaj field (offered, not built):** an optional aqeedah/manhaj field that a masjid fills in when it claims its listing, plus a filter. Unclaimed masajid would show "not stated".
 - **Real rakaat counts:** replace the estimates by collecting real counts. The "Suggest a correction" flow exists at `/m/$slug/correct` and needs reviewer approval at `/review`.
 - **Slugs:** slugs for names containing " - " get triple dashes (e.g. `muslim-world-league---london-office`). This only affects URLs. If you change `slugify`, don't change existing slugs.

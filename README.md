@@ -25,7 +25,7 @@ Built for the LaunchGood BuildGood hackathon (Quran track).
 - OAuth2 client credentials, token reuse until expiry and refresh on 401, automatic scope negotiation, `User-Agent` header (required by QF's edge).
 - `verses/by_range` (falling back to `verses/by_chapter` paging), with `text_uthmani`, inline translations (`translation_fields=resource_name`) and ayah audio; tafsir by ayah; reciter names from `/resources/recitations`.
 - Granted production scopes: `content.quran.read content.audio.read content.tafsirs.read content.translations.read` (the plural names matter). `content.resources.read` is not granted, and the client never requests it in the same token.
-- **Not integrated: Quran ID and the User APIs.** They need user scopes (`bookmark`, `reading_session`) and registered redirect URIs that require an approval request from Quran Foundation, which wasn't possible before the deadline. Bookmarks and reading progress are therefore stored in this app's own database and labelled that way; nothing is presented as synced to Quran.com.
+- **Quran ID (optional):** sign in with a Quran Foundation account (OAuth2 Authorization Code + PKCE, OpenID Connect), offered as the last step of onboarding, on Sign in, and in Settings (gear icon), which also holds the Dark / Light / Match my device theme. Your latest reading position is saved to Quran ID as a reading session. Nothing requires it. It needs the redirect URI registered in the Developer Console; progress sync needs the `reading_session` scope approved, and sign-in works without it. Bookmarks stay in this app and are labelled that way. See `docs/QURAN_ID.md`.
 - Every response is validated against the requested global ayah ids so verses can never drift; translation footnote markup and tafsir HTML are reduced to plain text.
 - SQLite cache (`qf_cache`), so content read once keeps working through short outages.
 - If QF is not configured or unreachable, the reader shows **only** Arabic text from the bundled offline copy and says so; translations are never served from the fallback.
@@ -45,6 +45,7 @@ The `/about` page also performs a live check and shows the connection status, la
 | `QF_CLIENT_ID`, `QF_CLIENT_SECRET` | yes, for Quran content | Quran Foundation API client (from https://dev-console.quran.foundation/). Server only. |
 | `QF_ENV` | no | `production` or `prelive` (default). Prelive only holds a sample of surahs 1 and 2. |
 | `QF_SCOPE` | no | Force a scope; otherwise negotiated, widest first (`content.quran.read content.audio.read content.tafsirs.read content.translations.read`, then narrower sets). |
+| `QF_REDIRECT_URI`, `QF_USER_SCOPE`, `SESSION_SECRET` | no | Quran ID: callback URL override, exact user scope set, token-encryption key. See `docs/QURAN_ID.md`. |
 | `QF_TRANSLATION_EN`, `QF_TRANSLATION_UR`, `QF_TAFSIR_EN`, `QF_TAFSIR_UR`, `QF_RECITATION` | no | Resource ids (defaults 20, 97, 169, 160, 7). |
 | `DATABASE_PATH` | no | SQLite file (default `data/taraweeh.db`). Must be on a persistent volume in production. |
 | `DEMO_MODE` | no | `1` creates the simulated demo on first use and enables the guest demo. Only `is_demo` rows are ever written. |
