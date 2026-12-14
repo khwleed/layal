@@ -74,7 +74,12 @@ function Join() {
       : data.origin
         ? { lat: data.origin.lat, lng: data.origin.lng, label: data.origin.label ?? 'Your area' }
         : null
-  const results = useMemo(() => sortCards(applyFilters(data.cards, filters, !!portion), sort), [data.cards, filters, sort, !!portion])
+  // Al Demo Masjid, the masjid everyone can try the app with, goes first wherever the visitor is.
+  const results = useMemo(() => {
+    const r = sortCards(applyFilters(data.cards, filters, !!portion), sort)
+    const demo = r.findIndex((c) => c.slug === PUBLIC_DEMO_SLUG)
+    return demo > 0 ? [r[demo], ...r.slice(0, demo), ...r.slice(demo + 1)] : r
+  }, [data.cards, filters, sort, !!portion])
 
   // Ask for the browser's location once per visit, as Discover does, when nothing else sets the origin.
   useEffect(() => {
@@ -199,7 +204,8 @@ function Join() {
         </div>
 
         {/* Map column */}
-        <div className={cx('relative min-h-0', view === 'list' && 'hidden lg:block')}>
+        {/* `isolate` keeps Leaflet's own z-indexes (400 and up) inside this column, under the fixed List/Map switch. */}
+        <div className={cx('relative isolate min-h-0', view === 'list' && 'hidden lg:block')}>
           {mounted && (
             <Suspense fallback={<div className="flex h-full items-center justify-center bg-stone-100 text-sm text-stone-500">Loading map…</div>}>
               <MasjidMap className="h-full w-full" cards={results} origin={origin} active={active} onSelect={select} picked={picked.map((x) => x.slug)} />
