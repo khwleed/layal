@@ -24,7 +24,7 @@ export const Route = createFileRoute('/me')({
     const nearby = lat !== null && lng !== null ? (await discover({ data: { lat, lng } })).cards : []
     return { journey, nearby }
   },
-  head: () => ({ meta: [{ title: 'My Quran · Taraweeh Tracker' }] }),
+  head: () => ({ meta: [{ title: 'My Quran · Layal' }] }),
   component: MyQuran,
 })
 
@@ -289,17 +289,37 @@ function JuzTile({ n, cov, active, onClick }: { n: number; cov: Uint8Array; acti
 
 function JuzDetail({ juz, cov, sel, onSelect, onClose }: { juz: number; cov: Uint8Array; sel: Range | null; onSelect: (r: Range & { status: Status }) => void; onClose: () => void }) {
   const r = juzRange(juz)
+  const missingRun = runs(cov, r.start, r.end).find((x) => x.status === 'missing')
+  const t = tally(cov, r.start, r.end)
+  const heardPct = Math.round((t.heard / t.total) * 100)
   return (
     <Card>
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold">Juz {juz}</h2>
-          <p className="text-xs text-stone-500">Tap a stretch to act on it</p>
+          <div className="flex items-center gap-2">
+            <h2 className="font-display text-xl">Juz {juz}</h2>
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-brand-strong">{heardPct}% heard</span>
+          </div>
+          <p className="mt-0.5 text-xs text-stone-500">Tap any bar to read, listen, or find a masjid reciting it</p>
         </div>
         <button onClick={onClose} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-stone-100">
           <XIcon size={18} />
         </button>
       </div>
+      {missingRun && (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-gold/40 bg-gold-soft/40 px-3 py-2 text-xs">
+          <span className="text-gold-ink">
+            Gap: <strong>{formatRange(missingRun.start, missingRun.end)}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => onSelect(missingRun)}
+            className="shrink-0 rounded-lg bg-gold px-2.5 py-1 font-bold text-on-gold hover:brightness-105"
+          >
+            Fill gap
+          </button>
+        </div>
+      )}
       <ul className="mt-3 space-y-3">
         {surahsInJuz(juz).map((n) => {
           const sr = surahRange(n)
@@ -447,7 +467,7 @@ function History({ j }: { j: NonNullable<Awaited<ReturnType<typeof getJourney>>>
         <Card>
           <h2 className="text-lg font-semibold">Saved for later</h2>
           {j.saved.length === 0 ? (
-            <p className="mt-2 text-sm text-stone-600">Bookmark verses or whole nights to come back to. Bookmarks are kept in your Taraweeh Tracker account, not synced to Quran.com.</p>
+            <p className="mt-2 text-sm text-stone-600">Bookmark verses or whole nights to come back to. Bookmarks are kept in your Layal account, not synced to Quran.com.</p>
           ) : (
             <ul className="mt-2 space-y-1.5 text-sm">
               {j.saved.map((r) => (

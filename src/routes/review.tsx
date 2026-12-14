@@ -7,7 +7,7 @@ export const Route = createFileRoute('/review')({
     if (!context.viewer?.siteAdmin) throw redirect({ to: '/discover' })
   },
   loader: () => getReviewQueue(),
-  head: () => ({ meta: [{ title: 'Review queue · Taraweeh Tracker' }] }),
+  head: () => ({ meta: [{ title: 'Review queue · Layal' }] }),
   component: Review,
 })
 

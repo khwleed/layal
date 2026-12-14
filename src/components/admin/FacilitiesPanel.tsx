@@ -143,7 +143,7 @@ export function FacilitiesPanel({ view, canManage }: { view: MasjidView; canMana
         <Card className="space-y-3">
           <h3 className="font-bold">Get verified</h3>
           <p className="text-sm text-stone-600">
-            A person from Taraweeh Tracker contacts the masjid committee to confirm this profile. Verified masajid show a badge, so people know the timetable
+            A person from Layal contacts the masjid committee to confirm this profile. Verified masajid show a badge, so people know the timetable
             comes from the masjid itself. {m.verification === 'pending' && <strong>Your request is pending.</strong>}
           </p>
           {m.verification === 'unverified' && (

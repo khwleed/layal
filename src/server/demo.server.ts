@@ -226,7 +226,7 @@ function insertMasjid(d: Database.Database, m: DemoMasjid, users: { imam: number
   log.forEach((s, i) => ch.run(id, i % 2 ? DEMO_USERS.hafiz.name : DEMO_USERS.imam.name, s, s.includes('khatm') ? 1 : 0, `2027-02-${String(8 + i).padStart(2, '0')} 23:00:00`))
   d.prepare('INSERT INTO announcements (masjid_id, body, author, created_at) VALUES (?, ?, ?, ?)').run(
     id,
-    `Demo only: ${m.name} is a real masjid (location from OpenStreetMap), but this Ramadan 2027 schedule, the imams and these notes are simulated for the Taraweeh Tracker demo. They are not published by the masjid.`,
+    `Sample schedule: ${m.name} is a real London masjid (location from OpenStreetMap). This Ramadan 2027 timetable, imams and notes are sample schedules for Layal’s Ramadan preview and are not published by the masjid.`,
     DEMO_USERS.imam.name,
     '2027-02-01 12:00:00',
   )

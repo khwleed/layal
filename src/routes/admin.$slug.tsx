@@ -29,7 +29,7 @@ export const Route = createFileRoute('/admin/$slug')({
     const [view, admin] = await Promise.all([getMasjidView({ data: { slug: params.slug } }), getAdminData({ data: { slug: params.slug } })])
     return { view, admin }
   },
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `Manage ${loaderData.view.masjid.name}` : 'Manage masjid' }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `Manage ${loaderData.view.masjid.name} · Layal` : 'Manage masjid · Layal' }] }),
   component: AdminMasjid,
 })
 
@@ -41,11 +41,11 @@ function AdminMasjid() {
     <div className="mx-auto max-w-6xl px-4 py-5 md:px-8 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-semibold tracking-widest text-stone-500 uppercase">Admin</div>
-          <h1 className="font-display text-2xl md:text-3xl">{view.masjid.name}</h1>
-          {view.masjid.sandbox && <p className="mt-1 text-xs font-semibold text-gold-ink">Your private demo copy: changes here are visible only to you.</p>}
-          <p className="text-sm text-stone-600">
+          <div className="text-xs font-semibold tracking-widest text-gold-ink uppercase dark:text-gold">Imam &amp; Committee Dashboard</div>
+          <h1 className="font-display mt-0.5 text-2xl md:text-3xl">{view.masjid.name}</h1>
+          <p className="mt-0.5 text-sm text-stone-500">
             Ramadan {view.masjid.ramadanYear} · {view.masjid.rakaat} rakaat · <Badge tone={isAdmin ? 'emerald' : 'sky'}>{admin.role}</Badge>
+            {view.masjid.sandbox && <span className="ml-2 text-xs text-gold-ink">· Private preview sandbox</span>}
           </p>
         </div>
         <Link
@@ -53,7 +53,7 @@ function AdminMasjid() {
           params={{ slug: view.masjid.slug }}
           className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-surface px-4 text-sm font-semibold text-stone-800 hover:border-emerald-500"
         >
-          <EyeIcon size={18} /> Preview
+          <EyeIcon size={18} /> Public page
         </Link>
       </div>
 

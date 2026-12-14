@@ -20,7 +20,7 @@ export const Route = createFileRoute('/compare')({
     const res = await discover({ data: { lat: deps.lat ?? DEMO_AREA.lat, lng: deps.lng ?? DEMO_AREA.lng } })
     return { cards: slugs.map((s) => res.cards.find((c) => c.slug === s)).filter(Boolean) as DiscoverCard[], signedIn: res.signedIn }
   },
-  head: () => ({ meta: [{ title: 'Compare masajid · Taraweeh Tracker' }] }),
+  head: () => ({ meta: [{ title: 'Compare masajid · Layal' }] }),
   component: Compare,
 })
 

@@ -18,9 +18,11 @@ export function MasjidFacts({ masjid }: { masjid: MasjidInfo }) {
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-semibold">Practical information</h2>
         {masjid.isDemo ? (
-          <span className="text-xs font-medium text-gold-ink">Demo: simulated schedule, not published by this masjid</span>
+          <span className="rounded-full border border-dashed border-gold/60 bg-gold-soft/50 px-2.5 py-0.5 text-[11px] font-medium text-gold-ink" title="Simulated Ramadan 2027 schedule, not published by this masjid">
+            Sample schedule
+          </span>
         ) : masjid.verification === 'verified' ? (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand" title="Reviewed with the masjid by the Taraweeh Tracker team">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand" title="Reviewed with the masjid by the Layal team">
             <ShieldIcon size={14} /> Verified profile
           </span>
         ) : (

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { LogoMark, XIcon } from './icons'
+import { XIcon } from './icons'
+import { LayalWordmark } from './Brand'
 import { ThemeToggle } from './ThemeToggle'
 import { Field, Input, cx } from './ui'
 import { login, signup } from '../fns/auth.functions'
@@ -13,14 +14,7 @@ export async function submitAccount(a: AccountForm) {
 
 /** The logo on pages outside the app shell (landing, onboarding, sign-in). */
 export function BrandMark({ to = '/' }: { to?: '/' | '/me' }) {
-  return (
-    <Link to={to} className="flex items-center gap-2.5 font-bold text-stone-900">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-hero text-gold ring-1 ring-gold/30">
-        <LogoMark size={22} />
-      </span>
-      <span className="font-display text-[17px] tracking-tight">Taraweeh Tracker</span>
-    </Link>
-  )
+  return <LayalWordmark to={to} />
 }
 
 /**

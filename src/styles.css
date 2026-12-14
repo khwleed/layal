@@ -134,40 +134,40 @@
 
 .dark {
   color-scheme: dark;
-  --t-page: #0c0912;
-  --t-surface: #15101e;
-  --t-surface-raised: #1d1629;
-  --t-ivory: #f3ecdc;
+  --t-page: #0a0710;
+  --t-surface: #130e1c;
+  --t-surface-raised: #1b1427;
+  --t-ivory: #f5efe1;
   --t-map-ok: #b8a2f0;
-  --t-brand-text: #c3b2f0;
-  --t-brand-text-strong: #ddd2fa;
-  --t-brand-text-deep: #eee8fd;
-  --t-hero: #1c1130;
-  --t-hero-ink: #f6f0e2;
-  --t-hero-soft: #c8bbe0;
-  --t-gold: #d8b25e;
-  --t-gold-soft: #2e2414;
-  --t-gold-ink: #f0d79c;
+  --t-brand-text: #c7b6f4;
+  --t-brand-text-strong: #e1d7fc;
+  --t-brand-text-deep: #f1ecfe;
+  --t-hero: #180f2b;
+  --t-hero-ink: #f7f2e6;
+  --t-hero-soft: #cabde2;
+  --t-gold: #deb964;
+  --t-gold-soft: #2b2112;
+  --t-gold-ink: #f2da9f;
 
-  --t-stone-50: #110d19;
-  --t-stone-100: #1f1829;
-  --t-stone-200: #2a2236;
-  --t-stone-300: #3c324b;
-  --t-stone-400: #857b93;
-  --t-stone-500: #a097ad;
-  --t-stone-600: #b8b0c3;
-  --t-stone-700: #cdc6d6;
-  --t-stone-800: #e3deea;
-  --t-stone-900: #f4f1f7;
+  --t-stone-50: #100c18;
+  --t-stone-100: #1c1528;
+  --t-stone-200: #292038;
+  --t-stone-300: #3d3250;
+  --t-stone-400: #877d97;
+  --t-stone-500: #a299b1;
+  --t-stone-600: #bcb4c8;
+  --t-stone-700: #d1cadb;
+  --t-stone-800: #e7e2ee;
+  --t-stone-900: #f6f3f9;
 
-  --t-brand-50: #1b1429;
-  --t-brand-100: #261c3b;
-  --t-brand-200: #382a57;
-  --t-brand-300: #54408a;
-  --t-brand-500: #9a82e0;
-  --t-brand-600: #8468d4;
-  --t-brand-700: #6f52c2;
-  --t-brand-800: #5e43ac;
+  --t-brand-50: #1a1328;
+  --t-brand-100: #251b3b;
+  --t-brand-200: #382a59;
+  --t-brand-300: #55408d;
+  --t-brand-500: #9d85e3;
+  --t-brand-600: #866ad7;
+  --t-brand-700: #6e50c4;
+  --t-brand-800: #5c40ad;
 
   --t-amber-50: #2a1e0b;
   --t-amber-100: #3a2a0e;
@@ -292,17 +292,47 @@ aside.group a > span:first-child {
   justify-content: center;
   border-radius: 999px 999px 999px 0;
   transform: rotate(-45deg);
-  border: 2px solid #fffdf9;
+  border: 2px solid #fbf7ee;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
-  transition: transform 0.15s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 .tt-marker > span {
   transform: rotate(45deg);
   font: 700 11px/1 var(--font-sans);
-  color: #fffdf9;
+  color: #fbf7ee;
 }
 .tt-marker.active {
   transform: rotate(-45deg) scale(1.25);
+  box-shadow: 0 0 0 4px rgb(222 185 100 / 0.32), 0 8px 18px rgb(0 0 0 / 0.45);
+}
+.tt-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #241536;
+  color: #fbf7ee;
+  border: 2px solid #deb964;
+  font: 700 12px/1 var(--font-sans);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  transition: transform 0.15s ease;
+}
+.tt-cluster:hover {
+  transform: scale(1.1);
+}
+.leaflet-control-zoom {
+  border: 1px solid var(--t-stone-200) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18) !important;
+}
+.leaflet-control-zoom a {
+  background: var(--t-surface) !important;
+  color: var(--t-stone-800) !important;
+  border-bottom-color: var(--t-stone-200) !important;
+}
+.leaflet-control-zoom a:hover {
+  background: var(--t-stone-100) !important;
 }
 
 @media print {

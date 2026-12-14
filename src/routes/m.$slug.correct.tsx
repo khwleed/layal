@@ -6,7 +6,7 @@ import { Button, Card, ErrorText, Field, Input, Textarea, useAction } from '../c
 
 export const Route = createFileRoute('/m/$slug/correct')({
   loader: ({ params }) => getMasjidView({ data: { slug: params.slug } }),
-  head: () => ({ meta: [{ title: 'Suggest a correction · Taraweeh Tracker' }] }),
+  head: () => ({ meta: [{ title: 'Suggest a correction · Layal' }] }),
   component: Correct,
 })
 

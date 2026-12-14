@@ -12,7 +12,7 @@ import { Button, ErrorText, useAction } from '../components/ui'
 export const Route = createFileRoute('/join')({
   validateSearch: z.object({ masjid: z.string().optional() }),
   loader: () => searchMasjids({ data: { q: '' } }),
-  head: () => ({ meta: [{ title: 'Follow your masjid · Taraweeh Tracker' }] }),
+  head: () => ({ meta: [{ title: 'Follow your masjid · Layal' }] }),
   component: Join,
 })
 

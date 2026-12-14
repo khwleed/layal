@@ -4,7 +4,7 @@ import { Badge, Button, Card } from '../components/ui'
 
 export const Route = createFileRoute('/admin/')({
   loader: ({ context }) => (context.viewer ? getMyMasjids() : Promise.resolve(null)),
-  head: () => ({ meta: [{ title: 'Masjid admin · Taraweeh Tracker' }] }),
+  head: () => ({ meta: [{ title: 'Masjid admin · Layal' }] }),
   component: AdminHome,
 })
 

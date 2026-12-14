@@ -2,31 +2,40 @@ import { Link } from '@tanstack/react-router'
 import type { DiscoverCard } from '../../fns/discover.functions'
 import { formatDate } from '../../lib/dates'
 import { DEMO_TODAY, DEMO_TIME } from '../../lib/demo'
-import { freshness, time12 } from '../../lib/format'
+import { formatMinutes } from '../../lib/durations'
+import { time12 } from '../../lib/format'
 import { formatDistance } from '../../lib/geo'
 import { formatRange } from '../../lib/quran'
 import { ATTENDANCE_BASIS_LABEL } from '../../lib/types'
-import { ColumnsIcon, ShieldIcon, SparkIcon, UsersIcon } from '../icons'
+import { ColumnsIcon, ExternalIcon, ShieldIcon, SparkIcon, UsersIcon } from '../icons'
 import { cx } from '../ui'
 
 export const nowFor = (c: { isDemo: boolean }) => (c.isDemo ? new Date(`${DEMO_TODAY}T${DEMO_TIME}:00Z`) : new Date())
 
+export function directionsUrl(lat: number | null, lng: number | null, name: string) {
+  if (lat !== null && lng !== null) return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`
+}
+
 export function VerificationBadge({ c }: { c: Pick<DiscoverCard, 'verification' | 'listing'> & { isDemo?: boolean } }) {
   if (c.isDemo)
     return (
-      <span className="rounded-full border border-dashed border-gold/70 bg-gold-soft/60 px-2 py-0.5 text-[11px] font-medium text-gold-ink" title="Real masjid; the Taraweeh schedule shown is simulated for the demo">
-        Demo schedule
+      <span
+        className="rounded-full border border-dashed border-gold/60 bg-gold-soft/55 px-2 py-0.5 text-[11px] font-medium text-gold-ink"
+        title="Simulated Ramadan 2027 schedule on a real London masjid, not published by the masjid"
+      >
+        Sample schedule
       </span>
     )
   if (c.listing === 'directory')
-    return <span className="rounded-full border border-dashed border-stone-300 px-2 py-0.5 text-[11px] font-medium text-stone-500">Unclaimed listing</span>
+    return <span className="text-[11px] font-medium text-stone-400">Schedule not published</span>
   if (c.verification === 'verified')
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand" title="Profile reviewed by the Taraweeh Tracker team">
-        <ShieldIcon size={13} /> Verified
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand" title="Profile reviewed by the Layal team">
+        <ShieldIcon size={12} /> Verified
       </span>
     )
-  return <span className="text-[11px] font-medium text-stone-500">{c.verification === 'pending' ? 'Verification pending' : 'Not yet verified'}</span>
+  return <span className="text-[11px] font-medium text-stone-500">{c.verification === 'pending' ? 'Pending' : 'Published'}</span>
 }
 
 export function MasjidCard({
@@ -45,115 +54,153 @@ export function MasjidCard({
   portionLabel?: string
 }) {
   const directory = c.listing === 'directory'
+  const rakaatDisplay = directory
+    ? c.rakaatLastYear
+      ? `${c.rakaatLastYear} rakaat (2026)`
+      : c.rakaatEstimate
+        ? `~${c.rakaatEstimate} rakaat (est.)`
+        : null
+    : `${c.rakaat} rakaat`
+
+  const facilities: string[] = []
+  if (c.sisters === 'yes') facilities.push('Sisters’ space')
+  if (c.wheelchair === 'yes') facilities.push('Step-free')
+  if (c.parking === 'yes') facilities.push('Parking')
+
   return (
     <article
       id={`card-${c.slug}`}
       onMouseEnter={onSelect}
       className={cx(
-        'group relative rounded-2xl border bg-surface p-4 transition',
-        active ? 'border-gold shadow-lg shadow-black/10 ring-1 ring-gold/40' : 'border-stone-200 hover:border-stone-300',
+        'group relative rounded-2xl border bg-surface p-4 transition-all duration-150',
+        active
+          ? 'border-gold bg-surface-raised shadow-lg shadow-black/15 ring-1 ring-gold/45'
+          : 'border-stone-200 hover:border-stone-300 hover:bg-surface-raised/60',
       )}
     >
+      {/* Top row: Name, distance, status, start time */}
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-base leading-snug font-semibold">
-            <Link to="/m/$slug" params={{ slug: c.slug }} className="after:absolute after:inset-0 hover:text-brand focus:outline-none" onFocus={onSelect}>
-              {c.name}
-            </Link>
-          </h3>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-stone-500">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="truncate text-[15px] leading-snug font-semibold text-stone-900">
+              <Link
+                to="/m/$slug"
+                params={{ slug: c.slug }}
+                className="after:absolute after:inset-0 hover:text-brand focus:outline-none"
+                onFocus={onSelect}
+              >
+                {c.name}
+              </Link>
+            </h3>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">
             {c.distanceKm !== null && <span className="font-semibold text-stone-700">{formatDistance(c.distanceKm)}</span>}
-            <span className="truncate">{c.area}</span>
+            {c.area && <span className="truncate">{c.area}</span>}
             <VerificationBadge c={c} />
-            {c.sandbox && <span className="font-semibold text-gold-ink">Your demo copy</span>}
-          </p>
+          </div>
         </div>
-        {!directory && (
+
+        {!directory ? (
           <div className="shrink-0 text-right">
-            <div className="text-lg leading-none font-bold tabular-nums">{c.startTime ? time12(c.startTime) : '—'}</div>
-            <div className="mt-1 text-[11px] text-stone-500">{c.finishTime ? `ends ~${time12(c.finishTime)}` : c.startTime ? 'finish time unknown' : 'start time unknown'}</div>
+            <div className="text-base leading-none font-bold tabular-nums text-stone-900">{c.startTime ? time12(c.startTime) : '—'}</div>
+            <div className="mt-1 text-[11px] text-stone-500">
+              {c.durationMin ? `~${formatMinutes(c.durationMin)}` : c.finishTime ? `ends ~${time12(c.finishTime)}` : rakaatDisplay}
+            </div>
           </div>
-        )}
+        ) : rakaatDisplay ? (
+          <span className="shrink-0 rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-medium text-stone-600">{rakaatDisplay}</span>
+        ) : null}
       </div>
 
-      {directory ? (
-        <>
-          <p className="mt-3 text-sm text-stone-600">This masjid hasn’t shared a Taraweeh timetable here. Details are unknown rather than guessed.</p>
-          {c.rakaatLastYear && <p className="mt-1.5 text-sm font-medium">Last Ramadan: {c.rakaatLastYear} rakaat <span className="text-xs font-normal text-stone-500">(see the masjid page for the source)</span></p>}
-          {!c.rakaatLastYear && c.rakaatEstimate && (
-            <p className="mt-1.5 text-sm">
-              About {c.rakaatEstimate} rakaat <span className="text-xs text-stone-500">(estimate, not confirmed by the masjid)</span>
-            </p>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="mt-3 rounded-xl bg-stone-50 px-3 py-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wider text-stone-500 uppercase">
-              <span>Tonight · night {c.todayNight}</span>
-              {c.tonight && <span className={cx('normal-case tracking-normal', c.tonight.confirmed ? 'text-brand' : 'text-stone-500')}>{c.tonight.confirmed ? 'Confirmed' : 'Planned'}</span>}
-            </div>
-            <div className="mt-0.5 text-[15px] font-semibold">
-              {c.tonightCancelled ? 'No recitation tonight' : c.tonight ? formatRange(c.tonight.start, c.tonight.end) : c.todayNight < 1 ? 'Ramadan hasn’t started' : 'Nothing planned'}
-            </div>
-            {c.tonight && <div className="text-xs text-stone-500">{c.tonight.pages.toFixed(1)} pages</div>}
-          </div>
-
-          {c.portionMatch && portionLabel && (
-            <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-gold-ink">
-              <SparkIcon size={16} className="mt-0.5 shrink-0" />
-              {c.portionMatch.tonight
-                ? `Recites ${formatRange(c.portionMatch.start, c.portionMatch.end)} tonight`
-                : `${portionLabel}: night ${c.portionMatch.n}, ${formatDate(c.portionMatch.date)}`}
-            </p>
-          )}
-          {c.unheardTonight !== null && c.unheardTonight > 0 && (
-            <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-brand">
-              <SparkIcon size={16} className="mt-0.5 shrink-0" />
-              {c.tonight && c.unheardTonight === c.tonight.end - c.tonight.start + 1 ? `All ${c.unheardTonight} verses tonight are new to you` : `${c.unheardTonight} verses tonight you haven’t heard yet`}
-            </p>
-          )}
-
-          <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-            <Fact label="Rakaat" value={`${c.rakaat} + ${c.witr} witr`} />
-            <Fact label="Pace" value={c.pace ? `${c.pace.toFixed(1)} pages` : '—'} />
-            <Fact label="Khatm" value={c.khatmNight ? `Night ${c.khatmNight}` : '—'} />
-          </dl>
-        </>
-      )}
-
-      <div className="relative z-10 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
-        <span className="inline-flex items-center gap-1" title={c.typicalAttendance ? ATTENDANCE_BASIS_LABEL[c.attendanceBasis] : undefined}>
-          <UsersIcon size={14} />
-          {c.typicalAttendance ? `~${c.typicalAttendance} typical` : 'Attendance unknown'}
-          {c.capacity ? ` · holds ${c.capacity}` : ''}
-        </span>
-        <span>Sisters: {c.sisters === 'yes' ? 'yes' : c.sisters === 'no' ? 'no space' : 'unknown'}</span>
-        {c.wheelchair === 'yes' && <span>Step-free</span>}
-        {c.parking === 'yes' && <span>Parking</span>}
-        <span className="ml-auto">{freshness(c.scheduleUpdatedAt ?? c.infoUpdatedAt, nowFor(c))}</span>
-      </div>
+      {/* Main body: Tonight's portion for scheduled masajid; clean single-line status for unclaimed */}
       {!directory && (
-        <button
-          onClick={onCompare}
-          aria-pressed={comparing}
-          className={cx(
-            'relative z-10 mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition',
-            comparing ? 'border-emerald-500 bg-emerald-50 text-brand-strong' : 'border-stone-200 text-stone-600 hover:bg-stone-50',
-          )}
-        >
-          <ColumnsIcon size={14} /> {comparing ? 'Added to compare' : 'Compare'}
-        </button>
+        <div className="mt-3 rounded-xl border border-stone-200/70 bg-stone-50/80 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wider text-stone-500 uppercase">
+            <span>Tonight · Night {c.todayNight}</span>
+            {c.tonight && (
+              <span className={cx('normal-case tracking-normal', c.tonight.confirmed ? 'text-brand' : 'text-stone-500')}>
+                {c.tonight.confirmed ? 'Confirmed' : 'Planned'}
+              </span>
+            )}
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-2">
+            <span className="text-sm font-semibold text-stone-900">
+              {c.tonightCancelled
+                ? 'No recitation tonight'
+                : c.tonight
+                  ? formatRange(c.tonight.start, c.tonight.end)
+                  : c.todayNight < 1
+                    ? 'Ramadan not started'
+                    : 'No portion scheduled'}
+            </span>
+            <span className="text-xs text-stone-500">
+              {[c.tonight ? `${c.tonight.pages.toFixed(1)} pp` : null, `${c.rakaat} rakaat`, c.khatmNight ? `Khatm N${c.khatmNight}` : null]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </div>
+        </div>
       )}
-    </article>
-  )
-}
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-stone-500">{label}</dt>
-      <dd className="font-semibold text-stone-800">{value}</dd>
-    </div>
+      {/* Contextual match / unheard highlights */}
+      {c.portionMatch && portionLabel && (
+        <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-gold-ink">
+          <SparkIcon size={14} className="mt-0.5 shrink-0 text-gold" />
+          {c.portionMatch.tonight
+            ? `Recites ${formatRange(c.portionMatch.start, c.portionMatch.end)} tonight`
+            : `${portionLabel}: Night ${c.portionMatch.n}, ${formatDate(c.portionMatch.date)}`}
+        </p>
+      )}
+      {c.unheardTonight !== null && c.unheardTonight > 0 && (
+        <p className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-brand">
+          <SparkIcon size={14} className="mt-0.5 shrink-0" />
+          {c.tonight && c.unheardTonight === c.tonight.end - c.tonight.start + 1
+            ? `All ${c.unheardTonight} verses tonight are new to you`
+            : `${c.unheardTonight} verses tonight new to you`}
+        </p>
+      )}
+
+      {/* Compact secondary strip & unobtrusive actions */}
+      <div className="relative z-10 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-stone-500">
+        {c.typicalAttendance && (
+          <span className="inline-flex items-center gap-1" title={ATTENDANCE_BASIS_LABEL[c.attendanceBasis]}>
+            <UsersIcon size={13} /> ~{c.typicalAttendance}
+          </span>
+        )}
+        {facilities.length > 0 && <span>{facilities.join(' · ')}</span>}
+        {directory && facilities.length === 0 && !c.typicalAttendance && (
+          <span className="text-[11px] text-stone-400">Open listing for address &amp; last Ramadan notes</span>
+        )}
+
+        <div className="ml-auto flex items-center gap-1.5">
+          {c.lat !== null && c.lng !== null && (
+            <a
+              href={directionsUrl(c.lat, c.lng, c.name)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-200 px-2 text-[11px] font-medium text-stone-600 transition hover:border-stone-300 hover:bg-stone-100 hover:text-stone-900"
+              title={`Directions to ${c.name}`}
+            >
+              Directions <ExternalIcon size={11} />
+            </a>
+          )}
+          {!directory && (
+            <button
+              type="button"
+              onClick={onCompare}
+              aria-pressed={comparing}
+              className={cx(
+                'inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition',
+                comparing
+                  ? 'border-emerald-500 bg-emerald-100 text-brand-strong'
+                  : 'border-stone-200 text-stone-600 hover:border-stone-300 hover:bg-stone-100 hover:text-stone-900',
+              )}
+            >
+              <ColumnsIcon size={12} /> {comparing ? 'Comparing' : 'Compare'}
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
   )
 }

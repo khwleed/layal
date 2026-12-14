@@ -39,7 +39,7 @@ export const login = createServerFn({ method: 'POST' })
     if (!row || !verifyPassword(data.password, row.password_hash)) throw new Error('Email or password is incorrect.')
     // The shared demo accounts have a published password. On a public deployment everyone would share (and could
     // overwrite) them, so they are for local development only; visitors get a private guest copy instead.
-    if (row.is_demo && process.env.NODE_ENV === 'production') throw new Error('Demo accounts are not available here. Use “Explore the demo” for your own private copy.')
+    if (row.is_demo && process.env.NODE_ENV === 'production') throw new Error('Preview accounts are not available here. Use “Explore Ramadan” for your own private preview.')
     startSession(row.id)
     claimGuestFollows(row.id)
     return { ok: true }

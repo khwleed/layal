@@ -317,31 +317,39 @@ export function RecordNight({ view }: { view: MasjidView }) {
 
       {outcome !== 'as-planned' && (
         <Card>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-bold">Before → after</h3>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-semibold tracking-widest text-stone-500 uppercase">Impact preview</div>
+              <h3 className="font-display text-xl">Before → After adjustment</h3>
+            </div>
             <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-brand-strong">
-              Khatm: night {oldFinish ?? '—'} → {newFinishNight ?? '—'}
+              Projected khatm: Night {newFinishNight ?? '—'}
             </span>
           </div>
-          <p className="mb-3 text-sm leading-relaxed text-stone-700">
-            {outcome === 'cancelled' ? (
-              <>No recitation on night {n}.</>
-            ) : (
-              <>
-                Stopped at <strong>{stoppedAt ? formatRef(stoppedAt) : '—'}</strong> ({diffPages > 0 ? '+' : ''}
-                {diffPages.toFixed(1)} pages).
-              </>
-            )}{' '}
-            Remaining nights average <strong>{afterAvg.toFixed(1)} pages</strong> (was {beforeAvg.toFixed(1)}).{' '}
-            {oldFinish === newFinishNight ? (
-              <>The khatm stays on night {newFinishNight}.</>
-            ) : (
-              <>
-                The khatm moves from night {oldFinish ?? '—'} to <strong>night {newFinishNight ?? '—'}</strong>.
-              </>
-            )}{' '}
-            Saving updates the public schedule and posts a notice to followers.
-          </p>
+          <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+              <div className="text-[11px] text-stone-500">Planned stop</div>
+              <div className="mt-0.5 text-sm font-semibold text-stone-900">{plannedEnd ? formatRef(plannedEnd) : '—'}</div>
+            </div>
+            <div className="rounded-xl border border-gold/40 bg-gold-soft/40 p-3">
+              <div className="text-[11px] text-gold-ink">Actual stop</div>
+              <div className="mt-0.5 text-sm font-semibold text-stone-900">
+                {outcome === 'cancelled' ? 'No recitation' : stoppedAt ? formatRef(stoppedAt) : '—'}
+              </div>
+            </div>
+            <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+              <div className="text-[11px] text-stone-500">Remaining pace</div>
+              <div className="mt-0.5 text-sm font-semibold text-stone-900">
+                {afterAvg.toFixed(1)} pp/night <span className="text-xs font-normal text-stone-500">(was {beforeAvg.toFixed(1)})</span>
+              </div>
+            </div>
+            <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+              <div className="text-[11px] text-stone-500">Khatm night</div>
+              <div className="mt-0.5 text-sm font-semibold text-stone-900">
+                Night {oldFinish ?? '—'} → {newFinishNight ?? '—'}
+              </div>
+            </div>
+          </div>
           {resultWarnings.map((w) => <p key={w} className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{w}</p>)}
           <div className="mb-4 rounded-2xl bg-stone-50 p-3">
             <PlanChart nights={result} before={base} startAyah={masjid.startAyah} todayNight={view.todayNight} firstNightDate={masjid.firstNightDate} highlight={n} height={150} />
@@ -352,7 +360,7 @@ export function RecordNight({ view }: { view: MasjidView }) {
           {saved && <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-brand-strong">{saved}</p>}
           <div className="mt-4 flex justify-end">
             <Button onClick={save} disabled={pending} className="h-12 px-6 text-base">
-              {pending ? 'Saving…' : `Save night ${n}`}
+              {pending ? 'Publishing…' : `Confirm & publish Night ${n}`}
             </Button>
           </div>
         </Card>

@@ -112,7 +112,7 @@ export function requireRole(masjidId: number, roles: Role[] = ['admin']): { user
   // Demo accounts may only change their own private sandbox copy, never a shared or genuine listing.
   if (isDemoUser(user.id)) {
     const m = db().prepare('SELECT sandbox_user FROM masjids WHERE id = ?').get(masjidId) as { sandbox_user: number | null } | undefined
-    if (m?.sandbox_user !== user.id) throw new Error('Demo accounts can only change their own private copy. Use “Explore the demo” to get one.')
+    if (m?.sandbox_user !== user.id) throw new Error('Preview accounts can only change their own private copy. Use “Explore Ramadan” to get one.')
   }
   return { user, role }
 }

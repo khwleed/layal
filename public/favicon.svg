@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#140D22"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="#D8B25E" stroke-opacity="0.32" stroke-width="1.5"/>
+  <!-- Outer subtle 8-point geometric ring echoing the Quran rosette -->
+  <circle cx="32" cy="32" r="22" stroke="#9A82E0" stroke-opacity="0.3" stroke-width="1.2" stroke-dasharray="2.5 3.5"/>
+  <!-- Rotated subtle octagram -->
+  <rect x="19" y="19" width="26" height="26" rx="2" stroke="#D8B25E" stroke-opacity="0.22" stroke-width="1"/>
+  <rect x="19" y="19" width="26" height="26" rx="2" transform="rotate(45 32 32)" stroke="#D8B25E" stroke-opacity="0.22" stroke-width="1"/>
+  <!-- Refined crescent opening toward upper-right -->
+  <path d="M35.8 18.5A14 14 0 1 0 46.2 38.2A11.2 11.2 0 1 1 35.8 18.5Z" fill="#E3C172"/>
+  <!-- Four-point guiding star -->
+  <path d="M41.5 19.5L42.9 23.1L46.5 24.5L42.9 25.9L41.5 29.5L40.1 25.9L36.5 24.5L40.1 23.1Z" fill="#FBF7EE"/>
+</svg>
