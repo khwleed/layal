@@ -1,7 +1,8 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import { getMasjidView } from '../fns/masjid.functions'
+import { getQuranChunk } from '../fns/quran.functions'
 import { formatDate } from '../lib/dates'
 import { splitIntoPairs, type RakaatPair } from '../lib/pairs'
 import { fromAyahId, surahs } from '../lib/quran'
@@ -29,6 +30,39 @@ function segments(start: number, end: number) {
     id = last + 1
   }
   return out
+}
+
+type OpeningAyah = { arabic: string; source: 'quran-foundation' | 'fallback' }
+
+/**
+ * The Arabic text of each pair's first ayah, from the Quran Foundation API through the server (an offline copy,
+ * labelled as such, if the API can't be reached). Loads the current pair and the next one, so moving on is instant.
+ */
+function useOpeningAyat(ids: (number | null | undefined)[]) {
+  const [cache, setCache] = useState<Record<number, OpeningAyah | 'error'>>({})
+  const wanted = ids.filter((id): id is number => typeof id === 'number')
+  const missing = wanted.filter((id) => !(id in cache))
+  useEffect(() => {
+    let live = true
+    for (const id of missing)
+      getQuranChunk({ data: { start: id, end: id, translation: 'none' } })
+        .then((c) => live && setCache((m) => ({ ...m, [id]: c.verses[0]?.arabic ? { arabic: c.verses[0].arabic, source: c.source } : 'error' })))
+        .catch(() => live && setCache((m) => ({ ...m, [id]: 'error' })))
+    return () => {
+      live = false
+    }
+  }, [missing.join(',')])
+  return cache
+}
+
+/**
+ * Type size for the opening ayah: as large as the screen allows, stepping down for longer ayat.
+ * A pair that spans two surahs drops one step, to leave room for the second heading.
+ */
+const AYAH_SIZES = ['text-[min(7vw,13vh)]', 'text-[min(5.8vw,10.5vh)]', 'text-[min(4.8vw,8.5vh)]', 'text-[min(3.9vw,7vh)]', 'text-[min(3.2vw,5.6vh)]']
+const ayahSize = (text: string, twoSurahs: boolean) => {
+  const step = [60, 120, 220, 400].findIndex((max) => text.length <= max)
+  return AYAH_SIZES[Math.min(AYAH_SIZES.length - 1, (step === -1 ? 4 : step) + (twoSurahs ? 1 : 0))]
 }
 
 const ayatLabel = (from: number, to: number) => (from === to ? `Ayah ${from}` : `Ayat ${from}–${to}`)
@@ -104,6 +138,34 @@ function Screen() {
   const pair = pairs[i]
   const nextPair = pairs[i + 1]
   const parts = pair && pair.start !== null && pair.end !== null ? segments(pair.start, pair.end) : []
+  const opening = useOpeningAyat([pair?.start, nextPair?.start])
+  const first = pair?.start != null ? opening[pair.start] : undefined
+
+  // If the content is taller than the screen (a long opening ayah, or a small screen), first make the ayah's
+  // type smaller, but no smaller than 60%, so it stays readable. If it still doesn't fit, scale everything down evenly.
+  const mainRef = useRef<HTMLElement>(null)
+  const ayahRef = useRef<HTMLParagraphElement>(null)
+  const [vw, setVw] = useState(0)
+  useEffect(() => {
+    const onResize = () => setVw(window.innerWidth * 10000 + window.innerHeight)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  useLayoutEffect(() => {
+    const main = mainRef.current
+    const p = ayahRef.current
+    const content = main?.firstElementChild as HTMLElement | null
+    if (!main || !content) return
+    content.style.transform = ''
+    // Leave a margin: Arabic marks below the line draw a little outside the text box.
+    const room = main.clientHeight * 0.94
+    if (p) {
+      p.style.fontSize = ''
+      const base = parseFloat(getComputedStyle(p).fontSize)
+      for (let scale = 0.9; content.offsetHeight > room && scale >= 0.6; scale -= 0.1) p.style.fontSize = `${base * scale}px`
+    }
+    if (content.offsetHeight > room) content.style.transform = `scale(${room / content.offsetHeight})`
+  }, [first, i, n, vw])
 
   return (
     // `fixed!` because .hero-pattern sets position: relative, which would otherwise win.
@@ -119,23 +181,39 @@ function Screen() {
         {pair && <div className="shrink-0 text-right font-semibold tracking-widest text-[#d8b25e] uppercase">{rakaatLabel(pair)}<span className="text-[#c8bbe0]"> of {night.rakaat}</span></div>}
       </header>
 
-      <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-[4vw] text-center">
+      <main ref={mainRef} className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-[3vw] text-center">
         {!pair ? (
           <p className="font-display text-[clamp(28px,4vw,72px)]">{night.cancelled ? 'No Taraweeh tonight' : 'No recitation is planned for this night'}</p>
         ) : parts.length === 0 ? (
           <p className="font-display text-[clamp(28px,4vw,72px)]">Tonight’s portion is complete</p>
         ) : (
-          // A pair that runs into the next surah shows both, in smaller type so they fit.
-          <div className={parts.length > 1 ? 'space-y-[3vh]' : ''}>
-            {parts.map((g) => (
-              <div key={g.surah.n}>
-                <div className={cx('arabic leading-[1.5]! text-[#d8b25e]', parts.length > 1 ? 'text-[min(5vw,8vh)]' : 'text-[min(8vw,14vh)]')}>{g.surah.name}</div>
-                <div className={cx('font-display leading-tight', parts.length > 1 ? 'text-[min(4vw,6.5vh)]' : 'text-[min(6vw,10vh)]')}>{g.surah.translit}</div>
-                <div className={cx('mt-[1vh] leading-none font-extrabold tabular-nums', parts.length > 1 ? 'text-[min(6vw,9vh)]' : 'text-[min(9vw,16vh)]')}>
-                  {ayatLabel(g.from, g.to)}
+          // One compact line per surah (Arabic name, English name, ayat), so the opening ayah below can be large.
+          <div className="w-full">
+            <div className={parts.length > 1 ? 'space-y-[1.5vh]' : ''}>
+              {parts.map((g) => (
+                <div key={g.surah.n} className="flex flex-wrap items-baseline justify-center gap-x-[2.5vw] gap-y-[1vh]">
+                  <span className={cx('arabic leading-[1.4]! text-[#d8b25e]', parts.length > 1 ? 'text-[min(3.8vw,6.5vh)]' : 'text-[min(4.6vw,8vh)]')}>{g.surah.name}</span>
+                  <span className={cx('font-display', parts.length > 1 ? 'text-[min(3vw,5vh)]' : 'text-[min(3.6vw,6.2vh)]')}>{g.surah.translit}</span>
+                  <span className={cx('font-extrabold tabular-nums', parts.length > 1 ? 'text-[min(3.4vw,5.8vh)]' : 'text-[min(4.2vw,7.4vh)]')}>{ayatLabel(g.from, g.to)}</span>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            {/* The pair's opening ayah, so the congregation can recognise where the imam begins. */}
+            <figure className="mx-auto mt-[3vh] max-w-[94vw] border-t border-white/10 pt-[2.5vh]">
+              <figcaption className="mb-[1vh] text-[min(1.4vw,2.4vh)] font-semibold tracking-widest text-[#c8bbe0] uppercase">
+                Starts with {fromAyahId(pair.start!).surah}:{fromAyahId(pair.start!).ayah}
+              </figcaption>
+              {first && first !== 'error' ? (
+                <>
+                  <p ref={ayahRef} lang="ar" className={cx('arabic leading-[1.8]!', ayahSize(first.arabic, parts.length > 1))}>{first.arabic}</p>
+                  {first.source === 'fallback' && <p className="mt-[1vh] text-[min(1.1vw,2vh)] text-[#c8bbe0]">Arabic text from an offline copy, as Quran Foundation could not be reached.</p>}
+                </>
+              ) : first === 'error' ? (
+                <p className="text-[min(1.4vw,2.4vh)] text-[#c8bbe0]">The ayah text couldn’t be loaded.</p>
+              ) : (
+                <p className="arabic text-[min(5.8vw,10.5vh)] opacity-0" aria-hidden>…</p>
+              )}
+            </figure>
           </div>
         )}
       </main>
@@ -157,7 +235,12 @@ function Screen() {
             ) : pair ? (
               'Last pair tonight'
             ) : null}
-            {pairs.length > 0 && <div className="mt-1 text-[0.7em] opacity-70">Split evenly by page, so each pair is approximate. The imam may stop earlier or later.</div>}
+            {pairs.length > 0 && (
+              <div className="mt-1 text-[0.7em] opacity-70">
+                Split evenly by page, so each pair is approximate. The imam may stop earlier or later.
+                {first && first !== 'error' && first.source === 'quran-foundation' && ' Quran text from Quran Foundation.'}
+              </div>
+            )}
           </div>
           {/* Controls stay small and dim so they don't distract during the salah. */}
           <div className="flex shrink-0 items-center gap-2 opacity-40 transition hover:opacity-100 focus-within:opacity-100">
