@@ -373,9 +373,9 @@ function Discover() {
             </button>
           </form>
 
-          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
             {/* Ramadan night selector */}
-            <label className="relative inline-flex items-center">
+            <label className="relative inline-flex shrink-0 items-center">
               <CalendarIcon size={15} className="pointer-events-none absolute left-3 text-stone-400" />
               <select
                 value={s.night ?? ''}
@@ -384,7 +384,7 @@ function Discover() {
                   navigate({ search: { ...s, night: val } })
                 }}
                 aria-label="Ramadan night"
-                className="h-11 rounded-xl border border-stone-200 bg-page pr-3 pl-8 text-sm font-medium text-stone-700 focus:border-emerald-600 focus:outline-none"
+                className="h-11 min-w-[116px] shrink-0 rounded-xl border border-stone-200 bg-page pr-3 pl-8 text-sm font-medium text-stone-700 focus:border-emerald-600 focus:outline-none"
               >
                 <option value="">Tonight</option>
                 {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
@@ -400,7 +400,7 @@ function Discover() {
               onClick={() => setShowFilters(!showFilters)}
               aria-expanded={showFilters}
               className={cx(
-                'inline-flex h-11 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-medium transition',
+                'inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-sm font-medium transition',
                 filterCount
                   ? 'border-emerald-500 bg-emerald-50 text-brand-strong'
                   : 'border-stone-200 bg-page text-stone-700 hover:bg-stone-100',
@@ -413,7 +413,7 @@ function Discover() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="h-11 rounded-xl border border-stone-200 bg-page px-3 text-sm font-medium text-stone-700 focus:border-emerald-600 focus:outline-none"
+              className="h-11 shrink-0 rounded-xl border border-stone-200 bg-page px-3 text-sm font-medium text-stone-700 focus:border-emerald-600 focus:outline-none"
               aria-label="Sort masajid"
             >
               <option value="distance">Nearest</option>
@@ -619,7 +619,7 @@ function Discover() {
               if (e.key === 'ArrowRight') updateSplit(listPct + 4)
             }}
             title="Drag to resize map width"
-            className="group sticky top-24 hidden h-48 w-4 shrink-0 cursor-col-resize items-center justify-center focus:outline-none lg:flex"
+            className="group hidden w-4 shrink-0 cursor-col-resize items-center justify-center focus:outline-none lg:sticky lg:top-4 lg:flex lg:h-[calc(100dvh-2rem)]"
           >
             <span className="h-14 w-1 rounded-full bg-stone-300 transition group-hover:h-20 group-hover:bg-gold group-focus-visible:bg-gold" />
           </div>
@@ -630,16 +630,16 @@ function Discover() {
           <aside
             aria-label="Masjid map"
             className={cx(
-              'hidden min-w-0 lg:block',
+              'hidden min-w-0 lg:sticky lg:top-4 lg:block lg:self-start',
               layout === 'balanced' && 'flex-1 pl-1',
             )}
           >
             <div
               className={cx(
-                'sticky top-4 overflow-hidden rounded-2xl border border-stone-200 bg-surface shadow-lg',
+                'overflow-hidden rounded-2xl border border-stone-200 bg-surface shadow-lg',
                 layout === 'map'
-                  ? 'h-[min(720px,calc(100dvh-9rem))] min-h-[480px]'
-                  : 'h-[min(640px,calc(100dvh-10rem))] min-h-[420px]',
+                  ? 'h-[calc(100dvh-2rem)] min-h-[520px]'
+                  : 'h-[calc(100dvh-2rem)] min-h-[480px]',
               )}
             >
               {mounted && (
