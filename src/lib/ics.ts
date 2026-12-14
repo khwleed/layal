@@ -13,7 +13,14 @@ export type CalendarEvent = {
 }
 
 function escapeIcs(s: string) {
-  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
+  // Any line break (CRLF, CR or LF) becomes an escaped \n, and other control characters are dropped, so text from a
+  // masjid's name or address can never start a new line (and so a new property or event) in the calendar file.
+  return s
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '')
 }
 
 function toIcsDateTime(date: string, time: string, addMinutes = 0) {
