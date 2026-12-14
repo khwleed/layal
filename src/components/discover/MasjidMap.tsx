@@ -8,6 +8,9 @@ import { ArrowRightIcon, ColumnsIcon, ExternalIcon, LocateIcon, MapIcon, XIcon }
 import { cx } from '../ui'
 import { directionsUrl } from './MasjidCard'
 
+// Leaflet renders tooltip strings as HTML, and masjid names can come from anyone who registers a masjid.
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
 const LONDON = { lat: 51.509, lng: -0.118 }
 
 export type MapLayoutMode = 'balanced' | 'map'
@@ -270,7 +273,7 @@ export function MasjidMap({
       })
       const tooltip = !isDirectory && c.startTime ? `${c.name} · ${time12(c.startTime)}` : c.name
       L.marker([c.lat, c.lng], { icon, zIndexOffset: isActive ? 1000 : isPicked ? 500 : 0 })
-        .bindTooltip(tooltip, { direction: 'top', offset: [0, -24] })
+        .bindTooltip(escapeHtml(tooltip), { direction: 'top', offset: [0, -24] })
         .on('click', () => onSelect(c.slug))
         .addTo(group)
     }
