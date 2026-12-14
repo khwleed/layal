@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { LayalWordmark } from '../components/Brand'
 import { CelestialSky } from '../components/CelestialSky'
-import { ArrowRightIcon, BookIcon, HeadphonesIcon, MapPinIcon, SettingsIcon } from '../components/icons'
+import { ArrowRightIcon, BookIcon, HeadphonesIcon, MapPinIcon, MasjidIcon, SettingsIcon } from '../components/icons'
 import { ThemeToggle } from '../components/ThemeToggle'
 
 export const Route = createFileRoute('/')({
@@ -123,10 +123,10 @@ function LandingPage() {
                 <ArrowRightIcon size={16} />
               </Link>
               <Link
-                to="/discover"
+                to="/setup"
                 className="inline-flex h-12 items-center gap-2 rounded-xl border border-stone-300/80 px-5 text-sm font-medium text-stone-800 transition hover:border-stone-400 hover:bg-stone-100/50"
               >
-                <MapPinIcon size={15} className="text-stone-500" /> Discover masajid
+                <MasjidIcon size={15} className="text-stone-500" /> Register your masjid
               </Link>
             </div>
           </div>
