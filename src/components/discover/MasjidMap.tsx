@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouteContext } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DiscoverCard } from '../../fns/discover.functions'
 import { time12 } from '../../lib/format'
@@ -10,6 +10,25 @@ import { directionsUrl } from './MasjidCard'
 
 // Leaflet renders tooltip strings as HTML, and masjid names can come from anyone who registers a masjid.
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+type MapboxConfig = { token: string; dark: string; light: string } | null
+
+const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'
+const MAPBOX_ATTRIBUTION =
+  '© <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noreferrer">Mapbox</a> ' +
+  OSM_ATTRIBUTION +
+  ' <a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noreferrer"><strong>Improve this map</strong></a>'
+
+/**
+ * Where the map tiles come from. Mapbox (when the server has a public token) uses a navy night style in dark mode and
+ * a soft light style otherwise, to sit with the Layal palette. Without a token, OpenStreetMap tiles are recoloured
+ * with the .tiles-dark / .tiles-light CSS filters instead.
+ */
+function tileUrl(mapbox: MapboxConfig, dark: boolean) {
+  if (!mapbox) return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+  const style = dark ? mapbox.dark : mapbox.light
+  return `https://api.mapbox.com/styles/v1/${style}/tiles/512/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(mapbox.token)}`
+}
 
 const LONDON = { lat: 51.509, lng: -0.118 }
 
@@ -101,6 +120,7 @@ export function MasjidMap({
   const [zoom, setZoom] = useState(12)
   const [scrollHint, setScrollHint] = useState(false)
   const dark = useDarkMode()
+  const mapbox: MapboxConfig = useRouteContext({ from: '__root__' }).map.mapbox
 
   const activeCard = useMemo(() => (active ? cards.find((c) => c.slug === active) ?? null : null), [active, cards])
 
@@ -116,11 +136,12 @@ export function MasjidMap({
         scrollWheelZoom: false,
       }).setView([start.lat, start.lng], 12)
       L.control.zoom({ position: 'bottomright' }).addTo(map)
-      tileRef.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: '© OpenStreetMap',
-        className: dark ? 'tiles-dark' : 'tiles-light',
-      }).addTo(map)
+      tileRef.current = L.tileLayer(
+        tileUrl(mapbox, dark),
+        mapbox
+          ? { tileSize: 512, zoomOffset: -1, maxZoom: 19, attribution: MAPBOX_ATTRIBUTION, className: 'tiles-mapbox' }
+          : { maxZoom: 18, attribution: OSM_ATTRIBUTION, className: dark ? 'tiles-dark' : 'tiles-light' },
+      ).addTo(map)
       layerRef.current = L.layerGroup().addTo(map)
       mapRef.current = map
 
@@ -177,8 +198,15 @@ export function MasjidMap({
     return () => ro.disconnect()
   }, [ready])
 
+  // Follow the theme: swap the Mapbox style, or the CSS recolouring of OpenStreetMap tiles.
   useEffect(() => {
-    const el = tileRef.current?.getContainer()
+    const layer = tileRef.current
+    if (!layer) return
+    if (mapbox) {
+      layer.setUrl(tileUrl(mapbox, dark))
+      return
+    }
+    const el = layer.getContainer()
     if (!el) return
     el.classList.toggle('tiles-dark', dark)
     el.classList.toggle('tiles-light', !dark)

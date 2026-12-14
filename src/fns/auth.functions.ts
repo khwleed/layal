@@ -6,7 +6,24 @@ import { db } from '../server/db.server'
 export const getViewer = createServerFn({ method: 'GET' }).handler(async () => viewerInfo())
 
 /** The masajid the visitor follows (from their account, or the guest cookie), for the app's navigation. */
-export const getNavInfo = createServerFn({ method: 'GET' }).handler(async () => ({ follows: myFollowSlugs() }))
+/**
+ * Map tiles. With MAPBOX_TOKEN set, maps use Mapbox styles chosen to suit the theme; without it they fall back to
+ * OpenStreetMap tiles. Only a public token (pk.) is ever sent to the browser: a secret token (sk.) is ignored.
+ * MAPBOX_STYLE_DARK / MAPBOX_STYLE_LIGHT take "owner/styleId", e.g. a custom style made in Mapbox Studio.
+ */
+function mapConfig() {
+  const token = process.env.MAPBOX_TOKEN?.trim()
+  if (!token || !token.startsWith('pk.')) return { mapbox: null }
+  return {
+    mapbox: {
+      token,
+      dark: process.env.MAPBOX_STYLE_DARK?.trim() || 'mapbox/navigation-night-v1',
+      light: process.env.MAPBOX_STYLE_LIGHT?.trim() || 'mapbox/light-v11',
+    },
+  }
+}
+
+export const getNavInfo = createServerFn({ method: 'GET' }).handler(async () => ({ follows: myFollowSlugs(), map: mapConfig() }))
 
 export const signup = createServerFn({ method: 'POST' })
   .validator(
