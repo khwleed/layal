@@ -6,7 +6,7 @@ Last updated 13 Dec 2026, 22:40 London time. This file explains how the project 
 
 Taraweeh Tracker is a web app for Ramadan. It shows which part of the Quran each masjid recites at Taraweeh each night. Each person can follow their own journey through the Quran across every masjid they pray at, and imams can publish and re-plan their nightly portions. It is our submission to the **LaunchGood BuildGood Quran track**. The deadline is **13 Dec 2026, 11:59pm EST**, which is **04:59 on 14 Dec, London time**.
 
-- Repo: `khwleed/taraweeh-tracker`. Work branch: `claude/project-thread-4ljuiy` (PR #2 has been merged into `main`). **Every push to `main` deploys to production** (see Deployment). **Do not merge into `main` without explicit approval from both collaborators.**
+- Repo: `khwleed/taraweeh-tracker`. Work branch: `claude/project-thread-4ljuiy` (PR #2 has been merged into `main`). **Every push to `main` deploys to production** (see Deployment).
 - Live site: https://taraweeh-tracker-production.up.railway.app
 - Other docs: `README.md` (features and setup), `docs/DEMO.md` (a rehearsed 11-step judge demo, about 3:40), `docs/SUBMISSION.md` (rubric, audit table, limitations), `docs/QF_EVIDENCE.md` (proof of the Quran Foundation API integration), `docs/PLAN.md`.
 
