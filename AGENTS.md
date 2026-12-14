@@ -1,6 +1,6 @@
 # Taraweeh Tracker: handover for coding agents (Codex, Claude, etc.)
 
-Last updated 13 Dec 2026, 22:40 London time. This file explains how the project works, what state it is in, and the rules to follow. Read it before you change anything.
+Last updated 14 Dec 2026 London time. This file explains how the project works, what state it is in, and the rules to follow. Read it before you change anything.
 
 ## What it is
 
@@ -8,7 +8,7 @@ Taraweeh Tracker is a web app for Ramadan. It shows which part of the Quran each
 
 - Repo: `khwleed/taraweeh-tracker`. Work branch: `claude/project-thread-4ljuiy` (PR #2 has been merged into `main`). **Every push to `main` deploys to production** (see Deployment).
 - Live site: https://taraweeh-tracker-production.up.railway.app
-- Other docs: `README.md` (features and setup), `docs/DEMO.md` (a rehearsed 11-step judge demo, about 3:40), `docs/SUBMISSION.md` (rubric, audit table, limitations), `docs/QF_EVIDENCE.md` (proof of the Quran Foundation API integration), `docs/PLAN.md`.
+- Other docs: `README.md` (features and setup), `docs/DEMO.md` (a 9-step judge demo built around following Al Demo Masjid, about 3:30), `docs/SUBMISSION.md` (rubric, audit table, limitations), `docs/QF_EVIDENCE.md` (proof of the Quran Foundation API integration), `docs/PLAN.md`.
 
 ## Stack
 
@@ -16,7 +16,7 @@ Taraweeh Tracker is a web app for Ramadan. It shows which part of the Quran each
 - **Styling:** Tailwind 4 (`src/styles.css`, dark and light themes).
 - **Database:** SQLite through better-sqlite3 (`src/server/db.server.ts`).
 - **Map:** Leaflet with OpenStreetMap tiles (CARTO tiles need an API key on public domains, so we don't use them).
-- **Tests:** vitest (`tests/`, 168 passing). Run `npx tsc --noEmit` too.
+- **Tests:** vitest (`tests/`, 170 passing). Run `npx tsc --noEmit` too.
 - **Import rule:** only server code may import `*.server.ts` modules. Client-reachable code must go through `src/fns/*.functions.ts`. The build enforces this.
 
 ## Commands
@@ -40,7 +40,7 @@ npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (
 | `QF_ENV` | `production` or `prelive` |
 | `QF_SCOPE` | Optional override. The default asks for `content.quran.read content.audio.read content.tafsirs.read content.translations.read`. The scope names are **plural**. `content.resources.read` and `content` are refused. |
 | `DATABASE_PATH` | SQLite file. On Railway: `/data/taraweeh.db` (persistent volume). |
-| `DEMO_MODE=1` | Enables the public guest demo in production. |
+| `DEMO_MODE=1` | Enables the demo in production, including the public **Al Demo Masjid**. |
 | `QF_REDIRECT_URI`, `QF_USER_SCOPE`, `SESSION_SECRET` | Optional, for Quran ID. See `docs/QURAN_ID.md`. |
 | `DIRECTORY_FILE` | Optional override for the listings JSON. Default: `listings/london-masajid.json`. |
 
@@ -48,10 +48,10 @@ npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (
 
 - `src/server/db.server.ts`: the schema plus additive migrations. New columns go in `NEW_COLUMNS` and are checked with `PRAGMA table_info`. `user_version` is 3. **Never drop or rewrite columns. Only add.**
 - `src/server/auth.server.ts`: sessions (cookie), `requireRole`, `isSiteAdmin` (the DB `site_role='reviewer'`, never for demo users), `isDemoUser`, `demoEnabled()`.
-- `src/server/masjid.server.ts`: `canSee()` is the single visibility rule. Demo rows are visible only to demo users while the demo is on, and private sandboxes only to their guest. `rowToInfo` also attaches `lastYear` and `rakaatEstimate`.
+- `src/server/masjid.server.ts`: `canSee()` is the single visibility rule. While the demo is on, the fictional **Al Demo Masjid** (`al-demo-masjid`, `PUBLIC_DEMO_SLUG` in `src/lib/demo.ts`) is visible to everyone; other demo rows are visible only to demo users, and private sandboxes only to their guest. `rowToInfo` also attaches `lastYear` and `rakaatEstimate`.
 - `src/server/discover.server.ts`: `visibleMasjidRows` and `buildCard`, which drive the Discover list, map and cards. In a demo session, a demo row hides the plain OSM listing of the same masjid (matched on `source_ref`).
 - `src/server/directory.server.ts`: imports the real masajid from `listings/london-masajid.json` on first request (`ensureDirectory`). It inserts only new rows and never overwrites. `pruneDirectory` removes unclaimed OSM rows that are no longer in the file. It never touches claimed masajid, masajid with members, demo rows, or anything at all when the file is empty.
-- `src/server/demo.server.ts`: the demo, fixed at **21 Feb 2027, night 15**. It runs simulated Taraweeh schedules on the **13 real masajid nearest UCL**, using slugs `demo-*`, `is_demo=1`, `source='demo'` and `source_ref`=the OSM id. "Explore the demo" creates a throwaway guest with a private, writable copy of `demo-kings-cross-mosque`. An older demo is replaced automatically (`demoIsCurrent`).
+- `src/server/demo.server.ts`: the demo, fixed at **21 Feb 2027, night 15**. It runs simulated Taraweeh schedules on the **13 real masajid nearest UCL**, using slugs `demo-*`, `is_demo=1`, `source='demo'` and `source_ref`=the OSM id. It also creates **Al Demo Masjid**, a fictional masjid (no OSM id) that every visitor sees and follows through the normal `/join` flow; there is no separate "Explore the demo" entry any more. `createGuest` (a throwaway guest with a private copy of `demo-kings-cross-mosque`) is still in the code and tests but no longer reachable from the UI. An older demo is replaced automatically (`demoIsCurrent`).
 - `src/server/qf.server.ts`: the Quran Foundation Content API v4 client. It handles OAuth2 client_credentials with token caching and scope negotiation, and sends a User-Agent (Cloudflare blocks requests without one). It covers verses, audio (recitations, `RECITATION_CHOICES`), translations 20 (EN) and 97 (UR), and tafsir 169 (EN) and 160 (UR).
 - `src/server/quranid.server.ts`: **Quran ID** (optional sign-in with a Quran Foundation account: OAuth2 Authorization Code + PKCE, OIDC). Server routes `src/routes/auth.quran-id.{start,callback}.ts`, the post-onboarding step `src/routes/connect.tsx`, and the card `src/components/QuranIdCard.tsx` (shown on `/settings`, which also holds the theme picker; the old light/dark button is gone from the app shell). Tokens are encrypted in `qf_connections`. It saves the latest position via `POST /auth/v1/reading-sessions`. Full write-up: `docs/QURAN_ID.md`. **Never make Quran ID required.**
 - `src/lib/coverage.ts`: the per-ayah coverage bitmask (heard confirmed, heard estimated, read, upcoming), plus `recommend` and `evaluatePlan`.
@@ -85,7 +85,19 @@ npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (
   - The 10 masajid on Amaliah's women's-Taraweeh list.
 - **Adding a fact:** add an entry to `LAST_YEAR` in `src/lib/lastyear.ts` with `source`, or with `source: ''` if a worshipper reported it. To add a rakaat count, set `rakaat`.
 - **Removing a masjid:** delete it from the JSON. `pruneDirectory` removes it from existing databases on the next start.
-- **Fallback origin:** Discover falls back to central London (`DEFAULT_AREA`) and asks once for the browser's location. The demo is pinned to "UCL, Bloomsbury".
+- **Fallback origin:** Discover falls back to central London (`DEFAULT_AREA`) and asks once for the browser's location. Only a demo session (a demo account) is pinned to "UCL, Bloomsbury"; Al Demo Masjid alone doesn't change the origin.
+
+## The demo (current state)
+
+- **No separate demo mode in the UI.** The "Explore the demo" buttons and the `startDemo` server function were removed. The demo is the normal app: on **Follow your masjid** (`/join`), a visitor picks **Al Demo Masjid** and follows it like any other masjid.
+- **Al Demo Masjid** (`al-demo-masjid`, `PUBLIC_DEMO_SLUG` in `src/lib/demo.ts`, `PUBLIC_DEMO_MASJID` in `src/server/demo.server.ts`):
+  - It is fictional: no OSM id and no real address.
+  - Its 20-rakaat, juz-a-night schedule is simulated on the fixed demo date (night 15). Two nights were recorded off-plan, so the re-plan history shows.
+  - Visitors can follow it, read along, and, with a free account, record attendance and see My Quran.
+  - Nobody outside the demo imam accounts can manage it. Shared demo accounts are read-only.
+- **Created by `ensureDemo`** (needs `DEMO_MODE=1`), which runs from Discover, `searchMasjids` (`/join`) and `getMasjidView`. `demoIsCurrent` requires both `demo-kings-cross-mosque` and `al-demo-masjid`, so a database without Al Demo Masjid gets one reseed of `is_demo` rows.
+- **Not reachable any more:** the imam "Stopped elsewhere" re-plan, which a visitor could only try on a private guest copy. `createGuest` and the sandbox rules (`sandbox_user`, `sandbox_of`) are still in the code and tests, but no UI calls them. Either remove them or bring back a way for imams to try the flow (e.g. a private copy of Al Demo Masjid).
+- **Known bug:** `/compare` shows an unclaimed listing's rakaat as "0 + 0 witr" instead of Unknown. `docs/DEMO.md` leaves Compare out until this is fixed.
 
 ## Deployment (Railway)
 
@@ -108,7 +120,7 @@ npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (
   - Unknown stays "Unknown".
   - Estimates must be labelled as estimates.
   - Last year's facts must show their source.
-- Demo data must stay labelled as simulated ("Demo schedule" badge, banner and About page), and it must stay invisible to normal visitors.
+- Demo data must stay labelled as simulated ("Demo schedule" badge, notes, announcement and About page). The only demo row normal visitors may see is the fictional **Al Demo Masjid**. Simulated schedules on *real* masajid (`demo-*` rows) must stay invisible to them.
 - Don't expose individual attendance, names or live locations publicly. Don't rank masajid by spiritual merit.
 - Never run destructive seeds against production data. Demo seeding only replaces `is_demo=1` rows.
 - Use logical git commits. Don't force-push, and don't overwrite a collaborator's work.

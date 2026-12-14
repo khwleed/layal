@@ -63,7 +63,7 @@ Later, when the person records reading or taps **I prayed here**, the server sav
 
 - **Identity is the `sub` claim**, never the email, as Quran Foundation advises. A first-time Quran ID user gets an account with a placeholder email (`quran-id-…@quran-id.invalid`) and no usable password. Nobody can claim someone else's email address through Quran ID.
 - **No silent merging.** If a signed-in person connects a Quran ID that is already linked to another account here, we refuse with a clear message.
-- **Demo guests** are never linked to a real Quran ID. Connecting from the demo signs into a real account instead, and the throwaway sandbox stays as it is.
+- **Demo accounts** are never linked to a real Quran ID. Connecting from one signs into a real account instead.
 - **Scope ladder.** We first ask for `openid offline_access reading_session`. If Quran Foundation hasn't approved `reading_session` for our client, the authorization server answers `invalid_scope` and we automatically retry with `openid offline_access`. Sign-in still works, and the card says that saving progress needs the extra permission. Set `QF_USER_SCOPE` to force one exact set.
 - **Failures go back to where the button was.** Cancel and errors return to the page the person clicked from (for example `/login`), never to the success destination: `/me` would bounce a signed-out visitor to `/login` and lose the message. If Quran Foundation refuses even `openid offline_access` (the app isn't approved for Quran ID yet), the page says so and opens the email form.
 - **ID token checks.** The ID token comes directly from the token endpoint over TLS, in answer to our authenticated request. We check `nonce`, `aud` and `exp`. We don't check the JWT signature (OpenID Connect Core §3.1.3.7 allows TLS to stand in for it here).
@@ -88,11 +88,11 @@ Later, when the person records reading or taps **I prayed here**, the server sav
 
 Quran ID uses the same `QF_ENV` as the content API. `production` uses `oauth2.quran.foundation`; `prelive` uses `prelive-oauth2.quran.foundation`. Pre-live accounts are separate from Quran.com accounts.
 
-## Demo script (about 45 seconds; add it after step 7 of `docs/DEMO.md`)
+## Demo script (about 45 seconds; slot it into step 2 of `docs/DEMO.md`)
 
 | Do | Say / show |
 |---|---|
-| In a fresh window (not the guest demo, whose sandbox stays separate), open `/join`, pick a masjid and tap **Start following**. | Onboarding ends on an optional step: "Keep your progress with Quran ID". Point at **Maybe later**: nothing is locked behind it. |
+| In a fresh window, open `/join`, pick **Al Demo Masjid** and tap **Start following**. | Onboarding ends on an optional step: "Keep your progress with Quran ID". Point at **Maybe later**: nothing is locked behind it. |
 | Open **How this works**. | Five plain steps: PKCE and state, Quran Foundation's own sign-in page, a server-side code exchange with the secret, `sub` as the identity, and the reading session. |
 | Tap **Continue with Quran ID** and sign in on Quran Foundation's page. | It's their page, not ours: we never see the password. |
 | You come back to the masjid page signed in. On **My Quran**, mark a portion as read (for example Al-Kahf). | It is saved to Quran ID automatically. Open **Settings** (gear icon): "Quran ID connected", "Last saved: 18:110". **Save my progress now** does the same on demand. |
