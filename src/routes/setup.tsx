@@ -4,7 +4,7 @@ import { createMasjid } from '../fns/masjid.functions'
 import { generatePlan, warnings } from '../lib/schedule'
 import { PacePicker, type PaceValue } from '../components/admin/PacePicker'
 import { SchedulePreview } from '../components/admin/SchedulePreview'
-import { browserTz, defaultDetails, timezones, type Details } from '../components/admin/DetailsForm'
+import { PRESET_RAKAAT, RakaatOtherInput, browserTz, defaultDetails, timezones, type Details } from '../components/admin/DetailsForm'
 import { AccountFields, OnboardingLayout, emptyAccount, submitAccount, type AccountForm } from '../components/Onboarding'
 import { ArrowLeftIcon, ArrowRightIcon } from '../components/icons'
 import { Button, ErrorText, Field, Input, Select, cx, useAction } from '../components/ui'
@@ -109,22 +109,14 @@ function Setup() {
           <div className="space-y-6">
             <Field label="Rakaat of Taraweeh">
               <div className="grid grid-cols-3 gap-2">
-                {[8, 20].map((r) => (
+                {PRESET_RAKAAT.map((r) => (
                   <Choice key={r} on={details.rakaat === r} onClick={() => set('rakaat', r)}>
                     <span className="text-2xl font-extrabold">{r}</span>
                     <span className="text-xs text-stone-500">rakaat</span>
                   </Choice>
                 ))}
-                <Input
-                  type="number"
-                  min={2}
-                  max={40}
-                  step={2}
-                  aria-label="Other number of rakaat"
-                  placeholder="Other"
-                  value={[8, 20].includes(details.rakaat) ? '' : details.rakaat}
-                  onChange={(e) => set('rakaat', Math.max(2, Math.min(40, Number(e.target.value) || 2)))}
-                  className="h-full text-center text-lg"
+                <RakaatOtherInput value={details.rakaat} onChange={(n) => set('rakaat', n)} className="h-full text-center text-lg"
+                  selectedClassName="border-2 border-emerald-600! bg-emerald-50! font-bold"
                 />
               </div>
             </Field>
