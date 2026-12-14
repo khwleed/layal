@@ -6,7 +6,7 @@ import { freshness, time12 } from '../../lib/format'
 import { formatDistance } from '../../lib/geo'
 import { formatRange } from '../../lib/quran'
 import { ATTENDANCE_BASIS_LABEL } from '../../lib/types'
-import { ColumnsIcon, ShieldIcon, SparkIcon, UsersIcon } from '../icons'
+import { CheckIcon, ColumnsIcon, ShieldIcon, SparkIcon, UsersIcon } from '../icons'
 import { cx } from '../ui'
 
 export const nowFor = (c: { isDemo: boolean }) => (c.isDemo ? new Date(`${DEMO_TODAY}T${DEMO_TIME}:00Z`) : new Date())
@@ -33,16 +33,19 @@ export function MasjidCard({
   c,
   active,
   onSelect,
-  comparing,
+  comparing = false,
   onCompare,
   portionLabel,
+  pick,
 }: {
   c: DiscoverCard
   active: boolean
   onSelect: () => void
-  comparing: boolean
-  onCompare: () => void
+  comparing?: boolean
+  onCompare?: () => void
   portionLabel?: string
+  /** Pick mode, for choosing masajid to follow: the card toggles selection instead of opening the masjid page. */
+  pick?: { selected: boolean; onToggle: () => void }
 }) {
   const directory = c.listing === 'directory'
   return (
@@ -51,15 +54,25 @@ export function MasjidCard({
       onMouseEnter={onSelect}
       className={cx(
         'group relative rounded-2xl border bg-surface p-4 transition',
-        active ? 'border-gold shadow-lg shadow-black/10 ring-1 ring-gold/40' : 'border-stone-200 hover:border-stone-300',
+        pick?.selected
+          ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600'
+          : active
+            ? 'border-gold shadow-lg shadow-black/10 ring-1 ring-gold/40'
+            : 'border-stone-200 hover:border-stone-300',
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-base leading-snug font-semibold">
-            <Link to="/m/$slug" params={{ slug: c.slug }} className="after:absolute after:inset-0 hover:text-brand focus:outline-none" onFocus={onSelect}>
-              {c.name}
-            </Link>
+            {pick ? (
+              <button type="button" aria-pressed={pick.selected} onClick={pick.onToggle} onFocus={onSelect} className="text-left after:absolute after:inset-0 hover:text-brand focus:outline-none">
+                {c.name}
+              </button>
+            ) : (
+              <Link to="/m/$slug" params={{ slug: c.slug }} className="after:absolute after:inset-0 hover:text-brand focus:outline-none" onFocus={onSelect}>
+                {c.name}
+              </Link>
+            )}
           </h3>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-stone-500">
             {c.distanceKm !== null && <span className="font-semibold text-stone-700">{formatDistance(c.distanceKm)}</span>}
@@ -133,7 +146,18 @@ export function MasjidCard({
         {c.parking === 'yes' && <span>Parking</span>}
         <span className="ml-auto">{freshness(c.scheduleUpdatedAt ?? c.infoUpdatedAt, nowFor(c))}</span>
       </div>
-      {!directory && (
+      {pick ? (
+        // Decorative: the whole card is the toggle (the name button above, stretched over the card).
+        <span
+          aria-hidden
+          className={cx(
+            'mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold',
+            pick.selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-stone-200 text-stone-600',
+          )}
+        >
+          {pick.selected ? <><CheckIcon size={14} /> Selected</> : 'Select'}
+        </span>
+      ) : !directory && onCompare && (
         <button
           onClick={onCompare}
           aria-pressed={comparing}

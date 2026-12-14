@@ -26,6 +26,9 @@ function useDark() {
   return dark
 }
 
+/** The rakaat shown on a marker: the masjid's own count, or last year's or the labelled estimate for unclaimed listings. */
+const markerLabel = (c: DiscoverCard) => String(c.listing === 'directory' ? (c.rakaatLastYear ?? (c.rakaatEstimate ? '~' + c.rakaatEstimate : '?')) : c.rakaat)
+
 function markerColor(c: DiscoverCard, active: boolean) {
   if (active) return '#c9a04c'
   if (c.listing === 'directory') return '#857b93'
@@ -38,12 +41,15 @@ export function MasjidMap({
   active,
   onSelect,
   className,
+  picked = [],
 }: {
   cards: DiscoverCard[]
   origin: (LatLng & { label?: string }) | null
   active: string | null
   onSelect: (slug: string) => void
   className?: string
+  /** Masajid chosen in the "Follow your masjid" picker: shown with a tick and a white ring. */
+  picked?: string[]
 }) {
   const el = useRef<HTMLDivElement>(null)
   const lib = useRef<L | null>(null)
@@ -114,9 +120,10 @@ export function MasjidMap({
     for (const c of cards) {
       if (c.lat === null || c.lng === null) continue
       const isActive = c.slug === active
+      const isPicked = picked.includes(c.slug)
       const icon = Lf.divIcon({
         className: '',
-        html: `<div class="tt-marker${isActive ? ' active' : ''}" style="width:30px;height:30px;background:${markerColor(c, isActive)}"><span>${c.listing === 'directory' ? (c.rakaatLastYear ?? (c.rakaatEstimate ? '~' + c.rakaatEstimate : '?')) : c.rakaat}</span></div>`,
+        html: `<div class="tt-marker${isActive ? ' active' : ''}" style="width:30px;height:30px;background:${markerColor(c, isActive)}${isPicked ? ';box-shadow:0 0 0 3px #fff' : ''}"><span>${isPicked ? '✓' : markerLabel(c)}</span></div>`,
         iconSize: [30, 30],
         iconAnchor: [4, 30],
       })
@@ -146,11 +153,15 @@ export function MasjidMap({
       const c = cards.find((x) => x.slug === slug)
       node.classList.toggle('active', slug === active)
       if (c) node.style.background = markerColor(c, slug === active)
-      m.setZIndexOffset(slug === active ? 1000 : 0)
+      const isPicked = picked.includes(slug)
+      node.style.boxShadow = isPicked ? '0 0 0 3px #fff' : ''
+      const label = node.querySelector('span')
+      if (label && c) label.textContent = isPicked ? '✓' : markerLabel(c)
+      m.setZIndexOffset(slug === active ? 1000 : isPicked ? 500 : 0)
     }
     const m = active ? markers.current.get(active) : null
     if (m && map.current && !map.current.getBounds().pad(-0.2).contains(m.getLatLng())) map.current.panTo(m.getLatLng())
-  }, [active, cards])
+  }, [active, cards, picked.join(',')])
 
   return (
     <div className={className} style={{ position: 'relative' }}>
