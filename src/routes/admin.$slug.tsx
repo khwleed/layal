@@ -3,9 +3,9 @@ import { z } from 'zod'
 import { getAdminData, getMasjidView } from '../fns/masjid.functions'
 import { RecordNight } from '../components/admin/RecordNight'
 import { ScheduleEditor } from '../components/admin/ScheduleEditor'
-import { AnnouncementsPanel, HistoryPanel, NotesPanel, SettingsPanel, TeamPanel } from '../components/admin/Panels'
+import { AnnouncementsPanel, HistoryPanel, NotesPanel, TeamPanel } from '../components/admin/Panels'
 import { EyeIcon } from '../components/icons'
-import { FacilitiesPanel } from '../components/admin/FacilitiesPanel'
+import { SettingsPanel } from '../components/admin/SettingsPanel'
 import { Badge, cx } from '../components/ui'
 
 const TABS = [
@@ -13,7 +13,6 @@ const TABS = [
   ['schedule', 'Schedule'],
   ['notes', 'Imam notes'],
   ['announcements', 'Announcements'],
-  ['info', 'Practical info'],
   ['team', 'Team'],
   ['settings', 'Settings & sharing'],
   ['history', 'History'],
@@ -21,7 +20,14 @@ const TABS = [
 type Tab = (typeof TABS)[number][0]
 
 export const Route = createFileRoute('/admin/$slug')({
-  validateSearch: z.object({ tab: z.enum(TABS.map((t) => t[0]) as [Tab, ...Tab[]]).optional() }),
+  // "info" was the old Practical info tab, now part of Settings & sharing. Old links still land there.
+  validateSearch: z.object({
+    tab: z
+      .string()
+      .transform((t) => (t === 'info' ? 'settings' : t))
+      .pipe(z.enum(TABS.map((t) => t[0]) as [Tab, ...Tab[]]))
+      .optional(),
+  }),
   beforeLoad: ({ context, params }) => {
     if (!context.viewer) throw redirect({ to: '/login', search: { redirect: `/admin/${params.slug}` } })
   },
@@ -79,7 +85,6 @@ function AdminMasjid() {
         {tab === 'schedule' && <ScheduleEditor view={view} />}
         {tab === 'notes' && <NotesPanel view={view} />}
         {tab === 'announcements' && <AnnouncementsPanel view={view} />}
-        {tab === 'info' && <FacilitiesPanel view={view} canManage={isAdmin} />}
         {tab === 'team' && <TeamPanel slug={view.masjid.slug} members={admin.members} canManage={isAdmin} />}
         {tab === 'settings' && <SettingsPanel view={view} canManage={isAdmin} />}
         {tab === 'history' && <HistoryPanel history={admin.history} />}
