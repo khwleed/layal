@@ -1,7 +1,6 @@
-import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
-import { startDemo } from '../fns/auth.functions'
 import { discover, type DiscoverCard } from '../fns/discover.functions'
 import { MasjidCard } from '../components/discover/MasjidCard'
 import type { MapLayoutMode } from '../components/discover/MasjidMap'
@@ -275,7 +274,6 @@ function Discover() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
-  const hasParticipating = data.cards.some((c) => c.listing === 'participating')
   const filterCount = activeFilterCount(filters, sort, s.night)
 
   return (
@@ -484,9 +482,6 @@ function Discover() {
               </button>
             </div>
           )}
-
-          {!data.signedIn && !hasParticipating && !portion && <ExperienceInvite />}
-
           {results.length === 0 ? (
             <Empty
               portion={!!portion}
@@ -617,35 +612,6 @@ function Discover() {
           </div>
         </div>
       )}
-    </div>
-  )
-}
-
-function ExperienceInvite() {
-  const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const enter = async () => {
-    setBusy(true)
-    try {
-      await startDemo()
-      await router.invalidate()
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3.5">
-      <p className="text-xs leading-relaxed text-stone-500">
-        Ramadan 2027 schedules aren’t published yet. Open the interactive Ramadan workspace to explore nightly schedules and the Quran atlas.
-      </p>
-      <button
-        type="button"
-        onClick={enter}
-        disabled={busy}
-        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 text-xs font-medium text-page transition hover:opacity-90 disabled:opacity-60"
-      >
-        {busy ? 'Opening…' : 'Open workspace'} <ArrowRightIcon size={13} />
-      </button>
     </div>
   )
 }

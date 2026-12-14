@@ -63,7 +63,7 @@ describe('demo data safety', () => {
     d.prepare(`INSERT INTO masjids (slug, name, ramadan_year, first_night_date, preset, snap) VALUES ('real', 'Real', 2027, '2027-02-07', 'juz-30', 'juz')`).run()
     seedDemo(d)
     seedDemo(d)
-    expect(d.prepare('SELECT COUNT(*) AS n FROM masjids WHERE is_demo = 1').get()).toEqual({ n: 13 })
+    expect(d.prepare('SELECT COUNT(*) AS n FROM masjids WHERE is_demo = 1').get()).toEqual({ n: 14 }) // 13 simulated schedules on real masajid + Al Demo Masjid
     clearDemo(d)
     expect(d.prepare('SELECT slug FROM masjids').all()).toEqual([{ slug: 'real' }])
     expect(d.prepare('SELECT email FROM users').all()).toEqual([{ email: 'real@x.org' }])
@@ -91,7 +91,7 @@ describe('demo data safety', () => {
     expect(seenByA).not.toContain('demo-kings-cross-mosque')
     expect(seenByB).toContain(b.sandboxSlug)
     expect(seenByPublic).toContain('demo-kings-cross-mosque')
-    expect(seenByPublic.some((s) => s.includes('-demo-'))).toBe(false)
+    expect(seenByPublic.some((s) => s.startsWith('demo-kings-cross-mosque-demo-'))).toBe(false)
     // A guest's attendance is copied onto their own sandbox, not the shared masjid.
     const furqan = d.prepare(`SELECT id FROM masjids WHERE slug = 'demo-kings-cross-mosque'`).get() as { id: number }
     expect(d.prepare('SELECT COUNT(*) AS n FROM attendance WHERE user_id = ? AND masjid_id = ?').get(a.userId, furqan.id)).toEqual({ n: 0 })
@@ -150,8 +150,10 @@ describe('demo is controlled by configuration', () => {
       expect(visibleMasjidRows(undefined).map((r) => r.slug)).toEqual(['real'])
       expect(() => findMasjid('demo-kings-cross-mosque')).toThrow(/not found/)
       process.env.DEMO_MODE = '1'
-      expect(visibleMasjidRows(undefined).map((r) => r.slug)).toEqual(['real']) // real visitors never see simulated schedules
-      expect(visibleMasjidRows(follower(d)).length).toBe(14)
+      // Real visitors never see simulated schedules on real masajid; only the fictional Al Demo Masjid.
+      expect(visibleMasjidRows(undefined).map((r) => r.slug)).toEqual(['real', 'al-demo-masjid'])
+      expect(findMasjid('al-demo-masjid').name).toBe('Al Demo Masjid')
+      expect(visibleMasjidRows(follower(d)).length).toBe(15)
     } finally {
       process.env.NODE_ENV = env
       delete process.env.DEMO_MODE
@@ -182,7 +184,7 @@ describe('real London listings', () => {
     expect(importDirectory(d, rows)).toBe(2)
     expect(importDirectory(d, rows)).toBe(0) // idempotent, never overwrites
     const pub = visibleMasjidRows(undefined)
-    expect(pub.map((r) => r.slug).sort()).toEqual(['kings-cross-mosque-and-islamic-centre', 'other-masjid'])
+    expect(pub.map((r) => r.slug).sort()).toEqual(['al-demo-masjid', 'kings-cross-mosque-and-islamic-centre', 'other-masjid'])
     const other = pub.find((r) => r.slug === 'other-masjid')!
     expect(other.website).toBe('')
     const c = buildCard(rowToInfo(other), { lat: 51.5246, lng: -0.134 }, null)
@@ -295,6 +297,6 @@ describe('pruning listings', () => {
     expect(pruneDirectory(d, [])).toBe(0) // a missing file never wipes listings
     const names = (d.prepare('SELECT name FROM masjids WHERE is_demo = 0').all() as { name: string }[]).map((r) => r.name).sort()
     expect(names).toEqual(['Claimed Masjid', 'Kept Masjid'])
-    expect(d.prepare('SELECT COUNT(*) AS n FROM masjids WHERE is_demo = 1').get()).toEqual({ n: 13 })
+    expect(d.prepare('SELECT COUNT(*) AS n FROM masjids WHERE is_demo = 1').get()).toEqual({ n: 14 }) // 13 simulated schedules on real masajid + Al Demo Masjid
   })
 })

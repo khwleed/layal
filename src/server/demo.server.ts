@@ -6,8 +6,8 @@
 // Safety:
 // - Only rows marked is_demo = 1 (masajid and users) are ever deleted or replaced. Real data is never touched.
 // - seedDemo() refuses to run when NODE_ENV=production unless ALLOW_DEMO_SEED=1 is set explicitly.
-// - Guests who "Explore the demo" get their own throwaway account and a private copy of one masjid, so their writes
-//   (attendance, recording a night as imam) never change the shared demo.
+// - Al Demo Masjid is fictional and is the one demo row every visitor sees: they follow it through the normal
+//   /join flow. The simulated schedules on real masajid stay inside demo sessions only.
 import { randomBytes } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import { db } from './db.server'
@@ -16,14 +16,14 @@ import { TOTAL_AYAHS, formatRange, juzEnds, toAyahId } from '../lib/quran'
 import { adjust, generatePlan, resolve, type Night, type PresetId } from '../lib/schedule'
 import type { SnapUnit } from '../lib/quran'
 import { nightOn } from '../lib/dates'
-import { DEMO_AREA, DEMO_TODAY } from '../lib/demo'
+import { DEMO_AREA, DEMO_TODAY, PUBLIC_DEMO_SLUG } from '../lib/demo'
 
 export const DEMO_PASSWORD = 'ramadan123'
 const TZ = 'Europe/London'
 
 type DemoMasjid = {
   slug: string
-  /** OpenStreetMap element this demo row stands in for (hidden from demo users as a duplicate). */
+  /** OpenStreetMap element this demo row stands in for (hidden from demo users as a duplicate). Empty if fictional. */
   osm: string
   name: string
   area: string
@@ -70,6 +70,9 @@ export const DEMO_MASJIDS: DemoMasjid[] = [
   { slug: 'demo-holloway-mosque', osm: 'way/270765051', name: "Holloway Mosque", area: "Holloway", address: "152 Holloway Road, London", postcode: 'N7 8DD', lat: 51.550974, lng: -0.10984, website: '', rakaat: 20, witr: 3, time: '', duration: null, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', listing: 'directory' },
   { slug: 'demo-hoxton-islah', osm: 'node/5931064082', name: "Hoxton Islah", area: "Hoxton", address: "71 Pitfield Street, London", postcode: 'N1 6BT', lat: 51.529497, lng: -0.083677, website: '', rakaat: 8, witr: 3, time: '', duration: null, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', listing: 'directory' },
 ]
+
+/** Fictional, visible to every visitor while the demo is on, and followed through the regular /join flow. */
+export const PUBLIC_DEMO_MASJID: DemoMasjid = { slug: PUBLIC_DEMO_SLUG, osm: '', name: 'Al Demo Masjid', area: 'Bloomsbury', address: 'Fictional demo masjid, Bloomsbury, London', postcode: '', lat: 51.5226, lng: -0.129, website: '', rakaat: 20, witr: 3, time: '21:00', duration: 100, preset: 'juz-30', snap: 'juz', firstNight: '2027-02-07', sisters: 'unknown', wheelchair: 'unknown', parking: 'unknown', capacity: null, typical: null, basis: '', verification: 'unverified', events: { 5: { delta: -15, adjust: 'none' }, 10: { delta: 20, adjust: 'keep-finish' } } }
 
 export const DEMO_USERS = {
   imam: { email: 'imam@demo.test', name: 'Imam Yusuf (demo)' },
@@ -147,7 +150,7 @@ export function seedDemo(d: Database.Database = db()) {
   d.prepare('UPDATE users SET pref_area = ?, pref_lat = ?, pref_lng = ? WHERE id = ?').run(DEMO_AREA.name, DEMO_AREA.lat, DEMO_AREA.lng, users.follower)
   const ids: Record<string, number> = {}
   d.transaction(() => {
-    for (const m of DEMO_MASJIDS) ids[m.slug] = insertMasjid(d, m, users)
+    for (const m of [PUBLIC_DEMO_MASJID, ...DEMO_MASJIDS]) ids[m.slug] = insertMasjid(d, m, users)
     // Follower history across several masajid, including one partial night.
     const att = d.prepare('INSERT INTO attendance (user_id, masjid_id, n, heard_end, heard_rakaat, created_at) VALUES (?, ?, ?, ?, ?, ?)')
     const fol = d.prepare('INSERT OR IGNORE INTO follows (user_id, masjid_id) VALUES (?, ?)')
@@ -205,7 +208,7 @@ function insertMasjid(d: Database.Database, m: DemoMasjid, users: { imam: number
         sandbox?.user ?? null,
         sandbox?.of ?? null,
         m.website,
-        m.osm,
+        m.osm || null,
       ).lastInsertRowid,
   )
   if (directory) return id
@@ -226,7 +229,9 @@ function insertMasjid(d: Database.Database, m: DemoMasjid, users: { imam: number
   log.forEach((s, i) => ch.run(id, i % 2 ? DEMO_USERS.hafiz.name : DEMO_USERS.imam.name, s, s.includes('khatm') ? 1 : 0, `2027-02-${String(8 + i).padStart(2, '0')} 23:00:00`))
   d.prepare('INSERT INTO announcements (masjid_id, body, author, created_at) VALUES (?, ?, ?, ?)').run(
     id,
-    `Sample schedule: ${m.name} is a real London masjid (location from OpenStreetMap). This Ramadan 2027 timetable, imams and notes are sample schedules for Layal’s Ramadan preview and are not published by the masjid.`,
+    m.osm
+      ? `Demo only: ${m.name} is a real masjid (location from OpenStreetMap), but this Ramadan 2027 schedule, the imams and these notes are simulated for Layal’s demo. They are not published by the masjid.`
+      : `Demo only: ${m.name} is not a real masjid. Its Ramadan 2027 schedule, imams and notes are simulated so you can try Layal. Follow it like any other masjid.`,
     DEMO_USERS.imam.name,
     '2027-02-01 12:00:00',
   )
@@ -242,7 +247,7 @@ const fmt12 = (hhmm: string) => {
 export const SANDBOX_TEMPLATE = 'demo-kings-cross-mosque'
 
 /**
- * A throwaway guest for "Explore the demo": a copy of the follower's history, plus imam rights over a private copy
+ * A throwaway demo guest (no longer offered in the UI; visitors follow Al Demo Masjid instead): a copy of the follower's history, plus imam rights over a private copy
  * of one masjid. Old guests are removed. Returns the guest's user id.
  */
 export function createGuest(d: Database.Database = db()): { userId: number; sandboxSlug: string } {
@@ -282,9 +287,10 @@ export function createGuest(d: Database.Database = db()): { userId: number; sand
   return result
 }
 
-/** The shared demo exists and is the current (London) version; older demo rows are replaced by seedDemo. */
+/** The shared demo exists and is the current version (with Al Demo Masjid); older demo rows are replaced by seedDemo. */
 function demoIsCurrent(d: Database.Database) {
-  return !!d.prepare('SELECT 1 FROM masjids WHERE is_demo = 1 AND sandbox_user IS NULL AND slug = ?').get(SANDBOX_TEMPLATE)
+  const has = d.prepare('SELECT 1 FROM masjids WHERE is_demo = 1 AND sandbox_user IS NULL AND slug = ?')
+  return !!has.get(SANDBOX_TEMPLATE) && !!has.get(PUBLIC_DEMO_SLUG)
 }
 
 let ensured = false

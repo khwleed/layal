@@ -1,10 +1,9 @@
-import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { LayalWordmark } from '../components/Brand'
 import { CelestialSky } from '../components/CelestialSky'
-import { ArrowRightIcon, BookIcon, HeadphonesIcon, MapPinIcon } from '../components/icons'
+import { ArrowRightIcon, BookIcon, HeadphonesIcon, MapPinIcon, SettingsIcon } from '../components/icons'
 import { ThemeToggle } from '../components/ThemeToggle'
-import { startDemo } from '../fns/auth.functions'
 
 export const Route = createFileRoute('/')({
   head: () => ({
@@ -55,25 +54,8 @@ const SAMPLE_ATLAS: SampleJuz[] = [
 ]
 
 function LandingPage() {
-  const { viewer } = Route.useRouteContext()
-  const router = useRouter()
-  const [entering, setEntering] = useState(false)
+  const { viewer, follows } = Route.useRouteContext()
   const [selectedJuz, setSelectedJuz] = useState(15)
-
-  const beginJourney = async () => {
-    if (viewer) {
-      await router.navigate({ to: viewer.isDemo ? '/discover' : '/me' })
-      return
-    }
-    setEntering(true)
-    try {
-      await startDemo()
-      await router.invalidate()
-      await router.navigate({ to: '/discover' })
-    } finally {
-      setEntering(false)
-    }
-  }
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-page text-stone-900">
@@ -96,7 +78,22 @@ function LandingPage() {
               About
             </Link>
             <ThemeToggle />
-            {!viewer && (
+            <Link
+              to="/settings"
+              aria-label="Settings"
+              title="Settings"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100/70 hover:text-stone-900"
+            >
+              <SettingsIcon size={17} />
+            </Link>
+            {viewer || follows.length > 0 ? (
+              <Link
+                to="/my-masjid"
+                className="inline-flex h-9 items-center rounded-lg bg-stone-100 px-3.5 text-sm font-medium text-stone-800 transition hover:bg-stone-200"
+              >
+                Open app
+              </Link>
+            ) : (
               <Link
                 to="/login"
                 className="inline-flex h-9 items-center rounded-lg px-3.5 text-sm font-medium text-stone-700 transition hover:bg-stone-100/70 hover:text-stone-900"
@@ -118,20 +115,18 @@ function LandingPage() {
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-3.5">
-              <button
-                type="button"
-                onClick={beginJourney}
-                disabled={entering}
-                className="inline-flex h-12 items-center gap-2 rounded-xl bg-stone-900 px-6 text-sm font-semibold text-page transition hover:opacity-90 disabled:opacity-60"
+              <Link
+                to={viewer ? '/me' : follows.length > 0 ? '/my-masjid' : '/join'}
+                className="inline-flex h-12 items-center gap-2 rounded-xl bg-stone-900 px-6 text-sm font-semibold text-page transition hover:opacity-90"
               >
-                {entering ? 'Opening Layal…' : viewer ? 'Continue your journey' : 'Begin your journey'}
+                {viewer || follows.length > 0 ? 'Continue your journey' : 'Follow your masjid'}
                 <ArrowRightIcon size={16} />
-              </button>
+              </Link>
               <Link
                 to="/discover"
                 className="inline-flex h-12 items-center gap-2 rounded-xl border border-stone-300/80 px-5 text-sm font-medium text-stone-800 transition hover:border-stone-400 hover:bg-stone-100/50"
               >
-                <MapPinIcon size={15} className="text-stone-500" /> Find your masjid
+                <MapPinIcon size={15} className="text-stone-500" /> Discover masajid
               </Link>
             </div>
           </div>

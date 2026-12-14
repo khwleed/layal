@@ -3,7 +3,7 @@ import { db } from './db.server'
 import { currentUser, demoEnabled, guestFollows, isDemoUser, roleIn } from './auth.server'
 import { nightOn, todayIn } from '../lib/dates'
 import type { Announcement, AttendanceBasis, Change, MasjidInfo, MasjidView, NightRow, Tri } from '../lib/types'
-import { DEMO_TODAY } from '../lib/demo'
+import { DEMO_TODAY, PUBLIC_DEMO_SLUG } from '../lib/demo'
 import { TOTAL_AYAHS } from '../lib/quran'
 import { MAX_NIGHTS } from '../lib/schedule'
 
@@ -111,8 +111,10 @@ export function todayNightFor(m: MasjidInfo): number {
 }
 
 /** One visibility rule for every endpoint: private sandboxes only for their guest, demo rows only when the demo is enabled. */
-export function canSee(row: { sandbox_user: number | null; is_demo?: number }, userId: number | undefined) {
-  // The simulated demo schedules are only visible inside a demo session, so it never mixes with real listings.
+export function canSee(row: { slug?: string; sandbox_user: number | null; is_demo?: number }, userId: number | undefined) {
+  // Al Demo Masjid is fictional and labelled as a demo, so everyone may see and follow it while the demo is on.
+  if (row.is_demo && row.slug === PUBLIC_DEMO_SLUG && row.sandbox_user === null) return demoEnabled()
+  // The other simulated demo schedules (on real masajid) are only visible inside a demo session.
   if (row.is_demo && (!demoEnabled() || userId === undefined || !isDemoUser(userId))) return false
   return row.sandbox_user === null || row.sandbox_user === userId
 }

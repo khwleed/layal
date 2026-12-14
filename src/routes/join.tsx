@@ -36,7 +36,8 @@ function Join() {
     run(async () => {
       await followMasjids({ data: { slugs: picked.map((m) => m.slug) } })
       await router.invalidate()
-      await router.navigate({ to: '/m/$slug', params: { slug: picked[0].slug } })
+      // The last, optional onboarding step. /connect passes straight on if Quran ID is off or already connected.
+      await router.navigate({ to: '/connect', search: { next: `/m/${picked[0].slug}` } })
     })
   }
 

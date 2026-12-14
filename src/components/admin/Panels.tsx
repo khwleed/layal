@@ -1,5 +1,4 @@
 import { useRouter } from '@tanstack/react-router'
-import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import {
   addAnnouncement,
@@ -7,14 +6,12 @@ import {
   deleteAnnouncement,
   removeMember,
   setNote,
-  updateSettings,
 } from '../../fns/masjid.functions'
 import { formatDate } from '../../lib/dates'
 import type { Change, MasjidView } from '../../lib/types'
 import { buildNights } from '../../lib/view'
 import { rangeLabel } from '../NightBits'
 import { Badge, Button, Card, ErrorText, Field, Input, Select, Textarea, useAction } from '../ui'
-import { DetailsForm, type Details } from './DetailsForm'
 
 // ------------------------------------------------------------------------------------------
 // Imam notes
@@ -212,95 +209,6 @@ export function TeamPanel({ slug, members, canManage }: { slug: string; members:
       )}
       <ErrorText error={error} />
     </div>
-  )
-}
-
-// ------------------------------------------------------------------------------------------
-// Settings and sharing
-// ------------------------------------------------------------------------------------------
-
-export function SettingsPanel({ view, canManage }: { view: MasjidView; canManage: boolean }) {
-  const { masjid } = view
-  const router = useRouter()
-  const [details, setDetails] = useState<Details>({
-    name: masjid.name,
-    city: masjid.city,
-    address: masjid.address,
-    timezone: masjid.timezone,
-    taraweehTime: masjid.taraweehTime,
-    rakaat: masjid.rakaat,
-    witr: masjid.witr,
-    ramadanYear: masjid.ramadanYear,
-    firstNightDate: masjid.firstNightDate,
-  })
-  const { pending, error, run } = useAction()
-  const [saved, setSaved] = useState(false)
-  return (
-    <div className="space-y-4">
-      <SharePanel slug={masjid.slug} name={masjid.name} />
-      <Card>
-        <h3 className="mb-4 font-semibold">Masjid details</h3>
-        {canManage ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              run(async () => {
-                await updateSettings({ data: { ...details, slug: masjid.slug } })
-                await router.invalidate()
-                setSaved(true)
-              })
-            }}
-          >
-            <DetailsForm value={details} onChange={(d) => { setDetails(d); setSaved(false) }} />
-            <ErrorText error={error} />
-            <div className="mt-4 flex items-center gap-3">
-              <Button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save details'}</Button>
-              {saved && <span className="text-sm text-brand">Saved</span>}
-            </div>
-          </form>
-        ) : (
-          <p className="text-sm text-stone-600">Only admins can change the masjid’s details.</p>
-        )}
-      </Card>
-    </div>
-  )
-}
-
-function SharePanel({ slug, name }: { slug: string; name: string }) {
-  const [url, setUrl] = useState('')
-  const [qr, setQr] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    const u = `${window.location.origin}/m/${slug}`
-    setUrl(u)
-    QRCode.toDataURL(u, { width: 480, margin: 1 }).then(setQr).catch(() => setQr(null))
-  }, [slug])
-  return (
-    <Card className="flex flex-wrap items-center gap-6">
-      {qr && <img src={qr} alt={`QR code linking to ${name}’s page`} className="h-36 w-36 rounded-md border border-stone-200" />}
-      <div className="min-w-0 flex-1">
-        <h3 className="font-semibold">Share with your community</h3>
-        <p className="mt-1 text-sm text-stone-600">Put the QR code on a poster or share the link on WhatsApp. No account needed to follow along.</p>
-        <div className="mt-3 flex gap-2">
-          <Input readOnly value={url} onFocus={(e) => e.target.select()} />
-          <Button
-            variant="secondary"
-            onClick={async () => {
-              await navigator.clipboard.writeText(url)
-              setCopied(true)
-              setTimeout(() => setCopied(false), 1500)
-            }}
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
-        </div>
-        {qr && (
-          <a href={qr} download={`${slug}-qr.png`} className="mt-2 inline-block text-sm text-brand underline">
-            Download QR code
-          </a>
-        )}
-      </div>
-    </Card>
   )
 }
 

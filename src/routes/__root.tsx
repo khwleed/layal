@@ -2,9 +2,9 @@
 import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouter, useRouterState } from '@tanstack/react-router'
 import type { ComponentType, ReactNode } from 'react'
 import { getNavInfo, getViewer, logout } from '../fns/auth.functions'
-import { BookIcon, LogInIcon, LogOutIcon, MapPinIcon, MasjidIcon, SlidersIcon } from '../components/icons'
+import { BookIcon, LogInIcon, LogOutIcon, MapPinIcon, MasjidIcon, SettingsIcon, SlidersIcon } from '../components/icons'
 import { LayalWordmark } from '../components/Brand'
-import { THEME_SCRIPT, ThemeToggle } from '../components/ThemeToggle'
+import { THEME_SCRIPT } from '../components/ThemeToggle'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -84,11 +84,13 @@ function useNavItems(): NavItem[] {
 }
 
 /** Pages that bring their own full-screen layout instead of the app's sidebar and tab bar. */
-const STANDALONE = new Set(['/', '/setup', '/join', '/login', '/signup'])
+const STANDALONE = new Set(['/', '/setup', '/join', '/login', '/signup', '/connect'])
 
 function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  if (STANDALONE.has(pathname.replace(/\/+$/, '') || '/'))
+  const path = pathname.replace(/\/+$/, '') || '/'
+  // The masjid presentation screen fills the whole display.
+  if (STANDALONE.has(path) || /^\/m\/[^/]+\/screen$/.test(path))
     return (
       <RootDocument>
         <Outlet />
@@ -193,7 +195,14 @@ function Sidebar() {
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-1 border-t border-stone-200 pt-4">
-          <ThemeToggle withLabel />
+          <Link
+            to="/settings"
+            className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
+            activeProps={{ className: '!bg-emerald-100 !text-brand-strong' }}
+          >
+            <SettingsIcon size={20} />
+            <span className="rail-label">Settings</span>
+          </Link>
           {viewer && (
             <button
               onClick={signOut}
@@ -212,7 +221,7 @@ function Sidebar() {
   )
 }
 
-/** Phone: a slim top bar (logo, theme) */
+/** Phone: a slim top bar (logo, settings, sign out) */
 function MobileTopBar() {
   const { viewer } = Route.useRouteContext()
   const signOut = useSignOut()
@@ -220,7 +229,9 @@ function MobileTopBar() {
     <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-page/90 px-4 py-2.5 backdrop-blur md:hidden">
       <Logo />
       <div className="flex items-center gap-1">
-        <ThemeToggle />
+        <Link to="/settings" aria-label="Settings" className="flex h-11 w-11 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100">
+          <SettingsIcon size={20} />
+        </Link>
         {viewer && (
           <button
             onClick={signOut}

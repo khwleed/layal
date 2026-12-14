@@ -119,6 +119,33 @@ CREATE TABLE IF NOT EXISTS qf_cache (
   body TEXT NOT NULL,
   fetched_at INTEGER NOT NULL
 );
+-- Quran ID (Quran Foundation OAuth2). One optional connection per user; "sub" is Quran Foundation's stable user id.
+-- Tokens are stored encrypted (see src/server/quranid.server.ts), never in plain text.
+CREATE TABLE IF NOT EXISTS qf_connections (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  sub TEXT NOT NULL UNIQUE,
+  display_name TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '',
+  scope TEXT NOT NULL DEFAULT '',
+  access_token TEXT NOT NULL,
+  refresh_token TEXT NOT NULL DEFAULT '',
+  expires_at INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',      -- active | expired (refresh failed: sign in with Quran ID again)
+  last_sync_at TEXT,
+  last_sync_ref TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- A sign-in in flight. Keyed by the hash of the OAuth "state"; the browser holds the matching state in a cookie.
+CREATE TABLE IF NOT EXISTS qf_oauth_pending (
+  state_hash TEXT PRIMARY KEY,
+  code_verifier TEXT NOT NULL,
+  nonce TEXT NOT NULL,
+  redirect_uri TEXT NOT NULL,
+  return_to TEXT NOT NULL DEFAULT '/',
+  user_id INTEGER,                              -- set when an already signed-in person is connecting Quran ID
+  scope_step INTEGER NOT NULL DEFAULT 0,        -- index into the scope ladder (see quranid.server.ts)
+  created_at INTEGER NOT NULL
+);
 `
 
 /** Columns added to existing tables, as [table, column, definition]. */
@@ -170,6 +197,8 @@ const NEW_COLUMNS: [string, string, string][] = [
   // Where a listing came from: 'osm' rows are real masajid imported from OpenStreetMap as unclaimed listings.
   ['masjids', 'source', "TEXT NOT NULL DEFAULT ''"],
   ['masjids', 'source_ref', 'TEXT'],
+  // Quran ID: the page the sign-in button was on, so Cancel or a failure goes back there (not to a page that needs sign-in).
+  ['qf_oauth_pending', 'from_path', "TEXT NOT NULL DEFAULT ''"],
 ]
 
 export function migrate(d: Database.Database) {

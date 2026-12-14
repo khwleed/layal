@@ -3,11 +3,12 @@ import { z } from 'zod'
 import { guestFollows, isDemoUser, requireRole, requireUser, setGuestFollows } from '../server/auth.server'
 import { db } from '../server/db.server'
 import { findMasjid, loadView, logChange, savePlannedEnds, slugify } from '../server/masjid.server'
-import { visibleMasjidRows } from '../server/discover.server'
+import { userHeardEnds, visibleMasjidRows } from '../server/discover.server'
 import { currentUser } from '../server/auth.server'
 import { generatePlan, MAX_NIGHTS, resolve } from '../lib/schedule'
 import { toNights } from '../lib/view'
 import { attendanceRecord } from '../lib/attendance'
+import { syncInBackground } from '../server/quranid.server'
 import { TOTAL_AYAHS } from '../lib/quran'
 import type { Change, MasjidSummary } from '../lib/types'
 
@@ -25,6 +26,9 @@ export const searchMasjids = createServerFn({ method: 'GET' })
   .validator(z.object({ q: z.string().max(100) }))
   .handler(async ({ data }): Promise<MasjidSummary[]> => {
     // Same visibility rule as Discover: never another guest's sandbox, never demo rows when the demo is off.
+    // Creates Al Demo Masjid on first use, so it can be followed from /join like any other masjid.
+    const { ensureDemo } = await import('../server/demo.server')
+    ensureDemo()
     const q = data.q.trim().toLowerCase()
     return visibleMasjidRows(currentUser()?.id)
       .filter((r) => !q || r.name.toLowerCase().includes(q) || r.city.toLowerCase().includes(q) || r.address.toLowerCase().includes(q))
@@ -35,7 +39,11 @@ export const searchMasjids = createServerFn({ method: 'GET' })
 
 export const getMasjidView = createServerFn({ method: 'GET' })
   .validator(z.object({ slug: z.string() }))
-  .handler(async ({ data }) => loadView(data.slug))
+  .handler(async ({ data }) => {
+    const { ensureDemo } = await import('../server/demo.server')
+    ensureDemo()
+    return loadView(data.slug)
+  })
 
 // ------------------------------------------------------------------------------------------
 // Admin: create and configure
@@ -78,17 +86,57 @@ export const createMasjid = createServerFn({ method: 'POST' })
     return { slug }
   })
 
-export const updateSettings = createServerFn({ method: 'POST' })
-  .validator(settings.extend({ slug: z.string() }))
+const tri = z.enum(['yes', 'no', 'unknown'])
+/** Practical information: location, start time and length, facilities and congregation. */
+const practical = z.object({
+  lat: z.number().min(-90).max(90).nullable(),
+  lng: z.number().min(-180).max(180).nullable(),
+  postcode: z.string().trim().max(10),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$|^$/, 'Use HH:MM'),
+  durationMin: z.number().int().min(10).max(300).nullable(),
+  sisters: tri,
+  sistersNote: z.string().trim().max(200),
+  wheelchair: tri,
+  parking: tri,
+  capacity: z.number().int().min(1).max(100000).nullable(),
+  typicalAttendance: z.number().int().min(1).max(100000).nullable(),
+  attendanceBasis: z.enum(['', 'masjid-estimate', 'headcount', 'historical']),
+  attendanceNote: z.string().trim().max(200),
+  website: z.union([z.literal(''), z.url('Enter the full website address, starting with https://').max(200)]),
+  affiliation: z.string().trim().max(120),
+})
+
+/**
+ * Saves everything on the admin "Settings & sharing" tab: the masjid's details and its practical information.
+ * Both updates run in one transaction, so a rejected field never leaves the page half saved.
+ */
+export const updateMasjidProfile = createServerFn({ method: 'POST' })
+  .validator(settings.extend(practical.shape).extend({ slug: z.string() }))
   .handler(async ({ data }) => {
     const m = findMasjid(data.slug)
     const { user } = requireRole(m.id)
-    db()
-      .prepare(
-        `UPDATE masjids SET name = ?, city = ?, address = ?, timezone = ?, taraweeh_time = ?, rakaat = ?, witr = ?, ramadan_year = ?, first_night_date = ? WHERE id = ?`,
-      )
-      .run(data.name, data.city, data.address, data.timezone, data.taraweehTime, data.rakaat, data.witr, data.ramadanYear, data.firstNightDate, m.id)
-    logChange(m.id, user.name, 'Updated masjid details')
+    if (data.typicalAttendance !== null && !data.attendanceBasis) throw new Error('Please say where the attendance figure comes from.')
+    const tx = db().transaction(() => {
+      db()
+        .prepare(
+          `UPDATE masjids SET name = ?, city = ?, address = ?, timezone = ?, taraweeh_time = ?, rakaat = ?, witr = ?, ramadan_year = ?, first_night_date = ? WHERE id = ?`,
+        )
+        .run(data.name, data.city, data.address, data.timezone, data.taraweehTime, data.rakaat, data.witr, data.ramadanYear, data.firstNightDate, m.id)
+      db()
+        .prepare(
+          `UPDATE masjids SET lat = ?, lng = ?, postcode = ?, start_time = ?, duration_min = ?, sisters = ?, sisters_note = ?, wheelchair = ?, parking = ?,
+             capacity = ?, typical_attendance = ?, attendance_basis = ?, attendance_note = ?,
+             attendance_updated_at = CASE WHEN typical_attendance IS NOT ? THEN datetime('now') ELSE attendance_updated_at END,
+             website = ?, affiliation = ?, info_updated_at = datetime('now') WHERE id = ?`,
+        )
+        .run(
+          data.lat, data.lng, data.postcode.toUpperCase(), data.startTime, data.durationMin, data.sisters, data.sistersNote, data.wheelchair, data.parking,
+          data.capacity, data.typicalAttendance, data.typicalAttendance ? data.attendanceBasis : '', data.attendanceNote, data.typicalAttendance,
+          data.website, data.affiliation, m.id,
+        )
+      logChange(m.id, user.name, 'Updated masjid details and practical information')
+    })
+    tx()
     return { ok: true }
   })
 
@@ -324,6 +372,7 @@ export const setAttendance = createServerFn({ method: 'POST' })
         )
         .run(user.id, m.id, data.n, rec.heardEnd, rec.heardRakaat, rec.exact ? 1 : 0, rec.snapshot?.start ?? null, rec.snapshot?.end ?? null)
       db().prepare('INSERT OR IGNORE INTO follows (user_id, masjid_id) VALUES (?, ?)').run(user.id, m.id)
+      syncInBackground(user.id, () => userHeardEnds(user.id)) // saves their new position to Quran ID, if connected
     } else db().prepare('DELETE FROM attendance WHERE user_id = ? AND masjid_id = ? AND n = ?').run(user.id, m.id, data.n)
     return { ok: true }
   })
@@ -338,50 +387,8 @@ export const getMyDashboard = createServerFn({ method: 'GET' }).handler(async ()
 })
 
 // ------------------------------------------------------------------------------------------
-// Practical information (location, facilities, congregation) and verification requests
+// Verification requests
 // ------------------------------------------------------------------------------------------
-
-const tri = z.enum(['yes', 'no', 'unknown'])
-export const updateFacilities = createServerFn({ method: 'POST' })
-  .validator(
-    z.object({
-      slug: z.string(),
-      lat: z.number().min(-90).max(90).nullable(),
-      lng: z.number().min(-180).max(180).nullable(),
-      postcode: z.string().trim().max(10),
-      startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$|^$/, 'Use HH:MM'),
-      durationMin: z.number().int().min(10).max(300).nullable(),
-      sisters: tri,
-      sistersNote: z.string().trim().max(200),
-      wheelchair: tri,
-      parking: tri,
-      capacity: z.number().int().min(1).max(100000).nullable(),
-      typicalAttendance: z.number().int().min(1).max(100000).nullable(),
-      attendanceBasis: z.enum(['', 'masjid-estimate', 'headcount', 'historical']),
-      attendanceNote: z.string().trim().max(200),
-      website: z.union([z.literal(''), z.url().max(200)]),
-      affiliation: z.string().trim().max(120),
-    }),
-  )
-  .handler(async ({ data }) => {
-    const m = findMasjid(data.slug)
-    const { user } = requireRole(m.id)
-    if (data.typicalAttendance !== null && !data.attendanceBasis) throw new Error('Please say where the attendance figure comes from.')
-    db()
-      .prepare(
-        `UPDATE masjids SET lat = ?, lng = ?, postcode = ?, start_time = ?, duration_min = ?, sisters = ?, sisters_note = ?, wheelchair = ?, parking = ?,
-           capacity = ?, typical_attendance = ?, attendance_basis = ?, attendance_note = ?,
-           attendance_updated_at = CASE WHEN typical_attendance IS NOT ? THEN datetime('now') ELSE attendance_updated_at END,
-           website = ?, affiliation = ?, info_updated_at = datetime('now') WHERE id = ?`,
-      )
-      .run(
-        data.lat, data.lng, data.postcode.toUpperCase(), data.startTime, data.durationMin, data.sisters, data.sistersNote, data.wheelchair, data.parking,
-        data.capacity, data.typicalAttendance, data.typicalAttendance ? data.attendanceBasis : '', data.attendanceNote, data.typicalAttendance,
-        data.website, data.affiliation, m.id,
-      )
-    logChange(m.id, user.name, 'Updated practical information')
-    return { ok: true }
-  })
 
 export const requestVerification = createServerFn({ method: 'POST' })
   .validator(z.object({ slug: z.string(), contact: z.string().trim().min(5).max(120), message: z.string().trim().max(1000) }))

@@ -39,7 +39,7 @@ function About() {
           <a href="https://quranreflect.com" target="_blank" rel="noreferrer" className="text-brand underline underline-offset-2">
             QuranReflect
           </a>{' '}
-          for deeper study. Bookmarks and personal reading recorded here stay in your Layal account and are not synced with Quran.com yet.
+          for deeper study. Bookmarks and personal reading recorded here stay in your Layal account; bookmarks are not synced with Quran.com. If you choose to connect Quran ID (optional), your latest reading position is also saved to it as a Quran Foundation reading session.
         </p>
         <p className="text-sm leading-relaxed text-stone-500">
           Short surah overviews in nightly summaries are reading aids written by the Layal team and are not scholarly tafsir. Imam notes are written by each masjid.

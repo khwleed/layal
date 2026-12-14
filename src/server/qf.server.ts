@@ -15,8 +15,9 @@ export function qfConfig() {
   const env: QfEnv = process.env.QF_ENV === 'production' ? 'production' : 'prelive'
   return {
     env,
-    clientId: process.env.QF_CLIENT_ID ?? '',
-    clientSecret: process.env.QF_CLIENT_SECRET ?? '',
+    // trim(): pasted keys often carry invisible characters (e.g. U+2028 from a web page) that make the client "unknown".
+    clientId: (process.env.QF_CLIENT_ID ?? '').trim(),
+    clientSecret: (process.env.QF_CLIENT_SECRET ?? '').trim(),
     scope: process.env.QF_SCOPE ?? '',
     authBase: process.env.QF_AUTH_URL ?? (env === 'production' ? 'https://oauth2.quran.foundation' : 'https://prelive-oauth2.quran.foundation'),
     apiBase: process.env.QF_API_URL ?? (env === 'production' ? 'https://apis.quran.foundation' : 'https://apis-prelive.quran.foundation'),
@@ -56,6 +57,10 @@ export function setQfFetch(f: Fetch | undefined) {
   token = null
   workingScope = null
 }
+
+/** The same (test-replaceable) fetch, for the Quran ID client in quranid.server.ts. */
+export const qfFetch: Fetch = (...a) => fetchImpl(...a)
+export const QF_USER_AGENT = 'taraweeh-tracker/1.0 (+https://github.com/khwleed/taraweeh-tracker)'
 
 let token: { value: string; expiresAt: number } | null = null
 export const status = { lastSuccessAt: null as string | null, lastError: null as string | null, requests: 0, scope: null as string | null }

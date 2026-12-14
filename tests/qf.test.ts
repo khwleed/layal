@@ -33,6 +33,7 @@ function fakeVerses(from: string, to: string, trId = 20) {
 beforeEach(() => {
   process.env.QF_CLIENT_ID = 'id'
   process.env.QF_CLIENT_SECRET = 'secret'
+  process.env.QF_ENV = 'prelive' // tests never depend on a developer's .env.local
   setDbForTesting(openDb(':memory:'))
 })
 afterEach(() => {

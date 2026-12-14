@@ -3,9 +3,9 @@ import { z } from 'zod'
 import { getAdminData, getMasjidView } from '../fns/masjid.functions'
 import { RecordNight } from '../components/admin/RecordNight'
 import { ScheduleEditor } from '../components/admin/ScheduleEditor'
-import { AnnouncementsPanel, HistoryPanel, NotesPanel, SettingsPanel, TeamPanel } from '../components/admin/Panels'
-import { EyeIcon } from '../components/icons'
-import { FacilitiesPanel } from '../components/admin/FacilitiesPanel'
+import { AnnouncementsPanel, HistoryPanel, NotesPanel, TeamPanel } from '../components/admin/Panels'
+import { EyeIcon, ScreenIcon } from '../components/icons'
+import { SettingsPanel } from '../components/admin/SettingsPanel'
 import { Badge, cx } from '../components/ui'
 
 const TABS = [
@@ -13,7 +13,6 @@ const TABS = [
   ['schedule', 'Schedule'],
   ['notes', 'Imam notes'],
   ['announcements', 'Announcements'],
-  ['info', 'Practical info'],
   ['team', 'Team'],
   ['settings', 'Settings & sharing'],
   ['history', 'History'],
@@ -21,7 +20,14 @@ const TABS = [
 type Tab = (typeof TABS)[number][0]
 
 export const Route = createFileRoute('/admin/$slug')({
-  validateSearch: z.object({ tab: z.enum(TABS.map((t) => t[0]) as [Tab, ...Tab[]]).optional() }),
+  // "info" was the old Practical info tab, now part of Settings & sharing. Old links still land there.
+  validateSearch: z.object({
+    tab: z
+      .string()
+      .transform((t) => (t === 'info' ? 'settings' : t))
+      .pipe(z.enum(TABS.map((t) => t[0]) as [Tab, ...Tab[]]))
+      .optional(),
+  }),
   beforeLoad: ({ context, params }) => {
     if (!context.viewer) throw redirect({ to: '/login', search: { redirect: `/admin/${params.slug}` } })
   },
@@ -48,13 +54,25 @@ function AdminMasjid() {
             {view.masjid.sandbox && <span className="ml-2 text-xs text-gold-ink">· Private preview sandbox</span>}
           </p>
         </div>
-        <Link
-          to="/m/$slug"
-          params={{ slug: view.masjid.slug }}
-          className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-surface px-4 text-sm font-semibold text-stone-800 hover:border-emerald-500"
-        >
-          <EyeIcon size={18} /> Public page
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            to="/m/$slug"
+            params={{ slug: view.masjid.slug }}
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-200 bg-surface px-4 text-sm font-semibold text-stone-800 hover:border-emerald-500"
+          >
+            <EyeIcon size={18} /> Public page
+          </Link>
+          {/* Opens in a new tab, for the screen in the prayer hall. */}
+          <Link
+            to="/m/$slug/screen"
+            params={{ slug: view.masjid.slug }}
+            target="_blank"
+            title="Show tonight’s ayat, two rakaat at a time, on a screen in the masjid"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800"
+          >
+            <ScreenIcon size={18} /> Present
+          </Link>
+        </div>
       </div>
 
       <nav className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" aria-label="Admin sections">
@@ -79,7 +97,6 @@ function AdminMasjid() {
         {tab === 'schedule' && <ScheduleEditor view={view} />}
         {tab === 'notes' && <NotesPanel view={view} />}
         {tab === 'announcements' && <AnnouncementsPanel view={view} />}
-        {tab === 'info' && <FacilitiesPanel view={view} canManage={isAdmin} />}
         {tab === 'team' && <TeamPanel slug={view.masjid.slug} members={admin.members} canManage={isAdmin} />}
         {tab === 'settings' && <SettingsPanel view={view} canManage={isAdmin} />}
         {tab === 'history' && <HistoryPanel history={admin.history} />}
