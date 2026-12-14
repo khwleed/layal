@@ -33,6 +33,7 @@ import { Route as MSlugIndexRouteImport } from './routes/m.$slug.index'
 import { Route as MSlugCorrectRouteImport } from './routes/m.$slug.correct'
 import { Route as MSlugPosterRouteImport } from './routes/m.$slug.poster'
 import { Route as MSlugPrintRouteImport } from './routes/m.$slug.print'
+import { Route as MSlugScreenRouteImport } from './routes/m.$slug.screen'
 import { Route as MSlugNightNRouteImport } from './routes/m.$slug.night.$n'
 
 const IndexRoute = IndexRouteImport.update({
@@ -155,6 +156,11 @@ const MSlugPrintRoute = MSlugPrintRouteImport.update({
   path: '/m/$slug/print',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MSlugScreenRoute = MSlugScreenRouteImport.update({
+  id: '/m/$slug/screen',
+  path: '/m/$slug/screen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MSlugNightNRoute = MSlugNightNRouteImport.update({
   id: '/m/$slug/night/$n',
   path: '/m/$slug/night/$n',
@@ -185,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/m/$slug/correct': typeof MSlugCorrectRoute
   '/m/$slug/poster': typeof MSlugPosterRoute
   '/m/$slug/print': typeof MSlugPrintRoute
+  '/m/$slug/screen': typeof MSlugScreenRoute
   '/m/$slug/': typeof MSlugIndexRoute
   '/m/$slug/night/$n': typeof MSlugNightNRoute
 }
@@ -212,6 +219,7 @@ export interface FileRoutesByTo {
   '/m/$slug/correct': typeof MSlugCorrectRoute
   '/m/$slug/poster': typeof MSlugPosterRoute
   '/m/$slug/print': typeof MSlugPrintRoute
+  '/m/$slug/screen': typeof MSlugScreenRoute
   '/m/$slug': typeof MSlugIndexRoute
   '/m/$slug/night/$n': typeof MSlugNightNRoute
 }
@@ -240,6 +248,7 @@ export interface FileRoutesById {
   '/m/$slug/correct': typeof MSlugCorrectRoute
   '/m/$slug/poster': typeof MSlugPosterRoute
   '/m/$slug/print': typeof MSlugPrintRoute
+  '/m/$slug/screen': typeof MSlugScreenRoute
   '/m/$slug/': typeof MSlugIndexRoute
   '/m/$slug/night/$n': typeof MSlugNightNRoute
 }
@@ -269,6 +278,7 @@ export interface FileRouteTypes {
     | '/m/$slug/correct'
     | '/m/$slug/poster'
     | '/m/$slug/print'
+    | '/m/$slug/screen'
     | '/m/$slug/'
     | '/m/$slug/night/$n'
   fileRoutesByTo: FileRoutesByTo
@@ -296,6 +306,7 @@ export interface FileRouteTypes {
     | '/m/$slug/correct'
     | '/m/$slug/poster'
     | '/m/$slug/print'
+    | '/m/$slug/screen'
     | '/m/$slug'
     | '/m/$slug/night/$n'
   id:
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/m/$slug/correct'
     | '/m/$slug/poster'
     | '/m/$slug/print'
+    | '/m/$slug/screen'
     | '/m/$slug/'
     | '/m/$slug/night/$n'
   fileRoutesById: FileRoutesById
@@ -351,6 +363,7 @@ export interface RootRouteChildren {
   MSlugCorrectRoute: typeof MSlugCorrectRoute
   MSlugPosterRoute: typeof MSlugPosterRoute
   MSlugPrintRoute: typeof MSlugPrintRoute
+  MSlugScreenRoute: typeof MSlugScreenRoute
   MSlugIndexRoute: typeof MSlugIndexRoute
   MSlugNightNRoute: typeof MSlugNightNRoute
 }
@@ -525,6 +538,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MSlugPrintRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/m/$slug/screen': {
+      id: '/m/$slug/screen'
+      path: '/m/$slug/screen'
+      fullPath: '/m/$slug/screen'
+      preLoaderRoute: typeof MSlugScreenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/m/$slug/night/$n': {
       id: '/m/$slug/night/$n'
       path: '/m/$slug/night/$n'
@@ -559,6 +579,7 @@ const rootRouteChildren: RootRouteChildren = {
   MSlugCorrectRoute: MSlugCorrectRoute,
   MSlugPosterRoute: MSlugPosterRoute,
   MSlugPrintRoute: MSlugPrintRoute,
+  MSlugScreenRoute: MSlugScreenRoute,
   MSlugIndexRoute: MSlugIndexRoute,
   MSlugNightNRoute: MSlugNightNRoute,
 }

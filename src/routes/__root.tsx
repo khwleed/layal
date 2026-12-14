@@ -68,7 +68,9 @@ const STANDALONE = new Set(['/', '/setup', '/join', '/login', '/signup', '/conne
 
 function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  if (STANDALONE.has(pathname.replace(/\/+$/, '') || '/'))
+  const path = pathname.replace(/\/+$/, '') || '/'
+  // The masjid presentation screen fills the whole display.
+  if (STANDALONE.has(path) || /^\/m\/[^/]+\/screen$/.test(path))
     return (
       <RootDocument>
         <Outlet />
