@@ -2,8 +2,7 @@ import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { startDemo } from '../fns/auth.functions'
 import { BrandMark } from '../components/Onboarding'
-import { ThemeToggle } from '../components/ThemeToggle'
-import { ArrowRightIcon, BookIcon, CalendarIcon, CheckCircleIcon, FlameIcon, MasjidIcon, SearchIcon } from '../components/icons'
+import { ArrowRightIcon, SettingsIcon, BookIcon, CalendarIcon, CheckCircleIcon, FlameIcon, MasjidIcon, SearchIcon } from '../components/icons'
 
 export const Route = createFileRoute('/')({
   component: Landing,
@@ -17,7 +16,9 @@ function Landing() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-8">
         <BrandMark />
         <div className="flex items-center gap-1">
-          <ThemeToggle />
+          <Link to="/settings" aria-label="Settings" title="Settings" className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100">
+            <SettingsIcon size={20} />
+          </Link>
           {viewer || follows.length ? (
             <Link to="/my-masjid" className="ml-1 inline-flex h-10 items-center rounded-xl bg-stone-100 px-4 text-sm font-semibold text-stone-800 hover:bg-stone-200">
               Open app

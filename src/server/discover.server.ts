@@ -111,3 +111,8 @@ export function userHeard(userId: number, schedules: Map<string, MasjidSchedule>
   return heardRanges(attended, [...schedules.values()])
 }
 
+
+/** The last ayah of every range the person has heard at Taraweeh, for saving their furthest position to Quran ID. */
+export function userHeardEnds(userId: number): number[] {
+  return userHeard(userId, new Map()).map((h) => h.end)
+}

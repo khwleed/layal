@@ -5,6 +5,7 @@ import { db } from '../server/db.server'
 import { TOTAL_AYAHS } from '../lib/quran'
 import { roundCoord } from '../lib/prefs'
 import { storePrefs } from '../server/prefs.server'
+import { syncInBackground } from '../server/quranid.server'
 
 /** Save the person's area and practical preferences. Coordinates are rounded to about 1 km before storing. */
 export const savePrefs = createServerFn({ method: 'POST' })
@@ -37,6 +38,7 @@ export const addReading = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const user = requireUser()
     db().prepare('INSERT INTO reading_log (user_id, start_ayah, end_ayah) VALUES (?, ?, ?)').run(user.id, data.start, data.end)
+    syncInBackground(user.id) // if they connected Quran ID, save their new position there too
     return { ok: true }
   })
 

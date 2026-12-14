@@ -3,11 +3,12 @@ import { z } from 'zod'
 import { guestFollows, isDemoUser, requireRole, requireUser, setGuestFollows } from '../server/auth.server'
 import { db } from '../server/db.server'
 import { findMasjid, loadView, logChange, savePlannedEnds, slugify } from '../server/masjid.server'
-import { visibleMasjidRows } from '../server/discover.server'
+import { userHeardEnds, visibleMasjidRows } from '../server/discover.server'
 import { currentUser } from '../server/auth.server'
 import { generatePlan, MAX_NIGHTS, resolve } from '../lib/schedule'
 import { toNights } from '../lib/view'
 import { attendanceRecord } from '../lib/attendance'
+import { syncInBackground } from '../server/quranid.server'
 import { TOTAL_AYAHS } from '../lib/quran'
 import type { Change, MasjidSummary } from '../lib/types'
 
@@ -324,6 +325,7 @@ export const setAttendance = createServerFn({ method: 'POST' })
         )
         .run(user.id, m.id, data.n, rec.heardEnd, rec.heardRakaat, rec.exact ? 1 : 0, rec.snapshot?.start ?? null, rec.snapshot?.end ?? null)
       db().prepare('INSERT OR IGNORE INTO follows (user_id, masjid_id) VALUES (?, ?)').run(user.id, m.id)
+      syncInBackground(user.id, () => userHeardEnds(user.id)) // saves their new position to Quran ID, if connected
     } else db().prepare('DELETE FROM attendance WHERE user_id = ? AND masjid_id = ? AND n = ?').run(user.id, m.id, data.n)
     return { ok: true }
   })

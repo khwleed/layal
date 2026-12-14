@@ -27,7 +27,7 @@ function About() {
           <a href="https://quran.com" className="text-brand underline">Quran.com</a> for deeper study and to its reflections page, where{' '}
           <a href="https://quranreflect.com" className="text-brand underline">QuranReflect</a> posts from the community appear. What we add is the
           congregational side: which portion each masjid recites, and how those nights add up for you. Bookmarks and reading you record here are saved in
-          your Taraweeh Tracker account only; they are not synced with a Quran.com account (Quran ID sign-in is not connected yet).
+          your Taraweeh Tracker account only; bookmarks are not synced with a Quran.com account. If you choose to connect Quran ID (optional), your latest reading position is also saved to it as a Quran Foundation reading session.
         </p>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-stone-50 p-4 text-sm">
           <dt className="text-stone-500">Connection</dt>

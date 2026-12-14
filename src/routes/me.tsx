@@ -10,10 +10,14 @@ import { formatRange, juzOf, surahs } from '../lib/quran'
 import { buildCoverage, juzRange, recommend, runs, surahRange, surahsInJuz, tally, type Range, type Status } from '../lib/coverage'
 import { BookIcon, BookmarkIcon, HeadphonesIcon, MapPinIcon, SparkIcon, XIcon } from '../components/icons'
 import { Card, cx } from '../components/ui'
+import { z } from 'zod'
+import { getQuranIdStatus } from '../fns/quranid.functions'
+import { QuranIdNotice } from '../components/QuranIdCard'
 import { formatDistance } from '../lib/geo'
 import type { DiscoverCard } from '../lib/types'
 
 export const Route = createFileRoute('/me')({
+  validateSearch: z.object({ quranid: z.string().optional() }),
   beforeLoad: ({ context }) => {
     if (!context.viewer) throw redirect({ to: '/login', search: { redirect: '/me' } })
   },
@@ -22,7 +26,7 @@ export const Route = createFileRoute('/me')({
     const { lat, lng } = journey.prefs
     // Nearby masajid only once the person has chosen an area; never a hard-coded location.
     const nearby = lat !== null && lng !== null ? (await discover({ data: { lat, lng } })).cards : []
-    return { journey, nearby }
+    return { journey, nearby, quranId: await getQuranIdStatus() }
   },
   head: () => ({ meta: [{ title: 'My Quran · Taraweeh Tracker' }] }),
   component: MyQuran,
@@ -37,7 +41,8 @@ export const STATUS_STYLE: Record<Status, { label: string; cls: string; swatch: 
 }
 
 function MyQuran() {
-  const { journey: j, nearby } = Route.useLoaderData()
+  const { journey: j, nearby, quranId } = Route.useLoaderData()
+  const { quranid } = Route.useSearch()
   const cov = useMemo(() => buildCoverage({ heard: j.heard, read: j.read, upcoming: j.upcoming }), [j])
   const total = useMemo(() => tally(cov), [cov])
   const [juz, setJuz] = useState<number | null>(null)
@@ -72,6 +77,13 @@ function MyQuran() {
         </div>
         <MushafRibbon cov={cov} onPick={(r) => (setJuz(juzOf(r.start)), setSel(r))} />
       </header>
+
+      <QuranIdNotice code={quranid} />
+      {quranId.configured && !quranId.connected && (
+        <p className="text-sm text-stone-600">
+          Want your progress on Quran.com too? <Link to="/settings" className="text-brand underline">Connect Quran ID in Settings</Link>.
+        </p>
+      )}
 
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as CompareRouteImport } from './routes/compare'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
@@ -20,11 +21,14 @@ import { Route as MeRouteImport } from './routes/me'
 import { Route as MyMasjidRouteImport } from './routes/my-masjid'
 import { Route as ReadRouteImport } from './routes/read'
 import { Route as ReviewRouteImport } from './routes/review'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSlugRouteImport } from './routes/admin.$slug'
 import { Route as AdminNewRouteImport } from './routes/admin.new'
+import { Route as AuthQuranIdCallbackRouteImport } from './routes/auth.quran-id.callback'
+import { Route as AuthQuranIdStartRouteImport } from './routes/auth.quran-id.start'
 import { Route as MSlugIndexRouteImport } from './routes/m.$slug.index'
 import { Route as MSlugCorrectRouteImport } from './routes/m.$slug.correct'
 import { Route as MSlugPosterRouteImport } from './routes/m.$slug.poster'
@@ -44,6 +48,11 @@ const AboutRoute = AboutRouteImport.update({
 const CompareRoute = CompareRouteImport.update({
   id: '/compare',
   path: '/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiscoverRoute = DiscoverRouteImport.update({
@@ -86,6 +95,11 @@ const ReviewRoute = ReviewRouteImport.update({
   path: '/review',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
@@ -109,6 +123,16 @@ const AdminSlugRoute = AdminSlugRouteImport.update({
 const AdminNewRoute = AdminNewRouteImport.update({
   id: '/admin/new',
   path: '/admin/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthQuranIdCallbackRoute = AuthQuranIdCallbackRouteImport.update({
+  id: '/auth/quran-id/callback',
+  path: '/auth/quran-id/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthQuranIdStartRoute = AuthQuranIdStartRouteImport.update({
+  id: '/auth/quran-id/start',
+  path: '/auth/quran-id/start',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MSlugIndexRoute = MSlugIndexRouteImport.update({
@@ -141,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/compare': typeof CompareRoute
+  '/connect': typeof ConnectRoute
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
@@ -149,11 +174,14 @@ export interface FileRoutesByFullPath {
   '/my-masjid': typeof MyMasjidRoute
   '/read': typeof ReadRoute
   '/review': typeof ReviewRoute
+  '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/signup': typeof SignupRoute
   '/admin/$slug': typeof AdminSlugRoute
   '/admin/new': typeof AdminNewRoute
   '/admin/': typeof AdminIndexRoute
+  '/auth/quran-id/callback': typeof AuthQuranIdCallbackRoute
+  '/auth/quran-id/start': typeof AuthQuranIdStartRoute
   '/m/$slug/correct': typeof MSlugCorrectRoute
   '/m/$slug/poster': typeof MSlugPosterRoute
   '/m/$slug/print': typeof MSlugPrintRoute
@@ -164,6 +192,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/compare': typeof CompareRoute
+  '/connect': typeof ConnectRoute
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
@@ -172,11 +201,14 @@ export interface FileRoutesByTo {
   '/my-masjid': typeof MyMasjidRoute
   '/read': typeof ReadRoute
   '/review': typeof ReviewRoute
+  '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/signup': typeof SignupRoute
   '/admin/$slug': typeof AdminSlugRoute
   '/admin/new': typeof AdminNewRoute
   '/admin': typeof AdminIndexRoute
+  '/auth/quran-id/callback': typeof AuthQuranIdCallbackRoute
+  '/auth/quran-id/start': typeof AuthQuranIdStartRoute
   '/m/$slug/correct': typeof MSlugCorrectRoute
   '/m/$slug/poster': typeof MSlugPosterRoute
   '/m/$slug/print': typeof MSlugPrintRoute
@@ -188,6 +220,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/compare': typeof CompareRoute
+  '/connect': typeof ConnectRoute
   '/discover': typeof DiscoverRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
@@ -196,11 +229,14 @@ export interface FileRoutesById {
   '/my-masjid': typeof MyMasjidRoute
   '/read': typeof ReadRoute
   '/review': typeof ReviewRoute
+  '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/signup': typeof SignupRoute
   '/admin/$slug': typeof AdminSlugRoute
   '/admin/new': typeof AdminNewRoute
   '/admin/': typeof AdminIndexRoute
+  '/auth/quran-id/callback': typeof AuthQuranIdCallbackRoute
+  '/auth/quran-id/start': typeof AuthQuranIdStartRoute
   '/m/$slug/correct': typeof MSlugCorrectRoute
   '/m/$slug/poster': typeof MSlugPosterRoute
   '/m/$slug/print': typeof MSlugPrintRoute
@@ -213,6 +249,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/compare'
+    | '/connect'
     | '/discover'
     | '/join'
     | '/login'
@@ -221,11 +258,14 @@ export interface FileRouteTypes {
     | '/my-masjid'
     | '/read'
     | '/review'
+    | '/settings'
     | '/setup'
     | '/signup'
     | '/admin/$slug'
     | '/admin/new'
     | '/admin/'
+    | '/auth/quran-id/callback'
+    | '/auth/quran-id/start'
     | '/m/$slug/correct'
     | '/m/$slug/poster'
     | '/m/$slug/print'
@@ -236,6 +276,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/compare'
+    | '/connect'
     | '/discover'
     | '/join'
     | '/login'
@@ -244,11 +285,14 @@ export interface FileRouteTypes {
     | '/my-masjid'
     | '/read'
     | '/review'
+    | '/settings'
     | '/setup'
     | '/signup'
     | '/admin/$slug'
     | '/admin/new'
     | '/admin'
+    | '/auth/quran-id/callback'
+    | '/auth/quran-id/start'
     | '/m/$slug/correct'
     | '/m/$slug/poster'
     | '/m/$slug/print'
@@ -259,6 +303,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/compare'
+    | '/connect'
     | '/discover'
     | '/join'
     | '/login'
@@ -267,11 +312,14 @@ export interface FileRouteTypes {
     | '/my-masjid'
     | '/read'
     | '/review'
+    | '/settings'
     | '/setup'
     | '/signup'
     | '/admin/$slug'
     | '/admin/new'
     | '/admin/'
+    | '/auth/quran-id/callback'
+    | '/auth/quran-id/start'
     | '/m/$slug/correct'
     | '/m/$slug/poster'
     | '/m/$slug/print'
@@ -283,6 +331,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   CompareRoute: typeof CompareRoute
+  ConnectRoute: typeof ConnectRoute
   DiscoverRoute: typeof DiscoverRoute
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
@@ -291,11 +340,14 @@ export interface RootRouteChildren {
   MyMasjidRoute: typeof MyMasjidRoute
   ReadRoute: typeof ReadRoute
   ReviewRoute: typeof ReviewRoute
+  SettingsRoute: typeof SettingsRoute
   SetupRoute: typeof SetupRoute
   SignupRoute: typeof SignupRoute
   AdminSlugRoute: typeof AdminSlugRoute
   AdminNewRoute: typeof AdminNewRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AuthQuranIdCallbackRoute: typeof AuthQuranIdCallbackRoute
+  AuthQuranIdStartRoute: typeof AuthQuranIdStartRoute
   MSlugCorrectRoute: typeof MSlugCorrectRoute
   MSlugPosterRoute: typeof MSlugPosterRoute
   MSlugPrintRoute: typeof MSlugPrintRoute
@@ -324,6 +376,13 @@ declare module '@tanstack/react-router' {
       path: '/compare'
       fullPath: '/compare'
       preLoaderRoute: typeof CompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/discover': {
@@ -382,6 +441,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/setup': {
       id: '/setup'
       path: '/setup'
@@ -415,6 +481,20 @@ declare module '@tanstack/react-router' {
       path: '/admin/new'
       fullPath: '/admin/new'
       preLoaderRoute: typeof AdminNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/quran-id/callback': {
+      id: '/auth/quran-id/callback'
+      path: '/auth/quran-id/callback'
+      fullPath: '/auth/quran-id/callback'
+      preLoaderRoute: typeof AuthQuranIdCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/quran-id/start': {
+      id: '/auth/quran-id/start'
+      path: '/auth/quran-id/start'
+      fullPath: '/auth/quran-id/start'
+      preLoaderRoute: typeof AuthQuranIdStartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/m/$slug/': {
@@ -459,6 +539,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   CompareRoute: CompareRoute,
+  ConnectRoute: ConnectRoute,
   DiscoverRoute: DiscoverRoute,
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
@@ -467,11 +548,14 @@ const rootRouteChildren: RootRouteChildren = {
   MyMasjidRoute: MyMasjidRoute,
   ReadRoute: ReadRoute,
   ReviewRoute: ReviewRoute,
+  SettingsRoute: SettingsRoute,
   SetupRoute: SetupRoute,
   SignupRoute: SignupRoute,
   AdminSlugRoute: AdminSlugRoute,
   AdminNewRoute: AdminNewRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AuthQuranIdCallbackRoute: AuthQuranIdCallbackRoute,
+  AuthQuranIdStartRoute: AuthQuranIdStartRoute,
   MSlugCorrectRoute: MSlugCorrectRoute,
   MSlugPosterRoute: MSlugPosterRoute,
   MSlugPrintRoute: MSlugPrintRoute,
