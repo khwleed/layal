@@ -95,8 +95,7 @@ export function MasjidPicker({
                     >
                       <MasjidInitial name={m.name} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{m.name}</span>
-                        <span className="block text-sm text-stone-500">Ramadan {m.ramadanYear}</span>
+                        <span className="block leading-snug font-medium text-stone-900">{m.name}</span>
                       </span>
                       <span
                         className={cx(

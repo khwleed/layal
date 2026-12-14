@@ -100,27 +100,10 @@ function RootComponent() {
         <Sidebar />
         <div className="min-w-0 flex-1">
           <MobileTopBar />
-          <PreviewRibbon />
           <main className="pb-28 md:pb-0">
             <Outlet />
           </main>
-          <footer className="no-print mx-auto max-w-6xl border-t border-stone-200/70 px-4 pb-32 pt-6 text-xs text-stone-500 md:px-8 md:pb-10">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                <strong className="font-semibold text-stone-700">Layal</strong> · Every night, closer to the Quran.
-              </span>
-              <Link to="/about" className="font-medium text-brand hover:underline">
-                About Layal, data &amp; privacy
-              </Link>
-            </div>
-            <p className="mt-2 leading-relaxed">
-              Quran text, translations, tafsir and recitation from the{' '}
-              <a className="underline" href="https://api-docs.quran.foundation/" target="_blank" rel="noreferrer">
-                Quran Foundation Content API
-              </a>
-              . Page, juz and ruku divisions follow the Madani mushaf (quran-meta, MIT). Map data and masjid listings © OpenStreetMap contributors (ODbL).
-            </p>
-          </footer>
+          <Footer />
         </div>
       </div>
       <MobileTabBar />
@@ -128,29 +111,43 @@ function RootComponent() {
   )
 }
 
-/** Single discreet persistent indicator when viewing the Ramadan preview. */
-function PreviewRibbon() {
+function Footer() {
   const { viewer } = Route.useRouteContext()
   const signOut = useSignOut()
-  if (!viewer?.isDemo) return null
   return (
-    <div className="no-print border-b border-gold/25 bg-gold-soft/45 px-4 py-1.5 text-xs text-gold-ink md:px-8">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
-          <strong className="font-semibold">Ramadan preview</strong>
-          <span className="hidden opacity-85 sm:inline">· Night 15 (21 Feb 2027) · Sample schedules on real London masajid</span>
+    <footer className="no-print mx-auto max-w-6xl border-t border-stone-200/60 px-4 pb-32 pt-6 text-xs text-stone-500 md:px-8 md:pb-10">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <strong className="font-medium text-stone-700">Layal</strong> · Every night, closer to the Quran.
         </span>
-        <span className="flex items-center gap-3">
-          <Link to="/about" className="underline underline-offset-2 hover:opacity-100">
+        <div className="flex items-center gap-4">
+          {viewer?.isDemo && (
+            <button onClick={signOut} className="text-stone-500 transition hover:text-stone-900">
+              Reset session
+            </button>
+          )}
+          <Link to="/about" className="text-stone-600 transition hover:text-stone-900">
+            About &amp; data
+          </Link>
+        </div>
+      </div>
+      {viewer?.isDemo && (
+        <p className="mt-2 text-stone-400">
+          Schedules in this interactive Ramadan workspace are illustrative. Real London directory details and sources are listed on{' '}
+          <Link to="/about" className="underline underline-offset-2 hover:text-stone-700">
             About
           </Link>
-          <button onClick={signOut} className="font-semibold underline underline-offset-2 hover:opacity-100">
-            Exit preview
-          </button>
-        </span>
-      </div>
-    </div>
+          .
+        </p>
+      )}
+      <p className="mt-2 leading-relaxed text-stone-400">
+        Quran text, translations, tafsir and recitation from the{' '}
+        <a className="underline underline-offset-2 hover:text-stone-700" href="https://api-docs.quran.foundation/" target="_blank" rel="noreferrer">
+          Quran Foundation Content API
+        </a>
+        . Mushaf divisions follow the Madani mushaf (quran-meta, MIT). Map data and masjid listings © OpenStreetMap contributors (ODbL).
+      </p>
+    </footer>
   )
 }
 

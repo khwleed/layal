@@ -1,414 +1,361 @@
-import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
-import { startDemo } from '../fns/auth.functions'
 import { LayalWordmark } from '../components/Brand'
+import { CelestialSky } from '../components/CelestialSky'
+import { ArrowRightIcon, BookIcon, HeadphonesIcon, MapPinIcon } from '../components/icons'
 import { ThemeToggle } from '../components/ThemeToggle'
-import {
-  ArrowRightIcon,
-  BookIcon,
-  CalendarIcon,
-  CheckCircleIcon,
-  HeadphonesIcon,
-  MapPinIcon,
-  MasjidIcon,
-  SparkIcon,
-} from '../components/icons'
-import { cx } from '../components/ui'
+import { startDemo } from '../fns/auth.functions'
 
 export const Route = createFileRoute('/')({
-  component: Landing,
+  head: () => ({
+    meta: [{ title: 'Layal — Every night, closer to the Quran.' }],
+  }),
+  component: LandingPage,
 })
 
-function Landing() {
-  const { viewer, follows } = Route.useRouteContext()
-  const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
+type SampleJuz = {
+  juz: number
+  surahs: string
+  heard: number
+  read: number
+  upcoming?: boolean
+}
 
-  const launchRamadan = async () => {
-    setBusy(true)
-    setErr(null)
+const SAMPLE_ATLAS: SampleJuz[] = [
+  { juz: 1, surahs: 'Al-Fatihah · Al-Baqarah', heard: 100, read: 0 },
+  { juz: 2, surahs: 'Al-Baqarah', heard: 100, read: 0 },
+  { juz: 3, surahs: 'Al-Baqarah · Ali Imran', heard: 100, read: 0 },
+  { juz: 4, surahs: 'Ali Imran · An-Nisa', heard: 100, read: 0 },
+  { juz: 5, surahs: 'An-Nisa', heard: 100, read: 0 },
+  { juz: 6, surahs: 'An-Nisa · Al-Maidah', heard: 100, read: 0 },
+  { juz: 7, surahs: 'Al-Maidah · Al-Anam', heard: 100, read: 0 },
+  { juz: 8, surahs: 'Al-Anam · Al-Araf', heard: 100, read: 0 },
+  { juz: 9, surahs: 'Al-Araf · Al-Anfal', heard: 100, read: 0 },
+  { juz: 10, surahs: 'Al-Anfal · At-Tawbah', heard: 82, read: 0 },
+  { juz: 11, surahs: 'At-Tawbah · Yunus · Hud', heard: 100, read: 0 },
+  { juz: 12, surahs: 'Hud · Yusuf', heard: 100, read: 0 },
+  { juz: 13, surahs: 'Yusuf · Ar-Rad · Ibrahim', heard: 100, read: 0 },
+  { juz: 14, surahs: 'Al-Hijr · An-Nahl', heard: 94, read: 6 },
+  { juz: 15, surahs: 'Al-Isra · Al-Kahf', heard: 68, read: 14 },
+  { juz: 16, surahs: 'Al-Kahf · Maryam · Taha', heard: 18, read: 32, upcoming: true },
+  { juz: 17, surahs: 'Al-Anbya · Al-Hajj', heard: 0, read: 0, upcoming: true },
+  { juz: 18, surahs: 'Al-Muminun · An-Nur', heard: 0, read: 0, upcoming: true },
+  { juz: 19, surahs: 'Al-Furqan · Ash-Shuara', heard: 0, read: 0, upcoming: true },
+  { juz: 20, surahs: 'An-Naml · Al-Qasas', heard: 0, read: 0, upcoming: true },
+  { juz: 21, surahs: 'Al-Ankabut · Ar-Rum', heard: 0, read: 0, upcoming: true },
+  { juz: 22, surahs: 'Al-Ahzab · Saba · Fatir', heard: 0, read: 0, upcoming: true },
+  { juz: 23, surahs: 'Ya-Sin · As-Saffat', heard: 0, read: 0, upcoming: true },
+  { juz: 24, surahs: 'Az-Zumar · Ghafir', heard: 0, read: 0, upcoming: true },
+  { juz: 25, surahs: 'Fussilat · Ash-Shura', heard: 0, read: 0, upcoming: true },
+  { juz: 26, surahs: 'Al-Ahqaf · Muhammad', heard: 0, read: 0, upcoming: true },
+  { juz: 27, surahs: 'Adh-Dhariyat · Ar-Rahman', heard: 0, read: 0, upcoming: true },
+  { juz: 28, surahs: 'Al-Mujadila · At-Tahrim', heard: 100, read: 0 },
+  { juz: 29, surahs: 'Al-Mulk · Al-Mursalat', heard: 100, read: 0 },
+  { juz: 30, surahs: 'An-Naba · An-Nas', heard: 0, read: 100 },
+]
+
+function LandingPage() {
+  const { viewer } = Route.useRouteContext()
+  const router = useRouter()
+  const [entering, setEntering] = useState(false)
+  const [selectedJuz, setSelectedJuz] = useState(15)
+
+  const beginJourney = async () => {
+    if (viewer) {
+      await router.navigate({ to: viewer.isDemo ? '/discover' : '/me' })
+      return
+    }
+    setEntering(true)
     try {
       await startDemo()
       await router.invalidate()
       await router.navigate({ to: '/discover' })
-    } catch (e) {
-      setErr((e as Error).message)
-      setBusy(false)
+    } finally {
+      setEntering(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-page text-stone-900">
-      {/* Header */}
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 md:px-8">
-        <LayalWordmark to="/" />
-        <div className="flex items-center gap-1.5">
-          <Link to="/discover" className="hidden h-10 items-center rounded-xl px-3.5 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 sm:inline-flex">
-            Discover
-          </Link>
-          <Link to="/about" className="hidden h-10 items-center rounded-xl px-3.5 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 sm:inline-flex">
-            About
-          </Link>
-          <ThemeToggle />
-          {viewer || follows.length ? (
+    <div className="relative min-h-screen overflow-x-clip bg-page text-stone-900">
+      <section className="relative overflow-hidden">
+        <CelestialSky />
+
+        <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-6 md:px-10">
+          <LayalWordmark to="/" size="md" />
+          <nav className="flex items-center gap-1 sm:gap-2" aria-label="Landing">
             <Link
-              to={viewer ? '/me' : '/my-masjid'}
-              className="ml-1 inline-flex h-10 items-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800"
+              to="/discover"
+              className="hidden h-9 items-center rounded-lg px-3 text-sm text-stone-500 transition hover:text-stone-900 sm:inline-flex"
             >
-              Open Layal
+              Discover
             </Link>
-          ) : (
             <Link
-              to="/login"
-              className="ml-1 inline-flex h-10 items-center rounded-xl border border-stone-200 bg-surface px-4 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
+              to="/about"
+              className="hidden h-9 items-center rounded-lg px-3 text-sm text-stone-500 transition hover:text-stone-900 sm:inline-flex"
             >
-              Sign in
+              About
             </Link>
-          )}
+            <ThemeToggle />
+            {!viewer && (
+              <Link
+                to="/login"
+                className="inline-flex h-9 items-center rounded-lg px-3.5 text-sm font-medium text-stone-700 transition hover:bg-stone-100/70 hover:text-stone-900"
+              >
+                Sign in
+              </Link>
+            )}
+          </nav>
+        </header>
+
+        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-6 pt-12 pb-20 md:px-10 md:pt-20 md:pb-28 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16">
+          <div className="max-w-xl">
+            <h1 className="font-display text-4xl leading-[1.06] tracking-tight text-stone-900 sm:text-5xl lg:text-[3.75rem]">
+              Every night, closer to the Quran.
+            </h1>
+
+            <p className="mt-6 max-w-md text-base leading-relaxed text-stone-500 sm:text-lg">
+              See what each masjid is reciting tonight, prepare before prayer, and follow your Quran journey across Ramadan.
+            </p>
+
+            <div className="mt-9 flex flex-wrap items-center gap-3.5">
+              <button
+                type="button"
+                onClick={beginJourney}
+                disabled={entering}
+                className="inline-flex h-12 items-center gap-2 rounded-xl bg-stone-900 px-6 text-sm font-semibold text-page transition hover:opacity-90 disabled:opacity-60"
+              >
+                {entering ? 'Opening Layal…' : viewer ? 'Continue your journey' : 'Begin your journey'}
+                <ArrowRightIcon size={16} />
+              </button>
+              <Link
+                to="/discover"
+                className="inline-flex h-12 items-center gap-2 rounded-xl border border-stone-300/80 px-5 text-sm font-medium text-stone-800 transition hover:border-stone-400 hover:bg-stone-100/50"
+              >
+                <MapPinIcon size={15} className="text-stone-500" /> Find your masjid
+              </Link>
+            </div>
+          </div>
+
+          <div className="relative flex flex-col items-center justify-center">
+            <FloatingHeroAtlas selected={selectedJuz} onSelect={setSelectedJuz} />
+          </div>
         </div>
-      </header>
+      </section>
 
-      <main>
-        {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[540px] bg-[radial-gradient(ellipse_at_top_right,rgba(134,106,215,0.18),transparent_58%),radial-gradient(ellipse_at_top_left,rgba(222,185,100,0.09),transparent_50%)]" />
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-8 md:grid-cols-[1.08fr_0.92fr] md:px-8 md:pb-24 md:pt-14">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-gold/35 bg-gold-soft/45 px-3 py-1 text-xs font-semibold text-gold-ink">
-                <SparkIcon size={13} className="text-gold" /> Every masjid’s Taraweeh. One Quran journey.
+      <section className="mx-auto max-w-6xl border-t border-stone-200/60 px-6 py-20 md:px-10 md:py-24">
+        <div className="max-w-lg">
+          <h2 className="font-display text-3xl tracking-tight text-stone-900 sm:text-4xl">
+            One quiet rhythm for all thirty nights.
+          </h2>
+        </div>
+
+        <div className="mt-14 grid gap-10 md:grid-cols-3 md:gap-12">
+          <JourneyStep
+            index="01"
+            icon={<MapPinIcon size={18} />}
+            title="Discover"
+            body="Find nearby masajid by location, prayer time, rakaat, or the surah being recited tonight."
+            preview={
+              <div className="mt-5 space-y-2 border-t border-stone-200/60 pt-4 text-xs">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-medium text-stone-800">King’s Cross Mosque</span>
+                  <span className="text-stone-500">9:00 pm</span>
+                </div>
+                <div className="text-brand">Al-Isra 31 – Al-Kahf 110</div>
               </div>
-              <h1 className="font-display mt-5 text-4xl leading-[1.06] font-semibold tracking-tight text-stone-900 sm:text-6xl">
-                Every night, closer to the Quran.
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
-                Discover where to pray, prepare for tonight’s recitation and follow your Quran journey throughout Ramadan.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                {viewer ? (
-                  <Link
-                    to="/me"
-                    className="inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-gold px-6 text-base font-bold text-on-gold shadow-lg shadow-black/15 transition hover:brightness-105"
-                  >
-                    Continue your journey <ArrowRightIcon size={18} />
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={launchRamadan}
-                    className="inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-gold px-6 text-base font-bold text-on-gold shadow-lg shadow-black/15 transition hover:brightness-105 disabled:opacity-60"
-                  >
-                    {busy ? 'Opening Ramadan preview…' : 'Explore Ramadan'} <ArrowRightIcon size={18} />
-                  </button>
-                )}
-                <Link
-                  to="/discover"
-                  className="inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-stone-300 bg-surface px-6 text-base font-semibold text-stone-900 transition hover:border-stone-400 hover:bg-stone-100"
-                >
-                  <MapPinIcon size={18} className="text-brand" /> Find your masjid
-                </Link>
+            }
+          />
+          <JourneyStep
+            index="02"
+            icon={<HeadphonesIcon size={18} />}
+            title="Prepare"
+            body="Read the Arabic text, translation, and tafsir or listen to tonight’s exact portion before Isha."
+            preview={
+              <div className="mt-5 border-t border-stone-200/60 pt-4 text-xs">
+                <div className="arabic text-right text-base leading-loose text-stone-800">
+                  سُبْحَٰنَ ٱلَّذِىٓ أَسْرَىٰ بِعَبْدِهِۦ لَيْلًۭا
+                </div>
+                <div className="mt-1 text-stone-500">Al-Isra · Ayah 1</div>
               </div>
-
-              {err && <p className="mt-3 text-sm text-amber-700">{err}</p>}
-
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone-500">
-                <span>62 London masajid listed</span>
-                <span aria-hidden="true">·</span>
-                <span>No sign-up needed to explore</span>
-                <span aria-hidden="true">·</span>
-                <Link to="/setup" className="font-semibold text-brand underline-offset-4 hover:underline">
-                  For imams &amp; committees: publish your schedule →
-                </Link>
+            }
+          />
+          <JourneyStep
+            index="03"
+            icon={<BookIcon size={18} />}
+            title="Follow your Quran"
+            body="Every night you pray or read merges into one 30-juz atlas, even across different masajid."
+            preview={
+              <div className="mt-5 border-t border-stone-200/60 pt-4 text-xs">
+                <div className="flex items-center justify-between text-stone-500">
+                  <span>Ramadan progress</span>
+                  <span className="font-medium text-stone-800">55% heard or read</span>
+                </div>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200/70">
+                  <div className="h-full w-[55%] rounded-full bg-emerald-500" />
+                </div>
               </div>
-            </div>
+            }
+          />
+        </div>
+      </section>
 
-            {/* Interactive Product Preview */}
-            <InteractivePreview />
+      <section className="mx-auto max-w-6xl border-t border-stone-200/60 px-6 py-20 md:px-10">
+        <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
+          <div className="max-w-lg">
+            <h2 className="font-display text-3xl tracking-tight text-stone-900">
+              For imams &amp; masjid committees
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-stone-500 sm:text-base">
+              Publish your Ramadan schedule once. If a night stops earlier or further than planned, record the ayah in seconds and keep your khatm date on track.
+            </p>
           </div>
-        </section>
-
-        {/* Three connected pillars */}
-        <section className="border-t border-stone-200 bg-surface/60">
-          <div className="mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-20">
-            <div className="max-w-2xl">
-              <div className="text-xs font-semibold tracking-widest text-gold-ink uppercase dark:text-gold">How Layal works</div>
-              <h2 className="font-display mt-2 text-3xl tracking-tight text-stone-900">
-                From choosing a masjid to completing the Quran
-              </h2>
-            </div>
-
-            <div className="mt-10 grid gap-5 md:grid-cols-3">
-              <Pillar
-                icon={<MapPinIcon size={20} />}
-                title="Discover by masjid or surah"
-                body="Compare nearby masajid by start time, rakaat, khatm night, sisters’ facilities, or search which masjid is reciting Surah Al-Kahf or Juz 16 tonight."
-              />
-              <Pillar
-                icon={<HeadphonesIcon size={20} />}
-                title="Prepare before Maghrib"
-                body="Read tonight’s exact portion in Uthmani Arabic with English or Urdu translation, verse-by-verse recitation audio and tafsir from Quran Foundation."
-              />
-              <Pillar
-                icon={<BookIcon size={20} />}
-                title="One atlas across every masjid"
-                body="Pray at different masajid through the month. Layal maps every heard and personally read verse onto a 30-juz geometric atlas and recommends how to fill gaps."
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Mosque administrators callout */}
-        <section className="border-t border-stone-200">
-          <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 md:grid-cols-[1.2fr_0.8fr] md:px-8">
-            <div>
-              <div className="text-xs font-semibold tracking-widest text-stone-500 uppercase">For imams &amp; masjid committees</div>
-              <h2 className="font-display mt-2 text-2xl tracking-tight text-stone-900 md:text-3xl">
-                Publish your Taraweeh plan in minutes — and adjust in one tap
-              </h2>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
-                Choose a pace, print an entrance QR poster, and record where the imam stopped after prayer. Remaining nights rebalance automatically so your congregation always knows tonight’s recitation.
-              </p>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row md:justify-end">
-              <Link
-                to="/setup"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800"
-              >
-                <MasjidIcon size={18} /> Register your masjid
-              </Link>
-              <Link
-                to="/join"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-surface px-5 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
-              >
-                Follow a masjid
-              </Link>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-stone-200/80">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-xs text-stone-500 md:px-8">
-          <p>
-            <strong className="font-semibold text-stone-700">Layal</strong> (ليالٍ) · Quran text, translations, tafsir and audio from the{' '}
-            <a className="underline" href="https://api-docs.quran.foundation/" target="_blank" rel="noreferrer">
-              Quran Foundation Content API
-            </a>
-            . Map data © OpenStreetMap contributors (ODbL).
-          </p>
-          <Link to="/about" className="font-medium text-brand hover:underline">
-            About Layal &amp; data
+          <Link
+            to="/setup"
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-stone-300 px-5 text-sm font-medium text-stone-800 transition hover:border-stone-400 hover:bg-stone-100/60"
+          >
+            Register your masjid <ArrowRightIcon size={15} />
           </Link>
+        </div>
+      </section>
+
+      <footer className="mx-auto max-w-6xl border-t border-stone-200/60 px-6 py-8 text-xs text-stone-500 md:px-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span>
+            <strong className="font-medium text-stone-700">Layal</strong> · ليالٍ
+          </span>
+          <div className="flex items-center gap-5">
+            <Link to="/discover" className="transition hover:text-stone-900">
+              Discover
+            </Link>
+            <Link to="/about" className="transition hover:text-stone-900">
+              About &amp; data
+            </Link>
+          </div>
         </div>
       </footer>
     </div>
   )
 }
 
-function Pillar({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
+function JourneyStep({
+  index,
+  icon,
+  title,
+  body,
+  preview,
+}: {
+  index: string
+  icon: ReactNode
+  title: string
+  body: string
+  preview: ReactNode
+}) {
   return (
-    <div className="rounded-3xl border border-stone-200 bg-surface p-6">
-      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-brand-strong">{icon}</span>
-      <h3 className="font-display mt-4 text-xl text-stone-900">{title}</h3>
-      <p className="mt-2 text-sm leading-relaxed text-stone-600">{body}</p>
+    <div className="flex flex-col">
+      <div className="flex items-center gap-2.5 text-stone-400">
+        <span className="text-xs font-medium tabular-nums">{index}</span>
+        <span className="text-brand">{icon}</span>
+      </div>
+      <h3 className="mt-4 text-lg font-medium text-stone-900">{title}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-stone-500">{body}</p>
+      <div className="mt-auto">{preview}</div>
     </div>
   )
 }
 
-const PREVIEW_JUZ = [
-  { n: 1, surah: 'Al-Fatihah · Al-Baqarah', pct: 100, status: 'confirmed' },
-  { n: 2, surah: 'Al-Baqarah', pct: 100, status: 'confirmed' },
-  { n: 3, surah: 'Al-Baqarah · Ali ‘Imran', pct: 100, status: 'confirmed' },
-  { n: 14, surah: 'Al-Hijr · An-Nahl', pct: 100, status: 'confirmed' },
-  { n: 15, surah: 'Al-Isra · Al-Kahf', pct: 68, status: 'tonight' },
-  { n: 16, surah: 'Al-Kahf · Maryam · Ta-Ha', pct: 0, status: 'upcoming' },
-] as const
+function FloatingHeroAtlas({ selected, onSelect }: { selected: number; onSelect: (j: number) => void }) {
+  const active = SAMPLE_ATLAS.find((j) => j.juz === selected) ?? SAMPLE_ATLAS[14]
+  const inner = 56
+  const outer = 132
+  const span = (Math.PI * 2) / 30
+  const gap = 0.022
 
-/** Interactive hero product preview connecting Atlas, Discover, and Tonight's Recitation. */
-function InteractivePreview() {
-  const [tab, setTab] = useState<'atlas' | 'discover' | 'tonight'>('atlas')
-  const [hoverJuz, setHoverJuz] = useState<number | null>(15)
-
-  const activeJuzInfo =
-    PREVIEW_JUZ.find((x) => x.n === hoverJuz) ??
-    (hoverJuz && hoverJuz <= 14
-      ? { n: hoverJuz, surah: `Juz ${hoverJuz} · Heard in Taraweeh`, pct: 100, status: 'confirmed' as const }
-      : hoverJuz === 30
-        ? { n: 30, surah: 'Juz ‘Amma · Read yourself', pct: 100, status: 'read' as const }
-        : { n: hoverJuz ?? 15, surah: `Juz ${hoverJuz ?? 15} · Upcoming nights`, pct: 0, status: 'upcoming' as const })
+  const wedge = (i: number, r0: number, r1: number) => {
+    const a0 = i * span - Math.PI / 2 + gap
+    const a1 = (i + 1) * span - Math.PI / 2 - gap
+    const p = (r: number, a: number) => `${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`
+    return `M${p(r0, a0)} L${p(r1, a0)} A${r1},${r1} 0 0,1 ${p(r1, a1)} L${p(r0, a1)} A${r0},${r0} 0 0,0 ${p(r0, a0)} Z`
+  }
 
   return (
-    <div className="relative mx-auto w-full max-w-md">
-      <div className="pointer-events-none absolute -inset-6 rounded-[2.5rem] bg-emerald-600/20 blur-3xl" />
-      <div className="relative overflow-hidden rounded-[2rem] border border-stone-200 bg-surface shadow-2xl">
-        {/* Interactive tab bar */}
-        <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50/70 px-3 py-2.5">
-          <div className="flex gap-1" role="tablist" aria-label="Product preview views">
-            {(
-              [
-                ['atlas', 'Quran Atlas'],
-                ['discover', 'Discover'],
-                ['tonight', 'Tonight'],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={tab === k}
-                onClick={() => setTab(k)}
-                className={cx(
-                  'h-8 rounded-xl px-3 text-xs font-semibold transition',
-                  tab === k ? 'bg-hero text-hero-ink shadow-sm' : 'text-stone-500 hover:text-stone-900',
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <span className="text-[11px] font-medium text-stone-400">Night 15 / 30</span>
-        </div>
+    <div className="relative flex w-full max-w-[390px] flex-col items-center">
+      <svg
+        viewBox="-160 -160 320 320"
+        className="w-full max-w-[350px] overflow-visible"
+        role="img"
+        aria-label="Interactive 30-juz Quran atlas"
+      >
+        <circle r={148} fill="none" stroke="currentColor" className="text-stone-300/35" strokeWidth={0.75} />
+        <circle r={48} fill="none" stroke="var(--color-gold)" strokeOpacity={0.28} strokeWidth={0.85} />
 
-        <div className="p-5">
-          {tab === 'atlas' && (
-            <div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] font-semibold tracking-widest text-gold-ink uppercase dark:text-gold">30-Juz Radial Atlas</div>
-                  <div className="font-display text-lg text-stone-900">Your Quran journey</div>
-                </div>
-                <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-brand-strong">52% heard</span>
-              </div>
+        <g transform="translate(0, -148)">
+          <circle r={4} fill="var(--color-gold)" />
+          <circle cx={1.8} cy={-0.6} r={3.4} fill="var(--color-page)" />
+        </g>
 
-              {/* Interactive mini 30-juz rosette */}
-              <div className="mx-auto my-3 w-56">
-                <svg viewBox="-115 -115 230 230" className="h-auto w-full select-none" role="img" aria-label="Interactive 30-juz Quran atlas preview">
-                  {Array.from({ length: 30 }, (_, i) => {
-                    const n = i + 1
-                    const step = 360 / 30
-                    const a0 = ((n - 1) * step + 1.4 - 90) * (Math.PI / 180)
-                    const a1 = (n * step - 1.4 - 90) * (Math.PI / 180)
-                    const r0 = 42
-                    const r1 = n === hoverJuz ? 98 : 92
-                    const x0 = (r1 * Math.cos(a0)).toFixed(1)
-                    const y0 = (r1 * Math.sin(a0)).toFixed(1)
-                    const x1 = (r1 * Math.cos(a1)).toFixed(1)
-                    const y1 = (r1 * Math.sin(a1)).toFixed(1)
-                    const x2 = (r0 * Math.cos(a1)).toFixed(1)
-                    const y2 = (r0 * Math.sin(a1)).toFixed(1)
-                    const x3 = (r0 * Math.cos(a0)).toFixed(1)
-                    const y3 = (r0 * Math.sin(a0)).toFixed(1)
-                    const d = `M ${x0} ${y0} A ${r1} ${r1} 0 0 1 ${x1} ${y1} L ${x2} ${y2} A ${r0} ${r0} 0 0 0 ${x3} ${y3} Z`
-                    const fill =
-                      n <= 14
-                        ? 'fill-emerald-500'
-                        : n === 15
-                          ? 'fill-emerald-300'
-                          : n === 30
-                            ? 'fill-gold'
-                            : 'fill-stone-200'
-                    return (
-                      <path
-                        key={n}
-                        d={d}
-                        onMouseEnter={() => setHoverJuz(n)}
-                        onClick={() => setHoverJuz(n)}
-                        className={cx(
-                          fill,
-                          'cursor-pointer transition-all duration-150',
-                          hoverJuz === n ? 'stroke-gold stroke-[2]' : 'opacity-90 hover:opacity-100',
-                        )}
-                      />
-                    )
-                  })}
-                  <rect x={-26} y={-26} width={52} height={52} className="fill-surface stroke-gold/50" strokeWidth={1} />
-                  <rect x={-26} y={-26} width={52} height={52} transform="rotate(45)" className="fill-surface stroke-gold/50" strokeWidth={1} />
-                  <circle r={24} className="fill-surface" />
-                  <text y={-5} textAnchor="middle" className="fill-stone-500 text-[8px] font-semibold tracking-widest uppercase">
-                    Juz {activeJuzInfo.n}
-                  </text>
-                  <text y={12} textAnchor="middle" className="fill-stone-900 font-display text-[17px]">
-                    {activeJuzInfo.pct}%
-                  </text>
-                </svg>
-              </div>
+        {SAMPLE_ATLAS.map((j, i) => {
+          const isSel = j.juz === selected
+          const rHeard = inner + (outer - inner) * (j.heard / 100)
+          const rRead = rHeard + (outer - inner) * (j.read / 100)
+          return (
+            <g
+              key={j.juz}
+              onMouseEnter={() => onSelect(j.juz)}
+              onClick={() => onSelect(j.juz)}
+              className="cursor-pointer transition-transform duration-300"
+              style={{ transform: isSel ? 'scale(1.03)' : 'scale(1)' }}
+            >
+              <path
+                d={wedge(i, inner, outer)}
+                fill="currentColor"
+                className="text-stone-100/70 transition-colors"
+                stroke={j.upcoming && j.heard === 0 && j.read === 0 ? 'currentColor' : 'none'}
+                strokeWidth={j.upcoming ? 0.6 : 0}
+                strokeDasharray={j.upcoming ? '2 2' : undefined}
+              />
+              {j.heard > 0 && (
+                <path
+                  d={wedge(i, inner, rHeard)}
+                  fill="var(--t-brand-500)"
+                  fillOpacity={isSel ? 1 : 0.82}
+                />
+              )}
+              {j.read > 0 && (
+                <path
+                  d={wedge(i, rHeard, rRead)}
+                  fill="var(--color-gold)"
+                  fillOpacity={isSel ? 1 : 0.88}
+                />
+              )}
+              {isSel && (
+                <path
+                  d={wedge(i, inner - 1, outer + 2)}
+                  fill="none"
+                  stroke="var(--color-gold)"
+                  strokeWidth={1.5}
+                />
+              )}
+            </g>
+          )
+        })}
 
-              <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs">
-                <div>
-                  <span className="font-semibold text-stone-900">Juz {activeJuzInfo.n}</span>
-                  <span className="ml-1.5 text-stone-500">{activeJuzInfo.surah}</span>
-                </div>
-                <span className="font-semibold text-brand">Hover any juz</span>
-              </div>
-            </div>
-          )}
+        <g pointerEvents="none" textAnchor="middle">
+          <text y={-10} fontSize={10} letterSpacing={1.4} fill="currentColor" className="fill-stone-400 uppercase">
+            Juz {active.juz}
+          </text>
+          <text y={14} fontSize={26} fontWeight={500} fill="currentColor" className="fill-stone-900 tabular-nums">
+            {active.heard + active.read}%
+          </text>
+          <text y={29} fontSize={9.5} fill="currentColor" className="fill-stone-500">
+            {active.heard > 0 ? `${active.heard}% heard` : active.read > 0 ? 'read yourself' : 'upcoming'}
+          </text>
+        </g>
+      </svg>
 
-          {tab === 'discover' && (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs text-stone-500">
-                <span>Near Bloomsbury, London</span>
-                <span className="font-semibold text-brand">Tonight · Night 15</span>
-              </div>
-              {[
-                { name: 'King’s Cross Mosque', dist: '0.6 mi', time: '9:15 PM', portion: 'Al-Isra 1 → Al-Kahf 74', rakaat: '8 rakaat', badge: 'New to you' },
-                { name: 'Holborn Mosque', dist: '0.9 mi', time: '9:00 PM', portion: 'Al-Kahf 75 → Ta-Ha 135', rakaat: '20 rakaat', badge: 'Khatm N27' },
-                { name: 'London Central Mosque', dist: '1.8 mi', time: '9:15 PM', portion: 'Al-Isra 1 → Al-Kahf 74', rakaat: '20 rakaat', badge: 'Sisters’ space' },
-              ].map((m, idx) => (
-                <div
-                  key={m.name}
-                  className={cx(
-                    'rounded-2xl border p-3.5 transition',
-                    idx === 0 ? 'border-gold/60 bg-hero text-hero-ink' : 'border-stone-200 bg-stone-50/70 text-stone-900',
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-semibold">{m.name}</div>
-                      <div className={cx('text-[11px]', idx === 0 ? 'text-hero-soft' : 'text-stone-500')}>
-                        {m.dist} · {m.rakaat} · {m.badge}
-                      </div>
-                    </div>
-                    <span className="text-sm font-bold tabular-nums">{m.time}</span>
-                  </div>
-                  <div className={cx('mt-2 text-xs font-medium', idx === 0 ? 'text-gold' : 'text-brand-strong')}>{m.portion}</div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {tab === 'tonight' && (
-            <div>
-              <div className="hero-pattern rounded-2xl bg-hero p-4 text-hero-ink">
-                <div className="flex items-center justify-between text-[11px] font-semibold tracking-widest text-hero-soft uppercase">
-                  <span>Tonight · 9:15 PM</span>
-                  <span className="text-gold">Juz 15</span>
-                </div>
-                <div className="font-display mt-1 text-xl">Al-Isra 1 → Al-Kahf 74</div>
-                <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5">20 pages</span>
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5">8 rakaat</span>
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5">~25 min prep</span>
-                </div>
-              </div>
-              <div className="mt-4 rounded-2xl border border-stone-200 bg-stone-50/80 p-4">
-                <p className="arabic text-right text-xl leading-loose text-stone-900" lang="ar">
-                  سُبْحَٰنَ ٱلَّذِىٓ أَسْرَىٰ بِعَبْدِهِۦ لَيْلًا مِّنَ ٱلْمَسْجِدِ ٱلْحَرَامِ إِلَى ٱلْمَسْجِدِ ٱلْأَقْصَا
-                </p>
-                <p className="mt-2 text-xs leading-relaxed text-stone-600">
-                  Exalted is He who took His Servant by night from al-Masjid al-Haram to al-Masjid al-Aqsa…
-                </p>
-                <div className="mt-3 flex items-center justify-between border-t border-stone-200 pt-2.5 text-[11px] text-stone-500">
-                  <span className="inline-flex items-center gap-1 font-medium text-brand">
-                    <CheckCircleIcon size={13} /> Arabic · Translation · Audio · Tafsir
-                  </span>
-                  <span>Al-Isra 17:1</span>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-xs text-stone-500">
+        <span className="font-medium text-stone-800">Juz {active.juz}</span>
+        <span>·</span>
+        <span>{active.surahs}</span>
       </div>
     </div>
   )

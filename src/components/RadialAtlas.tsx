@@ -104,16 +104,20 @@ export function RadialAtlas({
             <rect width="2" height="5" className="fill-emerald-500" opacity="0.55" />
           </pattern>
           <radialGradient id="atlas-ambient" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#9d85e3" stopOpacity="0.14" />
-            <stop offset="70%" stopColor="#deb964" stopOpacity="0.04" />
-            <stop offset="100%" stopColor="#0a0710" stopOpacity="0" />
+            <stop offset="0%" stopColor="#a7a4dc" stopOpacity="0.11" />
+            <stop offset="68%" stopColor="#d8c39b" stopOpacity="0.04" />
+            <stop offset="100%" stopColor="#080b12" stopOpacity="0" />
           </radialGradient>
         </defs>
 
-        {/* Subtle celestial framing rings */}
-        <circle r={R1 + 14} fill="url(#atlas-ambient)" />
-        <circle r={R1 + 5} className="fill-none stroke-stone-300/45" strokeWidth={0.75} />
-        <circle r={R0 - 5} className="fill-none stroke-gold/30" strokeWidth={0.8} strokeDasharray="2.5 3.5" />
+        {/* Subtle celestial framing rings + lunar crescent at 12 o'clock */}
+        <circle r={R1 + 16} fill="url(#atlas-ambient)" />
+        <circle r={R1 + 6} className="fill-none stroke-stone-300/35" strokeWidth={0.7} />
+        <circle r={R0 - 6} className="fill-none stroke-gold/30" strokeWidth={0.75} />
+        <g transform={`translate(0, ${-(R1 + 6)})`}>
+          <circle r={3.6} className="fill-gold" />
+          <circle cx={1.6} cy={-0.5} r={3.1} className="fill-surface" />
+        </g>
 
         {/* Surah ticks */}
         {ticks.map((deg, i) => {

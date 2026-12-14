@@ -36,11 +36,25 @@ export const STATUS_STYLE: Record<Status, { label: string; cls: string; swatch: 
   missing: { label: 'Not yet', cls: 'bg-stone-200', swatch: 'bg-stone-200' },
 }
 
+function pickInitialJuz(cov: ReturnType<typeof buildCoverage>): number {
+  for (let n = 1; n <= 30; n++) {
+    const r = juzRange(n)
+    const t = tally(cov, r.start, r.end)
+    if (t.heard > 0 && t.missing > 0) return n
+  }
+  for (let n = 1; n <= 30; n++) {
+    const r = juzRange(n)
+    const t = tally(cov, r.start, r.end)
+    if (t.missing > 0 || t.upcoming > 0) return n
+  }
+  return 1
+}
+
 function MyQuran() {
   const { journey: j, nearby } = Route.useLoaderData()
   const cov = useMemo(() => buildCoverage({ heard: j.heard, read: j.read, upcoming: j.upcoming }), [j])
   const total = useMemo(() => tally(cov), [cov])
-  const [juz, setJuz] = useState<number | null>(null)
+  const [juz, setJuz] = useState<number>(() => pickInitialJuz(cov))
   const [sel, setSel] = useState<(Range & { status: Status }) | null>(null)
   const masajid = new Set(j.heard.map((h) => h.masjid)).size
   const nights = j.heard.length
@@ -56,33 +70,42 @@ function MyQuran() {
   const pct = (x: number) => Math.round((x / total.total) * 100)
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-10">
-      <header className="hero-pattern overflow-hidden rounded-3xl bg-hero p-6 text-hero-ink md:p-8">
-        <div className="text-xs font-semibold tracking-widest text-hero-soft uppercase">My Quran · Ramadan 2027</div>
-        <h1 className="font-display mt-2 text-3xl md:text-4xl">Your journey through the Quran</h1>
-        <p className="mt-2 max-w-2xl text-hero-soft">
-          One picture of everything you’ve heard in Taraweeh, at {masajid || 'any'} {masajid === 1 ? 'masjid' : 'masajid'}, and what you’ve read yourself. Overlaps between
-          masajid count once.
-        </p>
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <BigStat value={`${pct(total.heard)}%`} label="heard in Taraweeh" sub={`${pct(total.confirmed)}% confirmed by the masjid`} />
-          <BigStat value={`${pct(total.read + 0)}%`} label="read yourself (not also heard)" />
-          <BigStat value={`${pct(total.encountered)}%`} label="heard or read" />
-          <BigStat value={`${nights}`} label={`nights at ${masajid} ${masajid === 1 ? 'masjid' : 'masajid'}`} />
+    <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 md:px-8 md:py-12">
+      {/* Compact editorial heading + single primary statistic */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl tracking-tight text-stone-900 md:text-4xl">My Quran</h1>
+          <p className="mt-1.5 text-sm text-stone-500">
+            {pct(total.heard)}% heard in Taraweeh · {pct(total.read)}% read yourself · {nights}{' '}
+            {nights === 1 ? 'night' : 'nights'}
+            {masajid > 0 ? ` at ${masajid} ${masajid === 1 ? 'masjid' : 'masajid'}` : ''}
+          </p>
         </div>
-        <MushafRibbon cov={cov} onPick={(r) => (setJuz(juzOf(r.start)), setSel(r))} />
+        <div className="text-right">
+          <div className="font-display text-4xl tracking-tight text-stone-900 tabular-nums md:text-5xl">
+            {pct(total.encountered)}%
+          </div>
+          <div className="text-xs text-stone-500">heard or read</div>
+        </div>
       </header>
 
-      <section className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-semibold">Quran atlas</h2>
-              <p className="text-xs text-stone-500">30 juz · select one to see its surahs and exact verses</p>
-            </div>
-            <div role="radiogroup" aria-label="Atlas view" className="inline-flex rounded-lg border border-stone-200 p-0.5 text-xs">
+      {/* Integrated Atlas + Contextual Juz workspace */}
+      <section className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="rounded-3xl bg-surface p-5 md:p-7">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-stone-500">30-juz Quran atlas</h2>
+            <div role="radiogroup" aria-label="Atlas view" className="inline-flex rounded-lg bg-stone-100 p-0.5 text-xs">
               {(['rosette', 'grid'] as const).map((v) => (
-                <button key={v} role="radio" aria-checked={atlasView === v} onClick={() => setAtlasView(v)} className={cx('h-8 rounded-md px-3 font-medium', atlasView === v ? 'bg-stone-100 text-stone-900' : 'text-stone-500')}>
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={atlasView === v}
+                  onClick={() => setAtlasView(v)}
+                  className={cx(
+                    'h-7 rounded-md px-2.5 font-medium transition',
+                    atlasView === v ? 'bg-surface text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-900',
+                  )}
+                >
                   {v === 'rosette' ? 'Rosette' : 'Grid'}
                 </button>
               ))}
@@ -93,7 +116,7 @@ function MyQuran() {
               <RadialAtlas
                 cov={cov}
                 active={juz}
-                onPick={(n) => (setJuz(juz === n ? null : n), setSel(null))}
+                onPick={(n) => (setJuz(n), setSel(null))}
                 totals={{ heardPct: pct(total.heard), confirmedPct: pct(total.confirmed) }}
               />
             </div>
@@ -102,22 +125,15 @@ function MyQuran() {
               <Legend />
               <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
                 {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
-                  <JuzTile key={n} n={n} cov={cov} active={juz === n} onClick={() => (setJuz(juz === n ? null : n), setSel(null))} />
+                  <JuzTile key={n} n={n} cov={cov} active={juz === n} onClick={() => (setJuz(n), setSel(null))} />
                 ))}
               </div>
             </>
           )}
-        </Card>
+        </div>
 
         <div className="space-y-4">
-          {juz ? (
-            <JuzDetail juz={juz} cov={cov} sel={sel} onSelect={setSel} onClose={() => (setJuz(null), setSel(null))} />
-          ) : (
-            <Card>
-              <h2 className="text-lg font-semibold">Pick a juz</h2>
-              <p className="mt-1 text-sm text-stone-600">See which surahs you’ve heard or read, then find a masjid reciting what’s left, read it, or listen to it.</p>
-            </Card>
-          )}
+          <JuzDetail juz={juz} cov={cov} sel={sel} onSelect={setSel} onClose={() => setSel(null)} />
           {sel && <PortionActions r={sel} nearby={nearby} cov={cov} />}
         </div>
       </section>

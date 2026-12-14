@@ -1,76 +1,73 @@
-// Interactive masjid map (Leaflet + OpenStreetMap tiles). Loaded only in the browser.
-// Features: scroll-hijack protection, zoom-aware clustering in dense areas, recenter control,
-// stable viewport on layout resize, and an in-map mosque preview card.
 import { Link } from '@tanstack/react-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DiscoverCard } from '../../fns/discover.functions'
-import type { LatLng } from '../../lib/geo'
+import { time12 } from '../../lib/format'
 import { formatDistance } from '../../lib/geo'
 import { formatRange } from '../../lib/quran'
-import { time12 } from '../../lib/format'
+import { ArrowRightIcon, ColumnsIcon, ExternalIcon, LocateIcon, MapIcon, XIcon } from '../icons'
+import { cx } from '../ui'
 import { directionsUrl } from './MasjidCard'
-import { ArrowRightIcon, ExternalIcon, LocateIcon, XIcon } from '../icons'
 
-type L = typeof import('leaflet')
+const LONDON = { lat: 51.509, lng: -0.118 }
 
-const TILES = {
-  light: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  dark: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+export type MapLayoutMode = 'balanced' | 'map'
+
+type MapProps = {
+  cards: DiscoverCard[]
+  origin: { lat: number; lng: number } | null
+  active: string | null
+  onSelect: (slug: string) => void
+  onClearSelection?: () => void
+  className?: string
+  layoutMode?: MapLayoutMode
+  onLayoutChange?: (mode: MapLayoutMode) => void
 }
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
-function useDark() {
-  const [dark, setDark] = useState(true)
+type ClusterItem =
+  | { kind: 'single'; card: DiscoverCard }
+  | { kind: 'cluster'; lat: number; lng: number; cards: DiscoverCard[] }
+
+function useDarkMode() {
+  const [dark, setDark] = useState(() =>
+    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : true,
+  )
   useEffect(() => {
     const el = document.documentElement
-    const update = () => setDark(el.classList.contains('dark'))
-    update()
-    const mo = new MutationObserver(update)
-    mo.observe(el, { attributes: true, attributeFilter: ['class'] })
-    return () => mo.disconnect()
+    const obs = new MutationObserver(() => setDark(el.classList.contains('dark')))
+    obs.observe(el, { attributes: true, attributeFilter: ['class'] })
+    return () => obs.disconnect()
   }, [])
   return dark
 }
 
-function markerColor(c: DiscoverCard, active: boolean) {
-  if (active) return '#deb964'
-  if (c.listing === 'directory') return '#746a85'
-  return c.verification === 'verified' ? '#6e50c4' : '#8b73cf'
-}
-
-type Cluster = {
-  lat: number
-  lng: number
-  items: DiscoverCard[]
-}
-
-/** Lightweight zoom-aware clustering so dense London areas remain clean and legible. */
-function clusterCards(cards: DiscoverCard[], zoom: number, activeSlug: string | null): Cluster[] {
-  const withCoords = cards.filter((c) => c.lat !== null && c.lng !== null)
-  if (zoom >= 14 || withCoords.length <= 12) {
-    return withCoords.map((c) => ({ lat: c.lat!, lng: c.lng!, items: [c] }))
-  }
-  // Grid cell size in degrees scales with zoom level.
-  const cell = zoom <= 11 ? 0.025 : zoom === 12 ? 0.014 : 0.0075
-  const buckets = new Map<string, DiscoverCard[]>()
-  const singles: Cluster[] = []
-  for (const c of withCoords) {
-    if (c.slug === activeSlug) {
-      singles.push({ lat: c.lat!, lng: c.lng!, items: [c] })
-      continue
-    }
-    const key = `${Math.floor(c.lat! / cell)}:${Math.floor(c.lng! / cell)}`
+function clusterCards(cards: DiscoverCard[], zoom: number): ClusterItem[] {
+  const positioned = cards.filter((c): c is DiscoverCard & { lat: number; lng: number } => c.lat !== null && c.lng !== null)
+  if (zoom >= 13) return positioned.map((card) => ({ kind: 'single', card }))
+  const cellDeg = zoom <= 10 ? 0.032 : zoom === 11 ? 0.018 : 0.01
+  const buckets = new Map<string, (DiscoverCard & { lat: number; lng: number })[]>()
+  for (const c of positioned) {
+    const key = `${Math.floor(c.lat / cellDeg)}:${Math.floor(c.lng / cellDeg)}`
     const arr = buckets.get(key)
     if (arr) arr.push(c)
     else buckets.set(key, [c])
   }
-  const out: Cluster[] = [...singles]
-  for (const items of buckets.values()) {
-    const lat = items.reduce((s, x) => s + x.lat!, 0) / items.length
-    const lng = items.reduce((s, x) => s + x.lng!, 0) / items.length
-    out.push({ lat, lng, items })
+  const out: ClusterItem[] = []
+  for (const group of buckets.values()) {
+    if (group.length === 1) {
+      out.push({ kind: 'single', card: group[0] })
+    } else {
+      const lat = group.reduce((s, c) => s + c.lat, 0) / group.length
+      const lng = group.reduce((s, c) => s + c.lng, 0) / group.length
+      out.push({ kind: 'cluster', lat, lng, cards: group })
+    }
   }
   return out
+}
+
+function markerPalette(c: DiscoverCard, isActive: boolean, dark: boolean) {
+  if (isActive) return '#d8c39b'
+  if (c.listing === 'directory') return dark ? '#2f3c52' : '#636a78'
+  return dark ? '#a7a4dc' : '#5c57a6'
 }
 
 export function MasjidMap({
@@ -79,303 +76,303 @@ export function MasjidMap({
   active,
   onSelect,
   onClearSelection,
-  compact = false,
   className,
-}: {
-  cards: DiscoverCard[]
-  origin: (LatLng & { label?: string }) | null
-  active: string | null
-  onSelect: (slug: string) => void
-  onClearSelection?: () => void
-  compact?: boolean
-  className?: string
-}) {
-  const el = useRef<HTMLDivElement>(null)
-  const lib = useRef<L | null>(null)
-  const map = useRef<import('leaflet').Map | null>(null)
-  const tiles = useRef<import('leaflet').TileLayer | null>(null)
-  const layer = useRef<import('leaflet').LayerGroup | null>(null)
-  const markers = useRef(new Map<string, import('leaflet').Marker>())
+  layoutMode,
+  onLayoutChange,
+}: MapProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<import('leaflet').Map | null>(null)
+  const tileRef = useRef<import('leaflet').TileLayer | null>(null)
+  const layerRef = useRef<import('leaflet').LayerGroup | null>(null)
+  const leafletRef = useRef<typeof import('leaflet') | null>(null)
+  const userMovedRef = useRef(false)
+  const fitSignatureRef = useRef('')
+
   const [ready, setReady] = useState(false)
   const [zoom, setZoom] = useState(12)
-  const [tileError, setTileError] = useState(false)
-  const [scrollUnlocked, setScrollUnlocked] = useState(false)
-  const dark = useDark()
-  const roRef = useRef<ResizeObserver | null>(null)
-  const lastPts = useRef<[number, number][]>([])
-  const lastFitSignature = useRef<string>('')
-  const selectRef = useRef(onSelect)
-  selectRef.current = onSelect
+  const [scrollHint, setScrollHint] = useState(false)
+  const dark = useDarkMode()
 
-  const recenter = useCallback(() => {
-    const Lf = lib.current
-    if (!Lf || !map.current || !lastPts.current.length) return
-    map.current.fitBounds(Lf.latLngBounds(lastPts.current).pad(0.14), { maxZoom: 14, animate: true })
-  }, [])
+  const activeCard = useMemo(() => (active ? cards.find((c) => c.slug === active) ?? null : null), [active, cards])
 
-  // Create the map once with scrollWheelZoom disabled by default so it never hijacks page scrolling.
   useEffect(() => {
-    let cancelled = false
-    import('leaflet').then((mod) => {
-      const Lf = (mod as unknown as { default?: L }).default ?? (mod as unknown as L)
-      if (cancelled || !el.current || map.current) return
-      lib.current = Lf
-      const m = Lf.map(el.current, {
-        zoomControl: !compact,
-        attributionControl: true,
+    let alive = true
+    import('leaflet').then((L) => {
+      if (!alive || !containerRef.current || mapRef.current) return
+      leafletRef.current = L
+      const first = cards.find((c) => c.lat !== null && c.lng !== null)
+      const start = origin ?? (first ? { lat: first.lat!, lng: first.lng! } : LONDON)
+      const map = L.map(containerRef.current, {
+        zoomControl: false,
         scrollWheelZoom: false,
-      }).setView([51.5246, -0.134], 12)
-      m.on('zoomend', () => setZoom(m.getZoom()))
-      m.on('click', () => {
-        if (!compact) {
-          m.scrollWheelZoom.enable()
-          setScrollUnlocked(true)
-        }
-      })
-      layer.current = Lf.layerGroup().addTo(m)
-      map.current = m
-      setReady(true)
+      }).setView([start.lat, start.lng], 12)
+      L.control.zoom({ position: 'bottomright' }).addTo(map)
+      tileRef.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap',
+        className: dark ? 'tiles-dark' : 'tiles-light',
+      }).addTo(map)
+      layerRef.current = L.layerGroup().addTo(map)
+      mapRef.current = map
 
-      let wasEmpty = el.current.clientWidth === 0
-      const ro = new ResizeObserver(() => {
-        if (!map.current || !el.current) return
-        const empty = el.current.clientWidth === 0
-        map.current.invalidateSize({ animate: false })
-        if (wasEmpty && !empty && lastPts.current.length) {
-          map.current.fitBounds(Lf.latLngBounds(lastPts.current).pad(0.14), { maxZoom: 14, animate: false })
-        }
-        wasEmpty = empty
+      map.on('zoomend', () => {
+        setZoom(map.getZoom())
+        userMovedRef.current = true
       })
-      ro.observe(el.current)
-      roRef.current = ro
+      map.on('dragend', () => {
+        userMovedRef.current = true
+      })
+      map.on('click', () => {
+        map.scrollWheelZoom.enable()
+      })
+      map.on('mouseout', () => {
+        map.scrollWheelZoom.disable()
+      })
+
+      setReady(true)
     })
     return () => {
-      cancelled = true
-      roRef.current?.disconnect()
-      map.current?.remove()
-      map.current = null
+      alive = false
+      mapRef.current?.remove()
+      mapRef.current = null
+      tileRef.current = null
+      layerRef.current = null
     }
-  }, [compact])
+  }, [])
 
-  // Theme-aware tiles
   useEffect(() => {
-    const Lf = lib.current
-    if (!ready || !Lf || !map.current) return
-    tiles.current?.remove()
-    let errors = 0
-    tiles.current = Lf.tileLayer(dark ? TILES.dark : TILES.light, {
-      attribution: ATTRIBUTION,
-      maxZoom: 19,
-      className: dark ? 'tiles-dark' : 'tiles-light',
+    const el = containerRef.current
+    if (!el) return
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const onWheel = () => {
+      const map = mapRef.current
+      if (!map || map.scrollWheelZoom.enabled()) return
+      setScrollHint(true)
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => setScrollHint(false), 1500)
+    }
+    el.addEventListener('wheel', onWheel, { passive: true })
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      if (timer) clearTimeout(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el || !ready) return
+    const ro = new ResizeObserver(() => {
+      mapRef.current?.invalidateSize({ animate: false })
     })
-      .on('tileerror', () => {
-        errors++
-        if (errors > 3) setTileError(true)
-      })
-      .on('tileload', () => setTileError(false))
-      .addTo(map.current)
-  }, [ready, dark])
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ready])
 
-  // Compute bounds and refit ONLY when the origin or filtered result set changes (not on resize/selection).
   useEffect(() => {
-    const Lf = lib.current
-    if (!ready || !Lf || !map.current) return
-    const pts: [number, number][] = []
-    for (const c of cards) {
-      if (c.lat !== null && c.lng !== null) pts.push([c.lat, c.lng])
-    }
+    const el = tileRef.current?.getContainer()
+    if (!el) return
+    el.classList.toggle('tiles-dark', dark)
+    el.classList.toggle('tiles-light', !dark)
+  }, [dark, ready])
+
+  const recenter = () => {
+    const L = leafletRef.current
+    const map = mapRef.current
+    if (!L || !map) return
+    userMovedRef.current = false
+    const pts: [number, number][] = cards
+      .filter((c) => c.lat !== null && c.lng !== null)
+      .map((c) => [c.lat!, c.lng!])
     if (origin) pts.push([origin.lat, origin.lng])
-    lastPts.current = pts
-    const sig = `${origin?.lat ?? ''},${origin?.lng ?? ''}|${cards.length}|${cards[0]?.slug ?? ''}|${cards[cards.length - 1]?.slug ?? ''}`
-    if (pts.length && el.current && el.current.clientWidth > 0 && sig !== lastFitSignature.current) {
-      lastFitSignature.current = sig
-      map.current.fitBounds(Lf.latLngBounds(pts).pad(0.14), { maxZoom: 14, animate: true })
+    if (pts.length > 1) {
+      map.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 13 })
+    } else if (pts.length === 1) {
+      map.setView(pts[0], 13)
+    } else {
+      map.setView([LONDON.lat, LONDON.lng], 12)
     }
+  }
+
+  useEffect(() => {
+    if (!ready) return
+    const sig = `${origin?.lat ?? ''},${origin?.lng ?? ''}|${cards.length}|${cards[0]?.slug ?? ''}`
+    if (fitSignatureRef.current === sig && userMovedRef.current) return
+    fitSignatureRef.current = sig
+    recenter()
   }, [ready, cards, origin?.lat, origin?.lng])
 
-  // Render markers and clusters for current zoom level
   useEffect(() => {
-    const Lf = lib.current
-    if (!ready || !Lf || !map.current || !layer.current) return
-    layer.current.clearLayers()
-    markers.current.clear()
-
-    const clusters = clusterCards(cards, zoom, active)
-    for (const cl of clusters) {
-      if (cl.items.length === 1) {
-        const c = cl.items[0]
-        const isActive = c.slug === active
-        const badgeText =
-          c.listing === 'directory'
-            ? c.rakaatLastYear ?? (c.rakaatEstimate ? `~${c.rakaatEstimate}` : '·')
-            : c.rakaat
-        const icon = Lf.divIcon({
-          className: '',
-          html: `<div class="tt-marker${isActive ? ' active' : ''}" style="width:30px;height:30px;background:${markerColor(c, isActive)}"><span>${badgeText}</span></div>`,
-          iconSize: [30, 30],
-          iconAnchor: [4, 30],
-        })
-        const m = Lf.marker([c.lat!, c.lng!], {
-          icon,
-          title: c.name,
-          keyboard: true,
-          riseOnHover: true,
-          zIndexOffset: isActive ? 1000 : 0,
-        })
-          .on('click', () => selectRef.current(c.slug))
-          .bindTooltip(`${escapeHtml(c.name)}${c.startTime ? ` · ${time12(c.startTime)}` : ''}`, {
-            direction: 'top',
-            offset: [10, -28],
-          })
-        m.addTo(layer.current)
-        markers.current.set(c.slug, m)
-      } else {
-        const size = cl.items.length >= 10 ? 38 : 34
-        const icon = Lf.divIcon({
-          className: '',
-          html: `<div class="tt-cluster" style="width:${size}px;height:${size}px">${cl.items.length}</div>`,
-          iconSize: [size, size],
-          iconAnchor: [size / 2, size / 2],
-        })
-        Lf.marker([cl.lat, cl.lng], { icon, title: `${cl.items.length} masajid — zoom in`, keyboard: true })
-          .on('click', () => {
-            if (!map.current) return
-            const pts = cl.items.map((x) => [x.lat!, x.lng!] as [number, number])
-            map.current.fitBounds(Lf.latLngBounds(pts).pad(0.25), { maxZoom: Math.max(15, zoom + 2), animate: true })
-          })
-          .addTo(layer.current)
-      }
-    }
+    const L = leafletRef.current
+    const map = mapRef.current
+    const group = layerRef.current
+    if (!ready || !L || !map || !group) return
+    group.clearLayers()
 
     if (origin) {
-      Lf.circleMarker([origin.lat, origin.lng], {
-        radius: 7,
-        color: '#fbf7ee',
-        weight: 2.5,
-        fillColor: '#38bdf8',
+      L.circleMarker([origin.lat, origin.lng], {
+        radius: 6,
+        color: '#d8c39b',
+        weight: 2,
+        fillColor: '#080b12',
         fillOpacity: 1,
       })
-        .bindTooltip(escapeHtml(origin.label ?? 'You'), { direction: 'top' })
-        .addTo(layer.current)
+        .bindTooltip('Search location', { direction: 'top' })
+        .addTo(group)
     }
-  }, [ready, cards, zoom, active, origin?.lat, origin?.lng, origin?.label])
 
-  // Gently pan to active marker if it is outside the current viewport.
-  useEffect(() => {
-    if (!active || !map.current) return
-    const c = cards.find((x) => x.slug === active)
-    if (!c || c.lat === null || c.lng === null) return
-    const ll: [number, number] = [c.lat, c.lng]
-    if (!map.current.getBounds().pad(-0.15).contains(ll)) {
-      map.current.panTo(ll, { animate: true })
+    const items = clusterCards(cards, zoom)
+    for (const item of items) {
+      if (item.kind === 'cluster') {
+        const hasActive = item.cards.some((c) => c.slug === active)
+        const size = item.cards.length >= 10 ? 34 : 30
+        const icon = L.divIcon({
+          className: '',
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+          html: `<div class="tt-cluster" style="width:${size}px;height:${size}px;${hasActive ? 'border-color:#a7a4dc;' : ''}">${item.cards.length}</div>`,
+        })
+        L.marker([item.lat, item.lng], { icon })
+          .bindTooltip(`${item.cards.length} masajid · click to zoom in`, { direction: 'top' })
+          .on('click', () => {
+            const bounds = L.latLngBounds(
+              item.cards.filter((c) => c.lat !== null && c.lng !== null).map((c) => [c.lat!, c.lng!] as [number, number]),
+            )
+            map.fitBounds(bounds, { padding: [48, 48], maxZoom: Math.max(zoom + 2, 14) })
+          })
+          .addTo(group)
+        continue
+      }
+
+      const c = item.card
+      if (c.lat === null || c.lng === null) continue
+      const isActive = c.slug === active
+      const color = markerPalette(c, isActive, dark)
+      const isDirectory = c.listing === 'directory'
+      const label = isDirectory
+        ? c.rakaatLastYear
+          ? `${c.rakaatLastYear}`
+          : c.rakaatEstimate
+            ? `~${c.rakaatEstimate}`
+            : ''
+        : `${c.rakaat}`
+      const icon = L.divIcon({
+        className: '',
+        iconSize: [28, 28],
+        iconAnchor: [14, 28],
+        html: `<div class="tt-marker${isActive ? ' active' : ''}${isDirectory && !isActive ? ' directory' : ''}" style="width:28px;height:28px;background:${color}"><span>${label}</span></div>`,
+      })
+      const tooltip = !isDirectory && c.startTime ? `${c.name} · ${time12(c.startTime)}` : c.name
+      L.marker([c.lat, c.lng], { icon, zIndexOffset: isActive ? 500 : 0 })
+        .bindTooltip(tooltip, { direction: 'top', offset: [0, -24] })
+        .on('click', () => onSelect(c.slug))
+        .addTo(group)
     }
-  }, [active, cards])
-
-  const activeCard = active ? cards.find((c) => c.slug === active) ?? null : null
+  }, [ready, cards, origin?.lat, origin?.lng, active, dark, zoom])
 
   return (
-    <div
-      className={className}
-      style={{ position: 'relative' }}
-      onMouseLeave={() => {
-        if (scrollUnlocked && map.current) {
-          map.current.scrollWheelZoom.disable()
-          setScrollUnlocked(false)
-        }
-      }}
-    >
-      <div
-        ref={el}
-        className="h-full w-full"
-        role="application"
-        aria-label="Interactive map of London masajid. All results are also available in the list."
-      />
-      {!ready && (
-        <div className="absolute inset-0 flex items-center justify-center bg-stone-100 text-sm text-stone-500">
-          Loading map…
-        </div>
-      )}
+    <div className={cx('relative h-full w-full', className)}>
+      <div ref={containerRef} className="h-full w-full" aria-label="Map of masajid" />
 
-      {/* Map utility controls */}
-      {!compact && ready && (
-        <div className="absolute top-3 right-3 z-[450] flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={recenter}
-            title="Recenter map to results"
-            aria-label="Recenter map to results"
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-stone-200 bg-surface/95 px-2.5 text-xs font-semibold text-stone-700 shadow-md backdrop-blur transition hover:bg-surface hover:text-stone-900"
+      {/* Dynamic-Island floating layout control — top centre of the map */}
+      {layoutMode && onLayoutChange && (
+        <div className="pointer-events-none absolute top-3 right-0 left-0 z-[440] hidden justify-center lg:flex">
+          <div
+            role="group"
+            aria-label="Map size"
+            className="pointer-events-auto inline-flex items-center gap-0.5 rounded-full border border-stone-200/80 bg-surface/90 p-1 shadow-lg backdrop-blur-md"
           >
-            <LocateIcon size={14} /> Recenter
-          </button>
+            <button
+              type="button"
+              onClick={() => onLayoutChange('balanced')}
+              aria-pressed={layoutMode === 'balanced'}
+              className={cx(
+                'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition',
+                layoutMode === 'balanced' ? 'bg-stone-900 text-page' : 'text-stone-500 hover:text-stone-900',
+              )}
+            >
+              <ColumnsIcon size={13} /> Balanced
+            </button>
+            <button
+              type="button"
+              onClick={() => onLayoutChange('map')}
+              aria-pressed={layoutMode === 'map'}
+              className={cx(
+                'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition',
+                layoutMode === 'map' ? 'bg-stone-900 text-page' : 'text-stone-500 hover:text-stone-900',
+              )}
+            >
+              <MapIcon size={13} /> Expanded
+            </button>
+          </div>
         </div>
       )}
 
-      {tileError && (
-        <div className="absolute top-12 right-3 left-14 z-[450] rounded-xl border border-stone-200 bg-surface/95 px-3 py-2 text-xs text-stone-700 shadow">
-          Map tiles could not load. Markers are still positioned accurately, and the list has every masjid.
+      {/* Recenter button */}
+      <button
+        type="button"
+        onClick={recenter}
+        aria-label="Recenter map"
+        title="Recenter map"
+        className="absolute top-3 right-3 z-[430] inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-200/80 bg-surface/90 text-stone-700 shadow-md backdrop-blur-md transition hover:bg-surface hover:text-stone-900"
+      >
+        <LocateIcon size={14} />
+      </button>
+
+      {/* Brief scroll-zoom hint */}
+      {scrollHint && (
+        <div className="pointer-events-none absolute bottom-14 left-1/2 z-[430] -translate-x-1/2 rounded-full bg-stone-900/90 px-3 py-1 text-[11px] font-medium text-page shadow-md">
+          Click map to scroll-zoom
         </div>
       )}
 
-      {/* Floating in-map mosque preview card */}
-      {!compact && activeCard && (
-        <div className="absolute inset-x-3 bottom-3 z-[460] rounded-2xl border border-gold/40 bg-surface/95 p-3.5 shadow-2xl backdrop-blur-md">
+      {/* Concise floating mosque preview card inside the map */}
+      {activeCard && (
+        <div className="absolute right-3 bottom-3 left-3 z-[440] rounded-2xl border border-stone-200/80 bg-surface/95 p-3.5 shadow-xl backdrop-blur-md sm:max-w-sm">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Link to="/m/$slug" params={{ slug: activeCard.slug }} className="truncate text-sm font-semibold text-stone-900 hover:text-brand">
-                  {activeCard.name}
-                </Link>
+              <div className="text-sm leading-snug font-medium text-stone-900">{activeCard.name}</div>
+              <div className="mt-0.5 text-xs text-stone-500">
+                {activeCard.distanceKm != null ? `${formatDistance(activeCard.distanceKm)} · ` : ''}
+                {activeCard.listing === 'participating' && activeCard.startTime
+                  ? `${time12(activeCard.startTime)} · ${activeCard.rakaat} rakaat`
+                  : 'Schedule not published'}
               </div>
-              <p className="mt-0.5 text-xs text-stone-500">
-                {[
-                  activeCard.distanceKm !== null ? formatDistance(activeCard.distanceKm) : null,
-                  activeCard.startTime ? `Taraweeh ${time12(activeCard.startTime)}` : null,
-                  activeCard.listing === 'directory' ? 'Schedule not published' : `${activeCard.rakaat} rakaat`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-              {activeCard.tonight && (
-                <p className="mt-1 text-xs font-medium text-brand-strong">
-                  Tonight: {formatRange(activeCard.tonight.start, activeCard.tonight.end)}
-                </p>
-              )}
             </div>
             {onClearSelection && (
               <button
                 type="button"
                 onClick={onClearSelection}
                 aria-label="Close preview"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700"
               >
-                <XIcon size={15} />
+                <XIcon size={14} />
               </button>
             )}
           </div>
-          <div className="mt-2.5 flex items-center gap-2">
+          {activeCard.listing === 'participating' && activeCard.tonight && (
+            <div className="mt-1.5 text-xs font-medium text-brand">
+              {formatRange(activeCard.tonight.start, activeCard.tonight.end)}
+            </div>
+          )}
+          <div className="mt-3 flex items-center gap-2">
             <Link
               to="/m/$slug"
               params={{ slug: activeCard.slug }}
-              className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-stone-900 px-3 text-xs font-medium text-page transition hover:opacity-90"
             >
-              Open masjid <ArrowRightIcon size={13} />
+              Open masjid <ArrowRightIcon size={12} />
             </Link>
-            {activeCard.lat !== null && activeCard.lng !== null && (
-              <a
-                href={directionsUrl(activeCard.lat, activeCard.lng, activeCard.name)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-stone-200 bg-surface px-2.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
-              >
-                Directions <ExternalIcon size={12} />
-              </a>
-            )}
+            <a
+              href={directionsUrl(activeCard.lat, activeCard.lng, activeCard.name)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-stone-200 px-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100"
+            >
+              Directions <ExternalIcon size={11} />
+            </a>
           </div>
         </div>
       )}
     </div>
   )
 }
-
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
