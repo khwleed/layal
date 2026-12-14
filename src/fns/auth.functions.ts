@@ -11,13 +11,16 @@ export const getViewer = createServerFn({ method: 'GET' }).handler(async () => v
  * OpenStreetMap tiles. Only a public token (pk.) is ever sent to the browser: a secret token (sk.) is ignored.
  * MAPBOX_STYLE_DARK / MAPBOX_STYLE_LIGHT take "owner/styleId", e.g. a custom style made in Mapbox Studio.
  */
+/** Mapbox's plain dark style; the map tints it navy in CSS (.tiles-mapbox-tint) to match the Layal night palette. */
+export const DEFAULT_MAPBOX_DARK = 'mapbox/dark-v11'
+
 function mapConfig() {
   const token = process.env.MAPBOX_TOKEN?.trim()
   if (!token || !token.startsWith('pk.')) return { mapbox: null }
   return {
     mapbox: {
       token,
-      dark: process.env.MAPBOX_STYLE_DARK?.trim() || 'mapbox/navigation-night-v1',
+      dark: process.env.MAPBOX_STYLE_DARK?.trim() || DEFAULT_MAPBOX_DARK,
       light: process.env.MAPBOX_STYLE_LIGHT?.trim() || 'mapbox/light-v11',
     },
   }

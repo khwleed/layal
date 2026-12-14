@@ -20,8 +20,8 @@ const MAPBOX_ATTRIBUTION =
   ' <a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noreferrer"><strong>Improve this map</strong></a>'
 
 /**
- * Where the map tiles come from. Mapbox (when the server has a public token) uses a navy night style in dark mode and
- * a soft light style otherwise, to sit with the Layal palette. Without a token, OpenStreetMap tiles are recoloured
+ * Where the map tiles come from. Mapbox (when the server has a public token) uses its plain dark style, tinted navy in CSS
+ * to sit with the Layal palette, in dark mode and a soft light style otherwise. Without a token, OpenStreetMap tiles are recoloured
  * with the .tiles-dark / .tiles-light CSS filters instead.
  */
 function tileUrl(mapbox: MapboxConfig, dark: boolean) {
@@ -29,6 +29,9 @@ function tileUrl(mapbox: MapboxConfig, dark: boolean) {
   const style = dark ? mapbox.dark : mapbox.light
   return `https://api.mapbox.com/styles/v1/${style}/tiles/512/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(mapbox.token)}`
 }
+
+/** Only Mapbox's own dark style is tinted; a custom Mapbox Studio style is shown as designed. */
+const tinted = (mapbox: MapboxConfig, dark: boolean) => !!mapbox && dark && mapbox.dark === 'mapbox/dark-v11'
 
 const LONDON = { lat: 51.509, lng: -0.118 }
 
@@ -139,7 +142,7 @@ export function MasjidMap({
       tileRef.current = L.tileLayer(
         tileUrl(mapbox, dark),
         mapbox
-          ? { tileSize: 512, zoomOffset: -1, maxZoom: 19, attribution: MAPBOX_ATTRIBUTION, className: 'tiles-mapbox' }
+          ? { tileSize: 512, zoomOffset: -1, maxZoom: 19, attribution: MAPBOX_ATTRIBUTION, className: tinted(mapbox, dark) ? 'tiles-mapbox tiles-mapbox-tint' : 'tiles-mapbox' }
           : { maxZoom: 18, attribution: OSM_ATTRIBUTION, className: dark ? 'tiles-dark' : 'tiles-light' },
       ).addTo(map)
       layerRef.current = L.layerGroup().addTo(map)
@@ -204,6 +207,7 @@ export function MasjidMap({
     if (!layer) return
     if (mapbox) {
       layer.setUrl(tileUrl(mapbox, dark))
+      layer.getContainer()?.classList.toggle('tiles-mapbox-tint', tinted(mapbox, dark))
       return
     }
     const el = layer.getContainer()

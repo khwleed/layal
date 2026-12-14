@@ -380,3 +380,5 @@ aside.group a > span:first-child {
 /* Muted, clean OpenStreetMap basemap tuned to Layal's blue-black & warm alabaster palettes */
 .tiles-dark { filter: invert(1) hue-rotate(205deg) brightness(0.74) contrast(0.9) saturate(0.32); }
 .tiles-light { filter: saturate(0.35) sepia(0.08) brightness(1.03) contrast(0.96); }
+/* Mapbox dark-v11 is neutral grey: tint it towards the Layal night navy. */
+.tiles-mapbox-tint { filter: sepia(0.35) hue-rotate(185deg) saturate(1.7) brightness(0.92); }

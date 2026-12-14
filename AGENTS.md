@@ -15,7 +15,7 @@ Taraweeh Tracker is a web app for Ramadan. It shows which part of the Quran each
 - **Framework:** TanStack Start (React 19, file routes in `src/routes`, server functions via `createServerFn().validator(zod).handler(...)` in `src/fns`).
 - **Styling:** Tailwind 4 (`src/styles.css`, dark and light themes).
 - **Database:** SQLite through better-sqlite3 (`src/server/db.server.ts`).
-- **Map:** Leaflet. With `MAPBOX_TOKEN` set it uses Mapbox raster tiles (navy `navigation-night-v1` in dark mode, `light-v11` in light mode, to suit the Layal palette); without it, OpenStreetMap tiles recoloured in CSS. The token reaches the browser through `getNavInfo` (root route context) and must be a public `pk.` token; an `sk.` token is ignored. CARTO tiles need an API key on public domains, so we don't use them.
+- **Map:** Leaflet. With `MAPBOX_TOKEN` set it uses Mapbox raster tiles (`dark-v11` tinted navy in CSS in dark mode, `light-v11` in light mode, to suit the Layal palette); without it, OpenStreetMap tiles recoloured in CSS. The token reaches the browser through `getNavInfo` (root route context) and must be a public `pk.` token; an `sk.` token is ignored. CARTO tiles need an API key on public domains, so we don't use them.
 - **Tests:** vitest (`tests/`, 170 passing). Run `npx tsc --noEmit` too.
 - **Import rule:** only server code may import `*.server.ts` modules. Client-reachable code must go through `src/fns/*.functions.ts`. The build enforces this.
 
@@ -44,7 +44,7 @@ npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (
 | `QF_REDIRECT_URI`, `QF_USER_SCOPE`, `SESSION_SECRET` | Optional, for Quran ID. See `docs/QURAN_ID.md`. |
 | `DIRECTORY_FILE` | Optional override for the listings JSON. Default: `listings/london-masajid.json`. |
 | `MAPBOX_TOKEN` | Optional. A Mapbox **public** token (`pk.…`) for the map tiles. It is sent to the browser, so restrict it to the site's URLs in the Mapbox account. Without it the map uses OpenStreetMap tiles. Read at runtime, so no rebuild is needed. |
-| `MAPBOX_STYLE_DARK`, `MAPBOX_STYLE_LIGHT` | Optional `owner/styleId` overrides, e.g. a custom Layal style from Mapbox Studio. Defaults: `mapbox/navigation-night-v1`, `mapbox/light-v11`. |
+| `MAPBOX_STYLE_DARK`, `MAPBOX_STYLE_LIGHT` | Optional `owner/styleId` overrides, e.g. a custom Layal style from Mapbox Studio. Defaults: `mapbox/dark-v11` (tinted navy in CSS; custom styles are not tinted), `mapbox/light-v11`. |
 
 ## Architecture map
 
