@@ -6,7 +6,7 @@ Last updated 13 Dec 2026, 22:40 London time. This file explains how the project 
 
 Taraweeh Tracker is a web app for Ramadan. It shows which part of the Quran each masjid recites at Taraweeh each night. Each person can follow their own journey through the Quran across every masjid they pray at, and imams can publish and re-plan their nightly portions. It is our submission to the **LaunchGood BuildGood Quran track**. The deadline is **13 Dec 2026, 11:59pm EST**, which is **04:59 on 14 Dec, London time**.
 
-- Repo: `khwleed/taraweeh-tracker`. Work branch: `claude/project-thread-4ljuiy`. Open PR: #2. **Do not merge without explicit approval from both collaborators.**
+- Repo: `khwleed/taraweeh-tracker`. Work branch: `claude/project-thread-4ljuiy` (PR #2 has been merged into `main`). **Every push to `main` deploys to production** (see Deployment). **Do not merge into `main` without explicit approval from both collaborators.**
 - Live site: https://taraweeh-tracker-production.up.railway.app
 - Other docs: `README.md` (features and setup), `docs/DEMO.md` (a rehearsed 11-step judge demo, about 3:40), `docs/SUBMISSION.md` (rubric, audit table, limitations), `docs/QF_EVIDENCE.md` (proof of the Quran Foundation API integration), `docs/PLAN.md`.
 
@@ -91,17 +91,14 @@ npm run fetch:london   # regenerate listings/london-masajid.json from Overpass (
 
 - **Project:** `loyal-renewal`, environment `production`, service `taraweeh-tracker`, free plan, with a volume at `/data`.
 - **Build:** the Dockerfile (node 22). `listings/` is copied into the image.
-- **How to deploy:** the Railway dashboard cannot load khwleed's GitHub branches, so deploy from a local clone with the Railway CLI:
-  ```
-  cd ~/Pythonprojects/taraweeh-tracker-buildgood
-  git fetch origin claude/project-thread-4ljuiy && git reset --hard origin/claude/project-thread-4ljuiy
-  railway up --detach
-  ```
-- **Railway variables:** `QF_CLIENT_ID`, `QF_CLIENT_SECRET`, `QF_ENV=production`, `DEMO_MODE=1`, `DATABASE_PATH=/data/taraweeh.db`.
+- **How to deploy:** the GitHub repo is connected to Railway, and **every push to `main` deploys automatically**. Pushing any other branch does not change the live site. Nothing has to be run by hand.
+- **So before pushing to `main`:** run `npm test`, `npm run typecheck` and `npm run build`. A broken `main` is a broken live site.
+- **Fallback only (if the GitHub connection breaks):** deploy from a local clone with the Railway CLI, e.g. `git fetch origin main && git reset --hard origin/main && railway up --detach`.
+- **Railway variables:** `QF_CLIENT_ID`, `QF_CLIENT_SECRET`, `QF_ENV=production`, `DEMO_MODE=1`, `DATABASE_PATH=/data/taraweeh.db`. Quran ID uses the same keys; its callback `https://taraweeh-tracker-production.up.railway.app/auth/quran-id/callback` is registered in the QF Developer Console (plus `http://localhost:3000/auth/quran-id/callback` for local testing).
 - **Local folders on Yusuf's Mac:**
   - `~/Pythonprojects/taraweeh-tracker` is a collaborator's working copy on the purple-theme branch, with uncommitted work. **Never touch it.**
   - `~/Pythonprojects/taraweeh-tracker-main` holds the `.env.local` keys. **Don't modify it and don't print the keys.**
-  - Use `taraweeh-tracker-buildgood` for testing and deploying.
+  - `taraweeh-tracker-buildgood` was used for testing and the old manual deploys.
 
 ## Rules from the team (keep following these)
 
